@@ -1,0 +1,7 @@
+# Local application data and match snapshots
+/.rift-ledger/
+/snapshots/
+
+# Packaged Windows releases
+/release/
+
