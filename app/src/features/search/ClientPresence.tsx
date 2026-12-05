@@ -29,8 +29,10 @@ export function ClientPresence() {
     };
   }, []);
 
+  const label = presence ? labels[presence] : "正在检测客户端";
   return <span className="region-label" role="status" data-presence={presence}
-    title="只检测当前 Windows 会话。登录状态和区服尚未验证。">
-    {presence ? labels[presence] : "正在检测客户端"}
+    title={`${label}。只检测当前 Windows 会话。登录状态和区服尚未验证。`}>
+    <span className="presence-dot" aria-hidden="true" />
+    <span>{label}</span>
   </span>;
 }

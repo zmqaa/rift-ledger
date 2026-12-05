@@ -1,11 +1,13 @@
-import { useId, useMemo, useRef } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { useMemo } from "react";
+import { Search } from "lucide-react";
 import { pinyin } from "pinyin-pro";
 import portraits from "../../components/ui/champion-portraits.json";
+import { championRoleLabels, hasChampionRole } from "../../components/ui/championRoles";
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import type { Match } from "../../ipc/types";
 
 export const resultLabel = { win: "胜利", loss: "失败", remake: "重开" };
-export const emptyMatchFilters = { champion: "", mode: "", outcome: "" };
+export const emptyMatchFilters = { champion: "", outcome: "", role: "" };
 type MatchFilterValues = typeof emptyMatchFilters;
 
 const portraitByName = new Map(Object.entries(portraits));
@@ -37,93 +39,39 @@ function championSearchTerms(champion: string) {
 }
 
 export function useFilteredMatches(matches: Match[], values: MatchFilterValues) {
-  const modes = useMemo(() => [...new Set(matches.map((match) => match.mode))], [matches]);
-  const mode = modes.includes(values.mode) ? values.mode : "";
   const name = normalizePinyin(values.champion.trim());
-  const { outcome } = values;
-  const filtering = Boolean(name || mode || outcome);
-  const filtered = useMemo(() => matches.filter((match) =>
-    (!mode || match.mode === mode) &&
+  const { outcome, role } = values;
+  const filtering = Boolean(name || outcome || role);
+  const baseMatches = useMemo(() => matches.filter((match) =>
     (!outcome || match.outcome === outcome) &&
     (!name || championSearchTerms(match.champion).some((term) => term.includes(name))),
-  ), [matches, name, mode, outcome]);
+  ), [matches, name, outcome]);
 
-  return { modes, mode, filtering, filtered };
+  const filtered = useMemo(() => role
+    ? baseMatches.filter((match) => hasChampionRole(match.champion, role))
+    : baseMatches, [baseMatches, role]);
+  return { filtering, filtered };
 }
 
-type FilterOption = { value: string; label: string };
-
-function FilterMenu({ label, value, options, onChange }: {
-  label: string;
-  value: string;
-  options: [FilterOption, ...FilterOption[]];
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const selected = options.find((option) => option.value === value) ?? options[0];
-
-  return <div className="filter-menu">
-    <button ref={trigger} type="button" className="filter-trigger" popoverTarget={id}
-      aria-haspopup="menu" aria-label={`${label}：${selected.label}`} data-active={Boolean(value)}
-      onKeyDown={(event) => {
-        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-        event.preventDefault();
-        menu.current?.showPopover();
-      }}>
-      <span>{selected.label}</span>
-      <ChevronDown size={14} aria-hidden="true" />
-    </button>
-    <div ref={menu} id={id} popover="auto" role="menu" aria-label={label} className="filter-options"
-      onToggle={(event) => {
-        if (event.newState === "open") {
-          event.currentTarget.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
-        }
-      }}
-      onKeyDown={(event) => {
-        const items = Array.from(event.currentTarget.querySelectorAll("button"));
-        const focused = items.indexOf(document.activeElement as HTMLButtonElement);
-        switch (event.key) {
-          case "ArrowDown": items[(focused + 1) % items.length]?.focus(); break;
-          case "ArrowUp": items[(focused + items.length - 1) % items.length]?.focus(); break;
-          case "Home": items[0]?.focus(); break;
-          case "End": items.at(-1)?.focus(); break;
-          default: return;
-        }
-        event.preventDefault();
-      }}>
-      {options.map((option) => <button key={option.value} type="button" role="menuitemradio"
-        aria-checked={option.value === selected.value} tabIndex={-1} onClick={() => {
-          menu.current?.hidePopover();
-          onChange(option.value);
-          trigger.current?.focus();
-        }}>
-        <span>{option.label}</span>
-        {option.value === selected.value && <Check size={14} aria-hidden="true" />}
-      </button>)}
-    </div>
-  </div>;
-}
-
-export function MatchFilters({ values, modes, onChange, label, containerRef }: {
+export function MatchFilters({ values, onChange, label, containerRef, showRoles = false }: {
   values: MatchFilterValues;
-  modes: string[];
   onChange: (values: MatchFilterValues) => void;
   label: string;
   containerRef?: React.Ref<HTMLDivElement>;
+  showRoles?: boolean;
 }) {
-  return <div ref={containerRef} className="history-filters" role="group" aria-label={label}>
-    <label className="history-search">
-      <Search size={15} aria-hidden="true" />
-      <input type="search" aria-label="英雄名称或拼音" placeholder="搜索英雄" value={values.champion}
+  return <div ref={containerRef} className={showRoles ? "history-filters with-roles" : "history-filters"}
+    role="group" aria-label={label}>
+    <label className="field-control field-shell history-search">
+      <Search size={18} aria-hidden="true" />
+      <input type="search" aria-label="英雄名称或拼音" placeholder="搜索英雄或拼音" value={values.champion}
         onChange={(event) => onChange({ ...values, champion: event.target.value })} />
     </label>
-    <FilterMenu label="游戏模式" value={values.mode}
-      options={[{ value: "", label: "全部模式" }, ...modes.map((mode) => ({ value: mode, label: mode }))]}
-      onChange={(mode) => onChange({ ...values, mode })} />
-    <FilterMenu label="对局结果" value={values.outcome}
+    <SelectMenu label="对局结果" value={values.outcome} active={Boolean(values.outcome)}
       options={[{ value: "", label: "全部结果" }, ...Object.entries(resultLabel).map(([value, label]) => ({ value, label }))]}
       onChange={(outcome) => onChange({ ...values, outcome })} />
+    {showRoles && <SelectMenu label="英雄职业" value={values.role} active={Boolean(values.role)}
+      options={[{ value: "", label: "全部职业" }, ...Object.entries(championRoleLabels).map(([value, label]) => ({ value, label }))]}
+      onChange={(role) => onChange({ ...values, role })} />}
   </div>;
 }

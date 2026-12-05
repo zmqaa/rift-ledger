@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
 import type { Match } from "../../ipc/types";
-import { shiftMonth } from "./calendarDates";
+import { shiftMonth } from "../../components/calendar/calendarDates";
 
 type Scale = "day" | "month";
 
@@ -80,7 +80,7 @@ export function MatchTrend({ days, bounds, month, dayCount, startDate, endDate }
       </div>
       <div className="calendar-nav" role="group" aria-label="统计尺度">
         {(["day", "month"] as const).map((option) =>
-          <Button key={option} className="min-h-7 px-2.5 text-xs"
+          <Button key={option} size="sm"
             variant={scale === option ? "default" : "outline"} aria-pressed={scale === option}
             onClick={() => { setScale(option); setHovered(null); }}>
             {option === "day" ? "日" : "月"}
@@ -105,12 +105,12 @@ export function MatchTrend({ days, bounds, month, dayCount, startDate, endDate }
         })}
         <defs>
           <linearGradient id={gradient} x2="0" y2="1">
-            <stop stopColor="var(--accent)" stopOpacity=".26" />
+            <stop stopColor="var(--accent)" stopOpacity=".20" />
             <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
           </linearGradient>
         </defs>
         {area && <path d={area} fill={`url(#${gradient})`} />}
-        <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" />
+        <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2" />
         {singlePoint && <circle cx={singlePoint.x} cy={singlePoint.y} r="4" fill="var(--accent)" />}
         {Array.from({ length: tickCount }, (_, tick) => {
           const point = points[Math.round(tick * (points.length - 1) / Math.max(1, tickCount - 1))];

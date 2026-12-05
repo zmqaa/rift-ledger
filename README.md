@@ -13,7 +13,13 @@
 
 将 ZIP 全部解压到可写目录，双击 `rift-ledger.exe` 即可打开。便携版为 Windows x64 构建，使用系统的 Microsoft Edge WebView2 运行时。电脑缺少运行时，可从微软下载安装。[WebView2 下载页面](https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/#download-section)
 
-在线查询需要启动并登录国服客户端。也可以在首页点击「导入快照」，离线查看已有的 JSON 快照。应用将近期快照和导出文件分别保存在程序旁的 `snapshots` 和 `snapshots/exports` 目录中。
+在线查询需要启动并登录国服客户端。也可以在首页点击「导入快照」，离线查看已有的 JSON 快照。玩家快照和首页索引保存在程序旁的 `snapshots/players`，手动导出的 JSON 保存在 `snapshots/exports`。
+
+桌面版每次查询或导入快照时，会将同一区服、同一玩家的对局按对局 ID 去重并累积保存。查询场次决定本次向客户端请求的范围，快照可保留更多已获取的对局。已有的 JSON 导出文件也可以导入，用于补齐其中保存的旧对局。
+
+登录国服客户端后，可以在「近期快照」点击玩家旁的「更新」，读取该玩家最近 200 场并合并。若本次返回的对局与旧快照完全没有重叠，页面会提示两个批次之间可能有缺口。
+
+首次启动新版时，应用会把旧版的 `snapshots/recent.json` 迁移为按玩家存储的快照，并保留原文件。迁移后的快照以 `snapshots/players/index.json` 为准。备份整个档案时，请复制完整的 `snapshots/players` 目录。
 
 准备好下节的开发环境后，从项目根目录运行以下命令重新打包。ZIP 会生成在 `release` 目录中。
 
@@ -32,6 +38,14 @@ cd app
 npm ci
 npm run tauri dev
 ```
+
+## 代码结构与统计口径
+
+- `app/src-tauri/src/sources/local.rs` 和 `sources/local/sgp.rs` 将 LCU、SGP 响应转换成同一套战绩结构。`snapshots.rs` 负责索引、迁移和读写，`snapshots/merge.rs` 负责按对局 ID 合并和保留已有字段。
+- `app/src/domain` 放多个页面共用的模式、日期、记分板和统计规则。`features/group` 负责开黑视图，`features/statistics` 负责个人统计视图，通用日期选择器在 `components/calendar`。
+- 海克斯大乱斗优先用原始队列号确认。缺少队列号的旧档仍可通过强化符文识别。计算胜率和 KDA 时按对局 ID 去重并排除重开。历史列表保留重开。开黑的每分钟指标优先使用秒级时长，有缺值时沿用旧档的分钟数。
+- 队内伤害占比各页采用相同的记分板有效性判断。个人页的场均占比先逐场算比例再取平均，开黑页的累计占比用个人总伤害除以对应队伍总伤害。
+- 桌面版和浏览器预览对已知区服按「区服、玩家编号」合并。新增字段允许缺失，真实的 `0` 是有效值。修改跨页面统计时优先复用 `app/src/domain` 中的规则，并用旧格式与增强格式各检查一遍。
 
 ## 实际开发参考
 

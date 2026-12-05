@@ -1,24 +1,41 @@
-use serde_json::Value;
+mod merge;
+
+use merge::merge_record;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::{
-    fs::{self, OpenOptions},
-    io::{ErrorKind, Write},
+    fs::{self, File, OpenOptions},
+    io::{BufWriter, ErrorKind, Write},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const LIMIT: usize = 10;
 const ARCHIVE: &str = "recent.json";
-const SEED: &str = "violetad-81583-offline.json";
+const PREVIEW_SNAPSHOT: &str = "violetad-81583-offline.json";
+const PLAYERS: &str = "players";
+const INDEX: &str = "index.json";
+
+#[derive(Deserialize, Serialize)]
+struct IndexEntry {
+    file: String,
+    summary: Value,
+}
+
+#[derive(Deserialize)]
+struct ArchiveIndex {
+    version: u32,
+    entries: Vec<IndexEntry>,
+}
 
 #[derive(Default)]
-pub struct SnapshotStore(Mutex<()>);
+pub struct SnapshotStore(Arc<Mutex<()>>);
 
 pub fn app_root() -> std::io::Result<PathBuf> {
     let executable = std::env::current_exe()?;
-    let beside_app = executable.parent().ok_or_else(|| {
-        std::io::Error::new(ErrorKind::NotFound, "找不到程序所在目录。")
-    })?;
+    let beside_app = executable
+        .parent()
+        .ok_or_else(|| std::io::Error::new(ErrorKind::NotFound, "找不到程序所在目录。"))?;
     if !tauri::is_dev() {
         return Ok(beside_app.to_path_buf());
     }
@@ -35,16 +52,39 @@ pub fn directory() -> Result<PathBuf, String> {
         .map_err(|_| "找不到程序所在目录。".into())
 }
 
-fn key(snapshot: &Value) -> (&Value, &Value, &Value) {
-    let record = &snapshot["record"];
-    (&record["region"], &record["number"], &record["limit"])
+fn key(record: &Value) -> (&Value, &Value, Option<(&Value, &Value, &Value)>) {
+    let unknown_region = record["region"]
+        .as_str()
+        .filter(|region| !region.is_empty())
+        .is_none();
+    (
+        &record["region"],
+        &record["number"],
+        unknown_region.then(|| (&record["name"], &record["tag"], &record["limit"])),
+    )
 }
 
-fn read(directory: &Path) -> Result<Vec<Value>, String> {
+fn read_legacy(directory: &Path) -> Result<Vec<Value>, String> {
     let path = directory.join(ARCHIVE);
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|_| "近期快照文件格式有误。".into()),
-        Err(error) if error.kind() == ErrorKind::NotFound => match fs::read(directory.join(SEED)) {
+        Ok(bytes) => {
+            let entries: Vec<Value> =
+                serde_json::from_slice(&bytes).map_err(|_| "近期快照文件格式有误。")?;
+            let mut players: Vec<Value> = Vec::new();
+            for entry in entries {
+                let record = &entry["record"];
+                if let Some(saved) = players
+                    .iter_mut()
+                    .find(|saved| key(&saved["record"]) == key(record))
+                {
+                    merge_record(&mut saved["record"], record)?;
+                } else {
+                    players.push(entry);
+                }
+            }
+            Ok(players)
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => match fs::read(directory.join(PREVIEW_SNAPSHOT)) {
             Ok(bytes) => serde_json::from_slice(&bytes)
                 .map(|seed| vec![seed])
                 .map_err(|_| "默认快照文件格式有误。".into()),
@@ -55,69 +95,248 @@ fn read(directory: &Path) -> Result<Vec<Value>, String> {
     }
 }
 
-fn save(directory: &Path, record: Value) -> Result<(), String> {
+fn lock_archive(directory: &Path) -> Result<File, String> {
+    fs::create_dir_all(directory).map_err(|_| "无法创建快照目录。")?;
+    let file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(directory.join(".recent.lock"))
+        .map_err(|_| "无法打开近期快照锁。")?;
+    file.lock().map_err(|_| "无法锁定近期快照。")?;
+    Ok(file)
+}
+
+fn timestamp() -> Result<std::time::Duration, String> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| "系统时间无效。".into())
+}
+
+fn summarize(snapshot: &Value) -> Result<Value, String> {
+    let record = &snapshot["record"];
+    let matches = record["matches"].as_array().ok_or("快照缺少对局列表。")?;
+    let dates = || matches.iter().filter_map(|game| game["playedOn"].as_str());
+    Ok(json!({
+        "region": record["region"], "number": record["number"], "name": record["name"],
+        "tag": record["tag"], "limit": record["limit"], "own": record["own"].as_bool().unwrap_or(false),
+        "matchCount": matches.len(), "oldest": dates().min(), "latest": dates().max(),
+        "savedAt": snapshot["savedAt"],
+    }))
+}
+
+fn read_index(directory: &Path) -> Result<Vec<IndexEntry>, String> {
+    match fs::read(directory.join(PLAYERS).join(INDEX)) {
+        Ok(bytes) => {
+            let index: ArchiveIndex =
+                serde_json::from_slice(&bytes).map_err(|_| "快照索引格式有误。")?;
+            if index.version != 1 {
+                return Err("此版本无法读取当前快照索引。".into());
+            }
+            Ok(index.entries)
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => migrate(directory),
+        Err(_) => Err("无法读取快照索引。".into()),
+    }
+}
+
+fn write_index(players: &Path, entries: &[IndexEntry], stamp: u128) -> Result<(), String> {
+    write_json(
+        players,
+        INDEX,
+        &json!({ "version": 1, "entries": entries }),
+        stamp,
+    )
+}
+
+fn migrate(directory: &Path) -> Result<Vec<IndexEntry>, String> {
+    let legacy = read_legacy(directory)?;
+    let players = directory.join(PLAYERS);
+    let now = timestamp()?.as_nanos();
+    let mut index = Vec::with_capacity(legacy.len());
+    for (position, snapshot) in legacy.iter().enumerate() {
+        index.push(write_player(&players, snapshot, now, position)?);
+    }
+    // Publish the index only when every player file is complete.
+    write_index(&players, &index, now)?;
+    Ok(index)
+}
+
+fn player_path(players: &Path, file: &str) -> Result<PathBuf, String> {
+    let stem = file
+        .strip_suffix(".json")
+        .filter(|stem| stem.starts_with("player-"));
+    if !stem.is_some_and(|stem| {
+        stem.bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    }) {
+        return Err("快照索引包含无效的文件名。".into());
+    }
+    Ok(players.join(file))
+}
+
+fn read_player(players: &Path, entry: &IndexEntry) -> Result<Value, String> {
+    let bytes = fs::read(player_path(players, &entry.file)?).map_err(|_| "无法读取玩家快照。")?;
+    let snapshot: Value = serde_json::from_slice(&bytes).map_err(|_| "玩家快照格式有误。")?;
+    if key(&snapshot["record"]) != key(&entry.summary) {
+        return Err("玩家快照与索引不一致。".into());
+    }
+    Ok(snapshot)
+}
+
+fn read_one(directory: &Path, identity: &Value) -> Result<Value, String> {
+    let _lock = lock_archive(directory)?;
+    let entries = read_index(directory)?;
+    let entry = entries
+        .iter()
+        .find(|entry| key(&entry.summary) == key(identity))
+        .ok_or("这份快照已不存在，请重新打开应用。")?;
+    read_player(&directory.join(PLAYERS), entry)
+}
+
+fn write_player(
+    players: &Path,
+    snapshot: &Value,
+    stamp: u128,
+    position: usize,
+) -> Result<IndexEntry, String> {
+    let summary = summarize(snapshot)?;
+    let safe_part = |field: &str| {
+        summary[field]
+            .as_str()
+            .filter(|value| {
+                !value.is_empty()
+                    && value.len() <= 32
+                    && value.bytes().all(|byte| byte.is_ascii_alphanumeric())
+            })
+            .unwrap_or("unknown")
+    };
+    let file = format!(
+        "player-{}-{}-{}-{stamp}-{position}.json",
+        safe_part("region"),
+        safe_part("number"),
+        std::process::id()
+    );
+    write_json(players, &file, snapshot, stamp)?;
+    Ok(IndexEntry { file, summary })
+}
+
+fn save(directory: &Path, mut record: Value) -> Result<Value, String> {
     if !record["number"].is_string() || !record["limit"].is_u64() || !record["matches"].is_array() {
         return Err("无法保存格式无效的战绩。".into());
     }
-    let mut entries = read(directory)?;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| "系统时间无效。")?;
-    let snapshot =
-        serde_json::json!({ "version": 1, "record": record, "savedAt": now.as_millis() as u64 });
-    entries.retain(|entry| key(entry) != key(&snapshot));
-    entries.insert(0, snapshot);
-    entries.truncate(LIMIT);
-    write(directory, &entries, now.as_nanos())
+    let _lock = lock_archive(directory)?;
+    let players = directory.join(PLAYERS);
+    let mut entries = read_index(directory)?;
+    let previous = entries
+        .iter()
+        .position(|entry| key(&entry.summary) == key(&record))
+        .map(|position| entries.remove(position));
+    if let Some(previous) = &previous {
+        merge_record(&mut record, &read_player(&players, previous)?["record"])?;
+    }
+    let now = timestamp()?;
+    let mut snapshot = json!({ "version": 1, "record": record, "savedAt": now.as_millis() as u64 });
+    let entry = write_player(&players, &snapshot, now.as_nanos(), 0)?;
+    snapshot["summary"] = entry.summary.clone();
+    entries.insert(0, entry);
+    if let Err(error) = write_index(&players, &entries, now.as_nanos()) {
+        let _ = fs::remove_file(players.join(&entries[0].file));
+        return Err(error);
+    }
+    if let Some(previous) = previous {
+        let _ = fs::remove_file(player_path(&players, &previous.file)?);
+    }
+    Ok(snapshot)
 }
 
-fn write(directory: &Path, entries: &[Value], stamp: u128) -> Result<(), String> {
+fn write_json(
+    directory: &Path,
+    name: &str,
+    value: &impl Serialize,
+    stamp: u128,
+) -> Result<(), String> {
     fs::create_dir_all(directory).map_err(|_| "无法创建快照目录。")?;
-    let temp = directory.join(format!(
-        ".recent-{}-{}.tmp",
-        std::process::id(),
-        stamp
-    ));
-    let mut file = OpenOptions::new()
+    let temp = directory.join(format!(".recent-{}-{}.tmp", std::process::id(), stamp));
+    let file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&temp)
         .map_err(|_| "无法创建近期快照文件。")?;
-    let written = serde_json::to_writer(&mut file, entries).is_ok()
-        && file.flush().and_then(|()| file.sync_all()).is_ok();
-    drop(file);
-    if !written || fs::rename(&temp, directory.join(ARCHIVE)).is_err() {
+    let mut writer = BufWriter::new(file);
+    let written = serde_json::to_writer(&mut writer, value).is_ok()
+        && writer
+            .flush()
+            .and_then(|()| writer.get_ref().sync_all())
+            .is_ok();
+    drop(writer);
+    if !written || fs::rename(&temp, directory.join(name)).is_err() {
         let _ = fs::remove_file(temp);
         return Err("无法写入近期快照。".into());
     }
     Ok(())
 }
 
-fn delete(directory: &Path, region: Option<String>, number: String, limit: u64) -> Result<(), String> {
-    let mut entries = read(directory)?;
-    let identity = serde_json::json!({ "record": { "region": region, "number": number, "limit": limit } });
-    let before = entries.len();
-    entries.retain(|entry| key(entry) != key(&identity));
-    if entries.len() == before {
+fn delete(directory: &Path, identity: Value) -> Result<(), String> {
+    let _lock = lock_archive(directory)?;
+    let players = directory.join(PLAYERS);
+    let mut entries = read_index(directory)?;
+    let Some(position) = entries
+        .iter()
+        .position(|entry| key(&entry.summary) == key(&identity))
+    else {
         return Ok(());
-    }
-    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| "系统时间无效。")?;
-    write(directory, &entries, stamp.as_nanos())
+    };
+    let file = player_path(&players, &entries.remove(position).file)?;
+    write_index(&players, &entries, timestamp()?.as_nanos())?;
+    let _ = fs::remove_file(file);
+    Ok(())
 }
 
 #[tauri::command]
-pub fn list_recent_snapshots(store: tauri::State<'_, SnapshotStore>) -> Result<Vec<Value>, String> {
-    let _lock = store.0.lock().map_err(|_| "近期快照暂不可用。")?;
-    read(&directory()?)
+pub async fn list_recent_snapshots(
+    store: tauri::State<'_, SnapshotStore>,
+) -> Result<Vec<Value>, String> {
+    let lock = Arc::clone(&store.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = lock.lock().map_err(|_| "近期快照暂不可用。")?;
+        let directory = directory()?;
+        let _archive = lock_archive(&directory)?;
+        Ok(read_index(&directory)?
+            .into_iter()
+            .map(|entry| entry.summary)
+            .collect())
+    })
+    .await
+    .map_err(|_| "无法读取近期快照。")?
 }
 
 #[tauri::command]
-pub fn save_recent_snapshot(
+pub async fn get_recent_snapshot(
+    identity: Value,
+    store: tauri::State<'_, SnapshotStore>,
+) -> Result<Value, String> {
+    let lock = Arc::clone(&store.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = lock.lock().map_err(|_| "近期快照暂不可用。")?;
+        read_one(&directory()?, &identity)
+    })
+    .await
+    .map_err(|_| "无法读取玩家快照。")?
+}
+
+#[tauri::command]
+pub async fn save_recent_snapshot(
     record: Value,
     store: tauri::State<'_, SnapshotStore>,
-) -> Result<(), String> {
-    let _lock = store.0.lock().map_err(|_| "近期快照暂不可用。")?;
-    save(&directory()?, record)
+) -> Result<Value, String> {
+    let lock = Arc::clone(&store.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = lock.lock().map_err(|_| "近期快照暂不可用。")?;
+        save(&directory()?, record)
+    })
+    .await
+    .map_err(|_| "无法保存近期快照。")?
 }
 
 #[tauri::command]
@@ -150,25 +369,50 @@ fn export(directory: &Path, record: Value) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn delete_recent_snapshot(
-    region: Option<String>,
-    number: String,
-    limit: u64,
+pub async fn delete_recent_snapshot(
+    identity: Value,
     store: tauri::State<'_, SnapshotStore>,
 ) -> Result<(), String> {
-    let _lock = store.0.lock().map_err(|_| "近期快照暂不可用。")?;
-    delete(&directory()?, region, number, limit)
+    let lock = Arc::clone(&store.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = lock.lock().map_err(|_| "近期快照暂不可用。")?;
+        delete(&directory()?, identity)
+    })
+    .await
+    .map_err(|_| "无法删除近期快照。")?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::domain::statistics;
+
+    fn record(region: &str, number: usize, limit: usize, start: usize, end: usize) -> Value {
+        let matches: Vec<_> = (start..end).rev().map(|id| json!({
+            "id": id.to_string(), "playedOn": if id < 1000 { "2026-12-01" } else { "2026-12-02" },
+            "champion": "盖伦", "mode": "单双排", "outcome": "win",
+            "kills": 3, "deaths": 1, "assists": 2, "minutes": 25,
+        })).collect();
+        let statistics = statistics::calculate(
+            matches
+                .iter()
+                .cloned()
+                .map(|game| serde_json::from_value(game).unwrap()),
+        );
+        json!({
+            "region": region, "number": number.to_string(), "limit": limit,
+            "matches": matches, "scoreboards": {}, "statistics": statistics,
+        })
+    }
 
     #[test]
     fn exports_an_importable_snapshot_to_a_new_file_each_time() {
-        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let directory = std::env::temp_dir().join(format!("rift-export-{}-{stamp}", std::process::id()));
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory =
+            std::env::temp_dir().join(format!("rift-export-{}-{stamp}", std::process::id()));
         fs::create_dir(&directory).unwrap();
         let record = json!({ "number": "42", "matches": [], "limit": 20 });
         let first = export(&directory, record.clone()).unwrap();
@@ -184,7 +428,7 @@ mod tests {
     }
 
     #[test]
-    fn keeps_latest_ten_and_replaces_matching_query() {
+    fn accumulates_legacy_and_new_snapshots_without_evicting_players() {
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -192,30 +436,102 @@ mod tests {
         let directory =
             std::env::temp_dir().join(format!("rift-snapshots-{}-{stamp}", std::process::id()));
         fs::create_dir(&directory).unwrap();
-        let record = |number: usize, limit: usize| json!({ "region": "HN1", "number": number.to_string(), "limit": limit, "matches": [] });
+        let old = record("HN1", 0, 1000, 0, 1000);
+        let mut overlapping = record("HN1", 0, 1500, 100, 1100);
+        let mut recent = record("HN1", 0, 20, 1090, 1110);
+        overlapping["matches"][0]["mode"] = json!("海克斯大乱斗");
+        overlapping["matches"][0]["queueId"] = json!(3270);
+        overlapping["matches"][0]["gameDuration"] = json!(1508);
+        overlapping["scoreboards"]["1099"] = json!([
+            { "slot": 1, "team": 100, "champion": "盖伦", "focus": true, "items": [1001, 1002], "damage": 4500,
+              "totalTimeSpentDead": 31, "totalDamageShieldedOnTeammates": 0 },
+            { "slot": 2, "team": 100, "champion": "拉克丝", "focus": false, "name": "队友#CN1" },
+        ]);
+        recent["scoreboards"]["1099"] = json!([
+            { "slot": 1, "team": 100, "champion": "盖伦", "focus": true, "items": [null, 1003] },
+            { "slot": 2, "team": 100, "champion": "拉克丝", "focus": false, "name": null },
+        ]);
         fs::write(
-            directory.join(SEED),
-            json!({ "version": 1, "record": record(0, 1000) }).to_string(),
+            directory.join(PREVIEW_SNAPSHOT),
+            json!({ "version": 1, "record": old }).to_string(),
         )
         .unwrap();
-        assert_eq!(read(&directory).unwrap().len(), 1);
-        delete(&directory, Some("HN1".into()), "0".into(), 1000).unwrap();
-        assert!(read(&directory).unwrap().is_empty());
-        for index in 1..=10 {
-            save(&directory, record(index, 20)).unwrap();
+        assert_eq!(read_legacy(&directory).unwrap().len(), 1);
+        let backup = json!([
+            { "version": 1, "savedAt": 2, "record": overlapping },
+            { "version": 1, "savedAt": 1, "record": old },
+        ])
+        .to_string();
+        fs::write(directory.join(ARCHIVE), &backup).unwrap();
+        let legacy = read_index(&directory).unwrap();
+        let players = directory.join(PLAYERS);
+        assert_eq!(legacy.len(), 1);
+        assert_eq!(legacy[0].summary["matchCount"], 1100);
+        assert_eq!(legacy[0].summary["savedAt"], 2);
+        assert!(!legacy[0]
+            .summary
+            .as_object()
+            .unwrap()
+            .contains_key("matches"));
+        assert_eq!(
+            read_one(&directory, &recent).unwrap()["record"]["matches"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1100
+        );
+
+        save(&directory, recent.clone()).unwrap();
+        let saved = save(&directory, recent.clone()).unwrap();
+        let merged = &saved["record"];
+        assert_eq!(merged["limit"], 20);
+        assert_eq!(merged["matches"].as_array().unwrap().len(), 1110);
+        assert_eq!(merged["matches"][0]["id"], "1109");
+        assert_eq!(merged["matches"][1109]["id"], "0");
+        assert_eq!(merged["matches"][10]["id"], "1099");
+        assert_eq!(merged["matches"][10]["mode"], "海克斯大乱斗");
+        assert_eq!(merged["matches"][10]["queueId"], 3270);
+        assert_eq!(merged["matches"][10]["gameDuration"], 1508);
+        assert_eq!(merged["statistics"]["games"], 1110);
+        assert_eq!(merged["teammateSample"], 1);
+        assert_eq!(merged["teammates"][0]["name"], "队友#CN1");
+        assert_eq!(
+            merged["scoreboards"]["1099"][0]["items"],
+            json!([1001, 1003])
+        );
+        assert_eq!(merged["scoreboards"]["1099"][0]["damage"], 4500);
+        assert_eq!(merged["scoreboards"]["1099"][0]["totalTimeSpentDead"], 31);
+        assert_eq!(merged["scoreboards"]["1099"][0]["totalDamageShieldedOnTeammates"], 0);
+        let persisted = read_one(&directory, &recent).unwrap();
+        assert_eq!(persisted["record"], saved["record"]);
+        assert_eq!(persisted["savedAt"], saved["savedAt"]);
+
+        for index in 1..=21 {
+            save(&directory, record("HN1", index, 20, 0, 0)).unwrap();
         }
-        save(&directory, record(3, 20)).unwrap();
-        save(&directory, record(3, 40)).unwrap();
-        let entries = read(&directory).unwrap();
-        assert_eq!(entries.len(), 10);
-        assert_eq!(entries[0]["record"], record(3, 40));
-        assert_eq!(entries[1]["record"], record(3, 20));
-        assert!(!entries.iter().any(|entry| entry["record"] == record(1, 20)));
-        delete(&directory, Some("HN1".into()), "3".into(), 20).unwrap();
-        let entries = read(&directory).unwrap();
-        assert_eq!(entries.len(), 9);
-        assert_eq!(entries[0]["record"], record(3, 40));
-        assert!(!entries.iter().any(|entry| entry["record"] == record(3, 20)));
+        let other_region = record("HN2", 0, 20, 0, 1);
+        save(&directory, other_region.clone()).unwrap();
+        let entries = read_index(&directory).unwrap();
+        assert_eq!(entries.len(), 23);
+        assert_eq!(entries[22].summary, saved["summary"]);
+        let other_file = entries[0].file.clone();
+        let other_bytes = fs::read(players.join(&other_file)).unwrap();
+
+        delete(&directory, recent).unwrap();
+        let entries = read_index(&directory).unwrap();
+        assert_eq!(entries.len(), 22);
+        assert_eq!(entries[0].file, other_file);
+        assert_eq!(fs::read(players.join(&other_file)).unwrap(), other_bytes);
+        assert_eq!(
+            read_player(&players, &entries[0]).unwrap()["record"],
+            other_region
+        );
+        assert!(!players.join(&legacy[0].file).exists());
+        assert_eq!(fs::read_to_string(directory.join(ARCHIVE)).unwrap(), backup);
+        for entry in fs::read_dir(&players).unwrap() {
+            fs::remove_file(entry.unwrap().path()).unwrap();
+        }
+        fs::remove_dir(players).unwrap();
         for entry in fs::read_dir(&directory).unwrap() {
             fs::remove_file(entry.unwrap().path()).unwrap();
         }

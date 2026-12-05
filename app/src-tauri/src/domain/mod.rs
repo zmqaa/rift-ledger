@@ -3,25 +3,13 @@ pub mod teammates;
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Target {
-    pub player_id: String,
-    pub region: String,
+pub const HEXTECH_MODE: &str = "海克斯大乱斗";
+
+pub fn is_hextech_queue(queue: Option<u64>) -> bool {
+    matches!(queue, Some(2400 | 2410 | 3270))
 }
 
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Player {
-    pub target: Target,
-    pub name: String,
-    pub tag: String,
-    pub number: String,
-    pub rank: &'static str,
-    pub region_name: &'static str,
-}
-
-#[derive(Clone, Copy, Debug, Serialize, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
     Win,
@@ -29,18 +17,30 @@ pub enum Outcome {
     Remake,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Match {
     pub id: String,
     pub champion: String,
-    pub mode: &'static str,
+    pub mode: String,
     pub outcome: Outcome,
     pub kills: u32,
     pub deaths: u32,
     pub assists: u32,
     pub minutes: u32,
     pub played_on: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub queue_id: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_duration: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_start_timestamp: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_end_timestamp: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_turret_killed_time: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

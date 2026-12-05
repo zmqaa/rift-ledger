@@ -1,24 +1,4 @@
-export interface ConnectionStatus {
-  mode: "simulation";
-  region: string;
-  generation: number;
-}
-export interface Target { playerId: string; region: string }
 export interface FindPlayerRequest { riotId: string }
-export interface PlayerProfile {
-  target: Target;
-  name: string;
-  tag: string;
-  number: string;
-  rank: string;
-  regionName: string;
-}
-export interface MatchHistoryRequest {
-  target: Target;
-  cursor: string | null;
-  pageSize: number;
-  generation: number;
-}
 export interface Match {
   id: string;
   champion: string;
@@ -29,17 +9,13 @@ export interface Match {
   assists: number;
   minutes: number;
   playedOn: string;
+  gameVersion?: string | null;
+  queueId?: number | null;
+  gameDuration?: number | null;
+  gameStartTimestamp?: number | null;
+  gameEndTimestamp?: number | null;
+  firstTurretKilledTime?: number | null;
 }
-export interface MatchPage {
-  items: Match[];
-  nextCursor: string | null;
-  hasMore: boolean;
-  source: "simulation";
-  generation: number;
-}
-export interface MatchDetailRequest { target: Target; gameId: string; generation: number }
-export type MatchDetail = Match;
-export interface StatisticsRequest { target: Target; gameIds: string[]; generation: number }
 export interface ChampionUsage { name: string; games: number; wins: number }
 export interface PlayerStatistics {
   games: number;
@@ -94,6 +70,16 @@ export interface LocalRecord {
   detailFailures: number;
 }
 
+export type SnapshotIdentity = Pick<LocalRecord, "region" | "number" | "name" | "tag" | "limit">;
+
+export interface SnapshotSummary extends SnapshotIdentity {
+  own: boolean;
+  matchCount: number;
+  oldest: string | null;
+  latest: string | null;
+  savedAt: number | null;
+}
+
 export interface LocalAnalysisRequest {
   riotId: string | null;
   number: string;
@@ -119,6 +105,15 @@ export interface ScoreboardRow {
   augments?: (number | null)[];
   gold: number | null;
   minions: number | null;
+  totalTimeSpentDead?: number | null;
+  damageSelfMitigated?: number | null;
+  totalDamageShieldedOnTeammates?: number | null;
+  timeCCingOthers?: number | null;
+  damageDealtToTurrets?: number | null;
+  enemyChampionImmobilizations?: number | null;
+  snowballsHit?: number | null;
+  skillshotsHit?: number | null;
+  skillshotsDodged?: number | null;
 }
 
 export interface Teammate {

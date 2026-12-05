@@ -29,7 +29,7 @@ pub fn calculate(matches: impl IntoIterator<Item = Match>) -> Statistics {
     let mut usage = BTreeMap::new();
     let (mut games, mut wins, mut kills, mut deaths, mut assists) = (0, 0, 0, 0, 0);
     for game in matches {
-        if !seen.insert(game.id) || game.outcome == Outcome::Remake {
+        if game.outcome == Outcome::Remake || !seen.insert(game.id) {
             continue;
         }
         let won = u32::from(game.outcome == Outcome::Win);
@@ -59,5 +59,25 @@ pub fn calculate(matches: impl IntoIterator<Item = Match>) -> Statistics {
         average_kills: average(kills),
         average_deaths: average(deaths),
         average_assists: average(assists),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_remake_copy_does_not_hide_the_completed_match() {
+        let game: Match = serde_json::from_value(serde_json::json!({
+            "id": "1", "champion": "Ahri", "mode": "排位", "outcome": "win",
+            "kills": 2, "deaths": 1, "assists": 3, "minutes": 20, "playedOn": "2026-11-24"
+        }))
+        .unwrap();
+        let remake = Match {
+            outcome: Outcome::Remake,
+            ..game.clone()
+        };
+        let stats = calculate([remake, game.clone(), game]);
+        assert_eq!((stats.games, stats.wins, stats.kda), (1, 1, Some(5.0)));
     }
 }

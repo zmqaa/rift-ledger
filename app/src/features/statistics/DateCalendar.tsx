@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../../components/ui/button";
+import { isMatchDay, matchDay } from "../../domain/matches";
 import type { Match } from "../../ipc/types";
 import { History } from "../history/History";
-import { monthStart, shiftMonth, weekdays } from "./calendarDates";
+import { monthLayout, shiftMonth, weekdays } from "../../components/calendar/calendarDates";
 import { MatchTrend } from "./MatchTrend";
 
 const levels = ["0 场", "1–2 场", "3–5 场", "6 场及以上"];
@@ -18,8 +20,8 @@ export function DateCalendar({ matches, startDate, endDate, select }:
   { matches: Match[]; startDate: string; endDate: string; select: (match: Match) => void }) {
   const days = new Map<string, Match[]>();
   for (const match of matches) {
-    const day = match.playedOn.slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))) continue;
+    const day = matchDay(match);
+    if (!isMatchDay(day)) continue;
     const entries = days.get(day) ?? [];
     entries.push(match);
     days.set(day, entries);
@@ -33,10 +35,7 @@ export function DateCalendar({ matches, startDate, endDate, select }:
 
   const firstMonth = first.slice(0, 7);
   const lastMonth = last.slice(0, 7);
-  const lastOfMonth = monthStart(month);
-  const weekdayOffset = (lastOfMonth.getUTCDay() + 6) % 7;
-  lastOfMonth.setUTCMonth(lastOfMonth.getUTCMonth() + 1, 0);
-  const dayCount = lastOfMonth.getUTCDate();
+  const { offset: weekdayOffset, days: dayCount } = monthLayout(month);
   const monthDates = dates.filter((date) => date.startsWith(month));
   const monthGames = monthDates.reduce((sum, date) => sum + (days.get(date)?.length ?? 0), 0);
   const selectedMatches = days.get(selected) ?? [];
@@ -60,8 +59,12 @@ export function DateCalendar({ matches, startDate, endDate, select }:
             <p className="muted">{monthGames} 场对局 · {monthDates.length} 个对局日</p>
           </div>
           <div className="calendar-nav">
-            <Button variant="outline" aria-label="上个月" disabled={month <= firstMonth} onClick={() => moveMonth(-1)}>上个月</Button>
-            <Button variant="outline" aria-label="下个月" disabled={month >= lastMonth} onClick={() => moveMonth(1)}>下个月</Button>
+            <Button variant="outline" size="icon" aria-label="上个月" disabled={month <= firstMonth} onClick={() => moveMonth(-1)}>
+              <ChevronLeft size={14} aria-hidden="true" />
+            </Button>
+            <Button variant="outline" size="icon" aria-label="下个月" disabled={month >= lastMonth} onClick={() => moveMonth(1)}>
+              <ChevronRight size={14} aria-hidden="true" />
+            </Button>
           </div>
         </div>
         <div className="calendar-grid">
@@ -93,8 +96,7 @@ export function DateCalendar({ matches, startDate, endDate, select }:
         {selectedMatches.length > 0 && <span className="muted">{wins} 胜 · {losses} 负{remakes > 0 && ` · ${remakes} 重开`}</span>}
       </div>
       {selectedMatches.length > 0
-        ? <History key={selected} title="当日对局" matches={selectedMatches} hasMore={false} busy={false}
-          error={null} loadMore={() => {}} retry={() => {}} cancel={() => {}} select={select} simulation={false} />
+        ? <History key={selected} title="当日对局" matches={selectedMatches} select={select} />
         : <p className="muted">{selected ? "当日没有已加载的对局。" : "选择日期查看对局。"}</p>}
     </section>
   </div>;

@@ -1,7 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod application;
-mod cache;
 mod commands;
 mod domain;
 mod session;
@@ -9,8 +7,7 @@ mod snapshots;
 mod sources;
 
 fn main() {
-    tauri::Builder::default()
-        .manage(application::Queries::default())
+    let builder = tauri::Builder::default()
         .manage(commands::LocalRequests::default())
         .manage(snapshots::SnapshotStore::default())
         .setup(|app| {
@@ -22,24 +19,29 @@ fn main() {
                     .build()?;
             }
             Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
-            commands::get_preview_snapshot,
+        });
+    let builder = if option_env!("VITE_RIFT_SNAPSHOT_ONLY") == Some("1") {
+        builder.invoke_handler(tauri::generate_handler![
             snapshots::list_recent_snapshots,
+            snapshots::get_recent_snapshot,
             snapshots::save_recent_snapshot,
             snapshots::export_snapshot,
             snapshots::delete_recent_snapshot,
-            commands::get_connection_status,
+        ])
+    } else {
+        builder.invoke_handler(tauri::generate_handler![
+            snapshots::list_recent_snapshots,
+            snapshots::get_recent_snapshot,
+            snapshots::save_recent_snapshot,
+            snapshots::export_snapshot,
+            snapshots::delete_recent_snapshot,
             commands::detect_local_client,
             commands::get_own_local_record,
             commands::cancel_local_record,
             commands::get_local_analysis,
             commands::find_local_record,
-            commands::find_player,
-            commands::get_match_history,
-            commands::get_match_detail,
-            commands::get_player_statistics
         ])
-        .run(tauri::generate_context!())
+    };
+    builder.run(tauri::generate_context!())
         .expect("could not start Rift Ledger");
 }

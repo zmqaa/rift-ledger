@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import { rowsPerPage, SortHeading, TablePagination } from "../../components/ui/TableControls";
 import type { Match, Teammate } from "../../ipc/types";
 import { History } from "../history/History";
@@ -103,11 +104,11 @@ export function TeammatePanel({ teammates, opponents, teammateSample, opponentSa
         {matchCount > 0 && analyze && !busy && <Button variant="outline" onClick={analyze}>
           {error ? "重试读取对局详情" : "补读对局详情"}
         </Button>}
-        <label className="muted">每表最多
-          <select value={size} onChange={(event) => setSize(Number(event.target.value))}>
-            {[10, 20, 50].map((count) => <option key={count} value={count}>{count} 名</option>)}
-          </select>
-        </label>
+        <div className="player-limit">
+          <span className="field-label" aria-hidden="true">每表最多</span>
+          <SelectMenu label="每表最多" value={String(size)} onChange={(value) => setSize(Number(value))}
+            options={[10, 20, 50].map((count) => ({ value: String(count), label: `${count} 名` }))} />
+        </div>
       </div>
     </div>
     {busy && <p className="muted text-sm" role="status">正在读取近 {limit} 场的对局详情</p>}
@@ -130,8 +131,7 @@ export function TeammatePanel({ teammates, opponents, teammateSample, opponentSa
       </div>
       {relatedMatches.length ? <History key={JSON.stringify([selection.opponent, selection.player.name])}
         title={`${selection.player.name} · ${selection.opponent ? "交手对局" : "同队对局"}`}
-        matches={relatedMatches} hasMore={false} busy={false} error={null} simulation={false}
-        loadMore={() => {}} retry={() => {}} cancel={() => {}} select={selectMatch} />
+        matches={relatedMatches} select={selectMatch} />
         : <p className="panel player-match-empty">当前日期范围内没有可打开的对局。</p>}
     </div>}
   </div>;

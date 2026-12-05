@@ -59,6 +59,9 @@ struct Game {
     game_duration: u32,
     queue_id: u32,
     game_mode: String,
+    game_version: Option<String>,
+    game_start_timestamp: Option<i64>,
+    game_end_timestamp: Option<i64>,
     participant_identities: Vec<Identity>,
     participants: Vec<Participant>,
 }
@@ -124,6 +127,36 @@ struct Stats {
     gold_earned: Option<u64>,
     total_minions_killed: Option<u32>,
     neutral_minions_killed: Option<u32>,
+    total_time_spent_dead: Option<u32>,
+    damage_self_mitigated: Option<u64>,
+    total_damage_shielded_on_teammates: Option<u64>,
+    #[serde(rename = "timeCCingOthers")]
+    time_ccing_others: Option<u32>,
+    damage_dealt_to_turrets: Option<u64>,
+    challenges: Option<Challenges>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Challenges {
+    enemy_champion_immobilizations: Option<f64>,
+    snowballs_hit: Option<f64>,
+    skillshots_hit: Option<f64>,
+    skillshots_dodged: Option<f64>,
+    first_turret_killed_time: Option<f64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HextechPlayerStats {
+    total_time_spent_dead: Option<u32>,
+    damage_self_mitigated: Option<u64>,
+    #[serde(rename = "timeCCingOthers")]
+    time_ccing_others: Option<u32>,
+    enemy_champion_immobilizations: Option<f64>,
+    snowballs_hit: Option<f64>,
+    skillshots_hit: Option<f64>,
+    skillshots_dodged: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -142,10 +175,14 @@ struct ScoreboardRow {
     damage_taken: Option<u64>,
     healing: Option<u64>,
     teammate_healing: Option<u64>,
+    total_damage_shielded_on_teammates: Option<u64>,
+    damage_dealt_to_turrets: Option<u64>,
     items: [Option<u32>; 7],
     augments: [Option<u32>; 6],
     gold: Option<u64>,
     minions: Option<u32>,
+    #[serde(flatten)]
+    hextech: Option<HextechPlayerStats>,
 }
 
 #[derive(Deserialize)]
@@ -261,6 +298,20 @@ impl Lcu {
 }
 
 impl Game {
+    fn is_hextech(&self) -> bool {
+        crate::domain::is_hextech_queue(Some(u64::from(self.queue_id))) || self.game_mode == "KIWI"
+    }
+
+    fn first_turret_killed_time(&self) -> Option<f64> {
+        let mut times = self
+            .participants
+            .iter()
+            .filter_map(|player| player.stats.challenges.as_ref()?.first_turret_killed_time)
+            .filter(|time| *time > 0.0);
+        let first = times.next()?;
+        times.all(|time| time == first).then_some(first)
+    }
+
     fn focus_slot(&self, summoner: &Summoner) -> Option<u32> {
         Some(
             self.participant_identities
@@ -288,8 +339,9 @@ impl Game {
         } else {
             Outcome::Loss
         };
+        let hextech = self.is_hextech();
         let mode = match (self.queue_id, self.game_mode.as_str()) {
-            (2400, _) => "海克斯大乱斗",
+            _ if hextech => crate::domain::HEXTECH_MODE,
             (420, _) => "单双排",
             (440, _) => "灵活排位",
             (1700 | 1710, _) | (_, "CHERRY") => "斗魂竞技场",
@@ -308,17 +360,24 @@ impl Game {
         Some(Match {
             id: self.game_id.to_string(),
             champion: champion_name(names, participant.champion_id),
-            mode,
+            mode: mode.into(),
             outcome,
             kills: stats.kills,
             deaths: stats.deaths,
             assists: stats.assists,
             minutes: self.game_duration / 60,
             played_on,
+            game_version: hextech.then(|| self.game_version.clone()).flatten(),
+            queue_id: hextech.then_some(self.queue_id),
+            game_duration: hextech.then_some(self.game_duration),
+            game_start_timestamp: self.game_start_timestamp.filter(|_| hextech),
+            game_end_timestamp: self.game_end_timestamp.filter(|_| hextech),
+            first_turret_killed_time: hextech.then(|| self.first_turret_killed_time()).flatten(),
         })
     }
 
     fn scoreboard(&self, focus: u32, names: &HashMap<u32, String>) -> Vec<ScoreboardRow> {
+        let hextech = self.is_hextech();
         self.participants
             .iter()
             .map(|player| {
@@ -339,6 +398,8 @@ impl Game {
                     damage_taken: stats.total_damage_taken,
                     healing: stats.total_heal,
                     teammate_healing: stats.total_heals_on_teammates,
+                    total_damage_shielded_on_teammates: stats.total_damage_shielded_on_teammates,
+                    damage_dealt_to_turrets: stats.damage_dealt_to_turrets,
                     items: [
                         stats.item0, stats.item1, stats.item2, stats.item3,
                         stats.item4, stats.item5, stats.item6,
@@ -351,6 +412,18 @@ impl Game {
                     minions: stats
                         .total_minions_killed
                         .map(|lane| lane.saturating_add(stats.neutral_minions_killed.unwrap_or(0))),
+                    hextech: hextech.then(|| {
+                        let challenges = stats.challenges.as_ref();
+                        HextechPlayerStats {
+                            total_time_spent_dead: stats.total_time_spent_dead,
+                            damage_self_mitigated: stats.damage_self_mitigated,
+                            time_ccing_others: stats.time_ccing_others,
+                            enemy_champion_immobilizations: challenges.and_then(|stats| stats.enemy_champion_immobilizations),
+                            snowballs_hit: challenges.and_then(|stats| stats.snowballs_hit),
+                            skillshots_hit: challenges.and_then(|stats| stats.skillshots_hit),
+                            skillshots_dodged: challenges.and_then(|stats| stats.skillshots_dodged),
+                        }
+                    }),
                 }
             })
             .collect()
@@ -782,11 +855,16 @@ mod tests {
             ("阿狸", 5, 20)
         );
         assert_eq!(game.outcome, Outcome::Win);
+        assert!(serde_json::to_value(game).unwrap().get("gameDuration").is_none());
         let mut mayhem = fixture.clone();
         mayhem["queueId"] = serde_json::json!(2400);
         mayhem["gameMode"] = serde_json::json!("ARAM");
+        mayhem["participants"][0]["stats"]["timeCCingOthers"] = serde_json::json!(0);
         let mayhem: Game = serde_json::from_value(mayhem).unwrap();
         assert_eq!(mayhem.normalize(&summoner, &names).unwrap().mode, "海克斯大乱斗");
+        let rows = serde_json::to_value(mayhem.scoreboard(4, &names)).unwrap();
+        assert_eq!(rows[0]["timeCCingOthers"], 0);
+        assert_eq!(rows[0].get("snowballsHit"), Some(&serde_json::Value::Null));
         let other = Summoner {
             puuid: "other".into(),
             ..summoner
@@ -951,14 +1029,23 @@ mod tests {
     #[test]
     #[ignore = "requires explicit live SGP authorization and a signed-in local client"]
     fn live_sgp_own_extended_record() {
-        let result = tauri::async_runtime::block_on(query_record(None, 300, || false));
-        let record = result.expect("failed to read extended own history");
+        let target = std::env::var("RIFT_LEDGER_PROBE_RIOT_ID").ok();
+        let limit = if target.is_some() { 200 } else { 300 };
+        let result = tauri::async_runtime::block_on(query_record(target.as_deref(), limit, || false));
+        let record = result.expect("failed to read extended history");
         assert_eq!(record.source, "sgp");
-        assert_eq!(record.limit, 300);
-        assert!(record.matches.len() <= 300);
+        assert_eq!(record.limit, limit);
+        assert!(record.matches.len() <= limit);
         println!("Live SGP: {} unique matches, {} games with at least 10 players, {} games with identifiable teammates, partial: {}.",
             record.matches.len(), record.scoreboards.values().filter(|rows| rows.len() >= 10).count(),
             record.teammate_sample, record.partial);
+        let hextech = record.matches.iter().filter(|game| game.mode == "海克斯大乱斗");
+        let hextech_games = hextech.clone().count();
+        let games_with_version = hextech.filter(|game| game.game_version.is_some()).count();
+        let enriched_rows = record.scoreboards.values().flatten().filter_map(|row| row.hextech.as_ref());
+        println!("Hextech: {games_with_version}/{hextech_games} games with a version, {} rows with time spent dead, {} with crowd control time.",
+            enriched_rows.clone().filter(|row| row.total_time_spent_dead.is_some()).count(),
+            enriched_rows.filter(|row| row.time_ccing_others.is_some()).count());
     }
 
 }

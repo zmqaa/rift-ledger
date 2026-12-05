@@ -1,0 +1,651 @@
+{
+  "Aatrox.png": [
+    "Fighter"
+  ],
+  "Ahri.png": [
+    "Mage",
+    "Assassin"
+  ],
+  "Akali.png": [
+    "Assassin"
+  ],
+  "Akshan.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Alistar.png": [
+    "Tank",
+    "Support"
+  ],
+  "Ambessa.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Amumu.png": [
+    "Tank",
+    "Support"
+  ],
+  "Anivia.png": [
+    "Mage"
+  ],
+  "Annie.png": [
+    "Mage",
+    "Support"
+  ],
+  "Aphelios.png": [
+    "Marksman"
+  ],
+  "Ashe.png": [
+    "Marksman",
+    "Support"
+  ],
+  "AurelionSol.png": [
+    "Mage"
+  ],
+  "Aurora.png": [
+    "Mage",
+    "Assassin"
+  ],
+  "Azir.png": [
+    "Mage",
+    "Marksman"
+  ],
+  "Bard.png": [
+    "Support",
+    "Mage"
+  ],
+  "Belveth.png": [
+    "Fighter"
+  ],
+  "Blitzcrank.png": [
+    "Tank",
+    "Support"
+  ],
+  "Brand.png": [
+    "Mage",
+    "Support"
+  ],
+  "Braum.png": [
+    "Tank",
+    "Support"
+  ],
+  "Briar.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Caitlyn.png": [
+    "Marksman"
+  ],
+  "Camille.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Cassiopeia.png": [
+    "Mage"
+  ],
+  "Chogath.png": [
+    "Tank",
+    "Mage"
+  ],
+  "Corki.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Darius.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Diana.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "DrMundo.png": [
+    "Tank",
+    "Fighter"
+  ],
+  "Draven.png": [
+    "Marksman"
+  ],
+  "Ekko.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Elise.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Evelynn.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Ezreal.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Fiddlesticks.png": [
+    "Mage",
+    "Support"
+  ],
+  "Fiora.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Fizz.png": [
+    "Assassin",
+    "Fighter"
+  ],
+  "Galio.png": [
+    "Tank",
+    "Mage"
+  ],
+  "Gangplank.png": [
+    "Fighter"
+  ],
+  "Garen.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Gnar.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Gragas.png": [
+    "Fighter",
+    "Mage"
+  ],
+  "Graves.png": [
+    "Marksman"
+  ],
+  "Gwen.png": [
+    "Fighter"
+  ],
+  "Hecarim.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Heimerdinger.png": [
+    "Mage",
+    "Support"
+  ],
+  "Hwei.png": [
+    "Mage",
+    "Support"
+  ],
+  "Illaoi.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Irelia.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Ivern.png": [
+    "Support",
+    "Mage"
+  ],
+  "Janna.png": [
+    "Support",
+    "Mage"
+  ],
+  "JarvanIV.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Jax.png": [
+    "Fighter"
+  ],
+  "Jayce.png": [
+    "Fighter",
+    "Marksman"
+  ],
+  "Jhin.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Jinx.png": [
+    "Marksman"
+  ],
+  "KSante.png": [
+    "Tank",
+    "Fighter"
+  ],
+  "Kaisa.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Kalista.png": [
+    "Marksman"
+  ],
+  "Karma.png": [
+    "Mage",
+    "Support"
+  ],
+  "Karthus.png": [
+    "Mage"
+  ],
+  "Kassadin.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Katarina.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Kayle.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Kayn.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Kennen.png": [
+    "Mage"
+  ],
+  "Khazix.png": [
+    "Assassin"
+  ],
+  "Kindred.png": [
+    "Marksman"
+  ],
+  "Kled.png": [
+    "Fighter"
+  ],
+  "KogMaw.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Leblanc.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "LeeSin.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Leona.png": [
+    "Tank",
+    "Support"
+  ],
+  "Lillia.png": [
+    "Fighter",
+    "Mage"
+  ],
+  "Lissandra.png": [
+    "Mage"
+  ],
+  "Locke.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Lucian.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Lulu.png": [
+    "Support",
+    "Mage"
+  ],
+  "Lux.png": [
+    "Mage",
+    "Support"
+  ],
+  "Malphite.png": [
+    "Tank",
+    "Mage"
+  ],
+  "Malzahar.png": [
+    "Mage"
+  ],
+  "Maokai.png": [
+    "Tank",
+    "Support"
+  ],
+  "MasterYi.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Mel.png": [
+    "Mage",
+    "Support"
+  ],
+  "Milio.png": [
+    "Support",
+    "Mage"
+  ],
+  "MissFortune.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "MonkeyKing.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Mordekaiser.png": [
+    "Fighter",
+    "Mage"
+  ],
+  "Morgana.png": [
+    "Support",
+    "Mage"
+  ],
+  "Naafiri.png": [
+    "Assassin",
+    "Fighter"
+  ],
+  "Nami.png": [
+    "Support",
+    "Mage"
+  ],
+  "Nasus.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Nautilus.png": [
+    "Tank",
+    "Support"
+  ],
+  "Neeko.png": [
+    "Mage",
+    "Support"
+  ],
+  "Nidalee.png": [
+    "Assassin",
+    "Mage"
+  ],
+  "Nilah.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Nocturne.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Nunu.png": [
+    "Tank",
+    "Mage"
+  ],
+  "Olaf.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Orianna.png": [
+    "Mage",
+    "Support"
+  ],
+  "Ornn.png": [
+    "Tank"
+  ],
+  "Pantheon.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Poppy.png": [
+    "Tank",
+    "Fighter"
+  ],
+  "Pyke.png": [
+    "Support",
+    "Assassin"
+  ],
+  "Qiyana.png": [
+    "Assassin"
+  ],
+  "Quinn.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Rakan.png": [
+    "Support"
+  ],
+  "Rammus.png": [
+    "Tank"
+  ],
+  "RekSai.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Rell.png": [
+    "Tank",
+    "Support"
+  ],
+  "Renata.png": [
+    "Support",
+    "Mage"
+  ],
+  "Renekton.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Rengar.png": [
+    "Assassin",
+    "Fighter"
+  ],
+  "Riven.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Rumble.png": [
+    "Fighter",
+    "Mage"
+  ],
+  "Ryze.png": [
+    "Mage"
+  ],
+  "Samira.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Sejuani.png": [
+    "Tank"
+  ],
+  "Senna.png": [
+    "Support",
+    "Marksman"
+  ],
+  "Seraphine.png": [
+    "Support",
+    "Mage"
+  ],
+  "Sett.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Shaco.png": [
+    "Assassin"
+  ],
+  "Shen.png": [
+    "Tank"
+  ],
+  "Shyvana.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Singed.png": [
+    "Tank",
+    "Mage"
+  ],
+  "Sion.png": [
+    "Tank",
+    "Fighter"
+  ],
+  "Sivir.png": [
+    "Marksman"
+  ],
+  "Skarner.png": [
+    "Tank",
+    "Fighter"
+  ],
+  "Smolder.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Sona.png": [
+    "Support",
+    "Mage"
+  ],
+  "Soraka.png": [
+    "Support",
+    "Mage"
+  ],
+  "Swain.png": [
+    "Mage",
+    "Support"
+  ],
+  "Sylas.png": [
+    "Mage",
+    "Assassin"
+  ],
+  "Syndra.png": [
+    "Mage"
+  ],
+  "TahmKench.png": [
+    "Tank",
+    "Support"
+  ],
+  "Taliyah.png": [
+    "Mage",
+    "Support"
+  ],
+  "Talon.png": [
+    "Assassin"
+  ],
+  "Taric.png": [
+    "Support",
+    "Tank"
+  ],
+  "Teemo.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Thresh.png": [
+    "Support",
+    "Tank"
+  ],
+  "Tristana.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Trundle.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Tryndamere.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "TwistedFate.png": [
+    "Mage",
+    "Marksman"
+  ],
+  "Twitch.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Udyr.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Urgot.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Varus.png": [
+    "Marksman",
+    "Mage"
+  ],
+  "Vayne.png": [
+    "Marksman",
+    "Assassin"
+  ],
+  "Veigar.png": [
+    "Mage"
+  ],
+  "Velkoz.png": [
+    "Mage",
+    "Support"
+  ],
+  "Vex.png": [
+    "Mage"
+  ],
+  "Vi.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Viego.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Viktor.png": [
+    "Mage"
+  ],
+  "Vladimir.png": [
+    "Mage",
+    "Fighter"
+  ],
+  "Volibear.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Warwick.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Xayah.png": [
+    "Marksman"
+  ],
+  "Xerath.png": [
+    "Mage",
+    "Support"
+  ],
+  "XinZhao.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Yasuo.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Yone.png": [
+    "Fighter",
+    "Assassin"
+  ],
+  "Yorick.png": [
+    "Fighter",
+    "Tank"
+  ],
+  "Yunara.png": [
+    "Marksman"
+  ],
+  "Yuumi.png": [
+    "Support",
+    "Mage"
+  ],
+  "Zaahen.png": [
+    "Fighter"
+  ],
+  "Zac.png": [
+    "Tank",
+    "Fighter"
+  ],
+  "Zed.png": [
+    "Assassin"
+  ],
+  "Zeri.png": [
+    "Marksman"
+  ],
+  "Ziggs.png": [
+    "Mage"
+  ],
+  "Zilean.png": [
+    "Support",
+    "Mage"
+  ],
+  "Zoe.png": [
+    "Mage"
+  ],
+  "Zyra.png": [
+    "Mage",
+    "Support"
+  ]
+}
