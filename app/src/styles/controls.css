@@ -1,0 +1,63 @@
+@import "./fields.css";
+@import "./feedback.css";
+
+html { scrollbar-color: var(--line-strong) var(--page-bg); scrollbar-width: thin; scroll-padding-block: 114px 42px; }
+body { background: var(--page-bg); color: var(--color-ink); }
+h1, h2, h3, strong { font-weight: 600; }
+h1 { font-size: 18px; }
+h2 { font-size: 15px; }
+h3 { font-size: 14px; }
+h1[tabindex="-1"]:focus { outline: none; }
+button { cursor: pointer; }
+button, input, textarea, .field-control, tbody tr {
+  transition: background-color 80ms, border-color 100ms, color 100ms;
+}
+button:disabled, input:disabled { cursor: not-allowed; color: var(--disabled); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lucide { width: 16px; height: 16px; flex: none; stroke-width: 1.85; }
+.ui-button, :where(.toolbar, .rail) nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--control-height);
+  padding-inline: 12px;
+  border-radius: var(--field-radius);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.ui-button.button-icon { width: var(--compact); min-height: var(--compact); padding: 0; flex: none; }
+.button-compact { min-height: var(--compact); padding-inline: 10px; font-size: 12px; gap: 5px; }
+.button-outline { background: var(--field); border-color: var(--line-strong); color: var(--color-ink); }
+:where(.button-ghost, .button-outline, .toolbar nav button, .rail nav button):hover:enabled:not([aria-current="page"], [aria-pressed="true"]) { background: var(--hover); color: var(--color-ink); }
+:is(.ui-button, :is(.toolbar, .rail) nav button, .select-options button, .select-trigger, .range-trigger):active:enabled { background: var(--pressed); }
+:is(.toolbar, .rail) nav button[aria-current="page"], .ui-button[aria-pressed="true"] {
+  background: var(--accent-surface); color: var(--selected); font-weight: 600;
+}
+.ui-button.button-primary { background: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.ui-button.button-primary:hover:enabled { background: var(--primary-hover); color: var(--primary-ink); }
+.ui-button.button-primary:active:enabled { background: var(--primary-down); }
+.ui-button:disabled { color: var(--disabled); }
+.button-primary:disabled { background: var(--color-raised); border-color: var(--color-line); }
+.ui-button.button-danger, .ui-button.saved-record-delete:hover:enabled { background: var(--danger-bg); color: var(--danger-ink); }
+.ui-button.button-danger:hover:enabled { border-color: var(--danger-ink); background: var(--danger-bg); color: var(--danger-ink); }
+.panel { min-width: 0; }
+dialog {
+  margin: auto;
+  width: min(380px, 90vw);
+  padding: 18px;
+  color: var(--color-ink);
+  background: var(--field);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  animation: surface-in 120ms;
+}
+dialog::backdrop { background: var(--backdrop); }
+dialog p { margin-block: 12px 20px; overflow-wrap: anywhere; color: var(--secondary); }
+dialog form { display: flex; justify-content: end; gap: 8px; }
+.empty-state { display: grid; justify-items: center; gap: 10px; color: var(--color-muted); padding-block: 12vh; }
+.empty-state strong { font-size: 15px; color: var(--color-ink); }
+.empty-state svg { width: 22px; height: 22px; }
+@keyframes surface-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }

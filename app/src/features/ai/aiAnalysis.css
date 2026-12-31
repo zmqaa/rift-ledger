@@ -1,0 +1,125 @@
+.app-content-column[data-page="ai"] > .analysis-main {
+  max-width: none;
+  padding: 0;
+}
+.ai-panel {
+  --ai-line: var(--color-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(100dvh - var(--toolbar) - var(--status));
+  overflow: clip;
+}
+.ai-panel[data-history-open="true"] { grid-template-columns: clamp(180px, 20%, 250px) minmax(0, 1fr); }
+.ai-history {
+  min-width: 0;
+  padding: 18px 12px;
+  background: var(--sidebar-bg);
+  border-inline-end: 1px solid var(--ai-line);
+}
+.ai-history > button { width: 100%; justify-content: flex-start; }
+.ai-history > :is(h2, p) { margin: 18px 8px 8px; font-size: .875rem; }
+.ai-history ul { margin: 0; padding: 0; list-style: none; max-height: 72vh; overflow: auto; }
+.ai-history li + li { margin-top: 4px; }
+.ai-history li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 8px;
+  border-radius: var(--field-radius);
+  text-align: start;
+  color: inherit;
+}
+.ai-history li button:is(:hover, [aria-current="true"]) { background: var(--accent-surface); color: var(--accent); }
+.ai-history li svg { flex: none; }
+.ai-history li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ai-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px 18px;
+}
+.ai-header, .ai-header-title, .ai-actions, .ai-compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+.ai-header { padding-bottom: 12px; border-bottom: 1px solid var(--ai-line); }
+.ai-header-title { flex-wrap: nowrap; }
+.ai-header h1, .ai-header p { margin: 0; }
+.ai-header p { font-size: .875rem; }
+.ai-actions { justify-content: flex-start; }
+.ai-settings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  padding: 12px;
+  border: 1px solid var(--ai-line);
+  border-radius: var(--field-radius);
+}
+.ai-settings p, .ai-settings .ai-actions { grid-column: 1 / -1; margin: 0; }
+.ai-settings label { display: grid; gap: .3rem; min-width: 0; }
+.ai-settings input { width: 100%; padding: .45rem .65rem; }
+.ai-welcome { margin: auto auto 0; text-align: center; max-width: 52rem; }
+.ai-welcome-icon {
+  display: inline-grid;
+  place-items: center;
+
+  color: var(--accent);
+}
+.ai-welcome h2 { margin: 14px 0 6px; font-size: 18px; }
+.ai-welcome p { margin: 0 0 14px; }
+.ai-starters { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.ai-messages {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  flex: 1;
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  max-height: max(240px, calc(100dvh - 340px));
+  overflow: auto;
+}
+.ai-messages:empty { display: none; }
+.ai-message { padding: .75rem; min-width: 0; overflow-wrap: anywhere; }
+.ai-user { justify-self: end; max-width: 90%; background: var(--accent-surface); border-radius: var(--field-radius); }
+.ai-user p { white-space: pre-wrap; }
+.ai-answer p, .ai-message p { margin: .45rem 0; }
+.ai-message pre { white-space: pre-wrap; max-height: 18rem; overflow: auto; }
+.ai-compose {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  padding: 9px;
+  background: var(--field);
+  border: 1px solid var(--ai-line);
+  border-radius: var(--field-radius);
+}
+.ai-conversation[data-empty="true"] .ai-compose { margin-bottom: auto; }
+.ai-compose:focus-within { border-color: var(--accent-line); }
+.ai-compose textarea {
+  width: 100%;
+  height: auto;
+  padding: .65rem;
+  resize: vertical;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.ai-compose textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.ai-compose-footer { padding-inline-start: .65rem; font-size: .875rem; }
+.ai-data-note { margin: 0; }
+
+@container analysis-main (max-width: 840px) {
+  .ai-settings { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container analysis-main (max-width: 630px) {
+  .ai-panel[data-history-open="true"] { grid-template-columns: minmax(0, 1fr); }
+  .ai-history { border-inline-end: 0; border-bottom: 1px solid var(--ai-line); }
+  .ai-history ul { max-height: 220px; }
+  .ai-panel { min-height: 540px; }
+}

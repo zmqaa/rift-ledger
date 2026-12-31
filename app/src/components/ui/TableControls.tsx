@@ -27,10 +27,10 @@ export function SortHeading({ label, direction, onSort }: {
   </th>;
 }
 
-export function TablePagination({ page, total, unit, onPage }: {
-  page: number; total: number; unit: string; onPage: (page: number) => void;
+export function TablePagination({ page, total, unit, onPage, pageSize = rowsPerPage }: {
+  page: number; total: number; unit: string; onPage: (page: number) => void; pageSize?: number;
 }) {
-  const pageCount = Math.ceil(total / rowsPerPage);
+  const pageCount = Math.ceil(total / pageSize);
   if (!pageCount) return null;
   return <div className="history-pager">
     <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPage(page - 1)}>
@@ -38,7 +38,7 @@ export function TablePagination({ page, total, unit, onPage }: {
       <span>上一页</span>
     </Button>
     <span className="pager-meta" aria-live="polite">
-      第 {page + 1} / {pageCount} 页 · {page * rowsPerPage + 1}–{Math.min((page + 1) * rowsPerPage, total)} {unit}
+      第 {page + 1} / {pageCount} 页 · {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} {unit}
     </span>
     <Button variant="outline" size="sm" disabled={page + 1 >= pageCount} onClick={() => onPage(page + 1)}>
       <span>下一页</span>

@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { isMatchDay, matchDay } from "../../domain/matches";
-import type { Match } from "../../ipc/types";
+import type { LocalRecord, Match } from "../../ipc/types";
+import { calculateStatistics } from "../../domain/matchStatistics";
+import { calculateOverview, metricValue } from "../../domain/overviewStatistics";
+import { formatKda } from "./Statistics";
 import { History } from "../history/History";
 import { monthLayout, shiftMonth, weekdays } from "../../components/calendar/calendarDates";
 import { MatchTrend } from "./MatchTrend";
@@ -16,8 +19,37 @@ function activityLevel(count: number) {
   return 3;
 }
 
-export function DateCalendar({ matches, startDate, endDate, select }:
-  { matches: Match[]; startDate: string; endDate: string; select: (match: Match) => void }) {
+type DayData = Pick<LocalRecord, "matches" | "scoreboards">;
+const dayMetrics = [
+  ["damage", "场均英雄伤害"], ["damageTaken", "场均承伤"], ["gold", "场均经济"],
+  ["damagePerMinute", "分均英雄伤害"], ["healing", "场均治疗"],
+] as const;
+
+function DaySummary({ matches, scoreboards }: DayData) {
+  const stats = calculateStatistics(matches);
+  if (!stats.games) return <p className="muted">当日对局均为重开，不计入胜率和局内表现。</p>;
+  const { total, averageMinutes, durationGames } = calculateOverview(matches, scoreboards);
+  const average = [stats.averageKills, stats.averageDeaths, stats.averageAssists]
+    .map(value => value.toFixed(1)).join(" / ");
+  return <dl className="day-summary">
+    <div><dt>胜率</dt><dd>{((stats.winRate ?? 0) * 100).toFixed(1)}%</dd></div>
+    <div><dt>KDA</dt><dd>{formatKda(stats)}</dd></div>
+    <div><dt>场均击杀 / 死亡 / 助攻</dt><dd>{average}</dd></div>
+    <div><dt>场均时长</dt><dd>{averageMinutes === null ? "—" : averageMinutes.toFixed(1) + " 分钟"}{durationGames > 0 && durationGames < stats.games && <small>{durationGames}/{stats.games} 场</small>}</dd></div>
+    {dayMetrics.map(([key, label]) => {
+      const sample = total.metrics[key];
+      const value = metricValue(sample);
+      return <div key={key}><dt>{label}</dt>
+        <dd>{value === null ? "—" : Math.round(value).toLocaleString("zh-CN")}
+          {sample && sample.games < stats.games && <small>{sample.games}/{stats.games} 场</small>}
+        </dd></div>;
+    })}
+  </dl>;
+}
+
+export function DateCalendar({ matches, scoreboards, startDate, endDate, select }:
+  DayData & { startDate: string; endDate: string; select: (match: Match) => void }) {
+  const summary = useRef<HTMLDivElement>(null);
   const days = new Map<string, Match[]>();
   for (const match of matches) {
     const day = matchDay(match);
@@ -78,7 +110,10 @@ export function DateCalendar({ matches, startDate, endDate, select }:
             return <button key={date} className="calendar-day" data-level={activityLevel(count)}
               type="button" disabled={outside} aria-pressed={date === selected}
               aria-label={`${date} · ${outside ? "筛选范围外" : `${count} 场对局`}`}
-              onClick={() => setSelected(date)}>
+              aria-controls="day-performance" onClick={() => {
+                setSelected(date);
+                requestAnimationFrame(() => summary.current?.scrollIntoView({ block: "nearest" }));
+              }}>
               <span>{day}</span>{count > 0 && <small>{count} 场</small>}
             </button>;
           })}
@@ -91,13 +126,16 @@ export function DateCalendar({ matches, startDate, endDate, select }:
         month={month} dayCount={dayCount} startDate={startDate} endDate={endDate} />
     </div>
     <section className="calendar-detail" aria-labelledby="calendar-day-heading">
-      <div className="calendar-day-heading">
-        <h2 id="calendar-day-heading">{selected || "当日战绩"}</h2>
-        {selectedMatches.length > 0 && <span className="muted">{wins} 胜 · {losses} 负{remakes > 0 && ` · ${remakes} 重开`}</span>}
+      <div ref={summary} id="day-performance" className="panel day-performance" aria-live="polite">
+        <div className="calendar-day-heading">
+          <h2 id="calendar-day-heading">{selected || "当日战绩"}</h2>
+          {selectedMatches.length > 0 && <span>{selectedMatches.length} 场 · {wins} 胜 · {losses} 负{remakes > 0 && ` · ${remakes} 重开`}</span>}
+        </div>
+        {selectedMatches.length > 0
+          ? <DaySummary matches={selectedMatches} scoreboards={scoreboards} />
+          : <p className="muted">{selected ? "当日没有已加载的对局。" : "选择日期查看对局。"}</p>}
       </div>
-      {selectedMatches.length > 0
-        ? <History key={selected} title="当日对局" matches={selectedMatches} select={select} />
-        : <p className="muted">{selected ? "当日没有已加载的对局。" : "选择日期查看对局。"}</p>}
+      {selectedMatches.length > 0 && <History key={selected} title="当日对局" matches={selectedMatches} select={select} />}
     </section>
   </div>;
 }

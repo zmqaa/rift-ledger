@@ -1,0 +1,140 @@
+/* Form controls */
+.form-field { display: grid; gap: 7px; min-width: 0; }
+.field-label { color: var(--color-muted); font-size: 13px; font-weight: 600; }
+.field-control {
+  min-height: var(--control-height);
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--color-ink);
+  padding-inline: 10px;
+  font-size: 13px;
+}
+.field-control:hover:not(:disabled, :has(input:disabled)) { background: var(--hover); }
+.field-control:focus-visible, .field-shell:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--focus-ring);
+  outline: none;
+}
+.field-control:disabled, .field-shell:has(input:disabled) { color: var(--disabled); cursor: not-allowed; }
+.field-control[aria-invalid="true"] { border-color: var(--danger-ink); }
+.field-shell { display: flex; align-items: center; gap: 9px; color: var(--color-muted); }
+.field-shell > svg { flex: none; }
+.field-shell:has(.button-icon) { padding-inline-end: 2px; }
+.field-shell > input {
+  flex: 1 1 0;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: var(--color-ink);
+  outline: none;
+}
+.field-shell > input::placeholder { color: var(--color-muted); }
+.field-shell:focus-within > svg { color: var(--accent); }
+
+.select-menu { min-width: 0; }
+.select-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: start;
+}
+.select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-trigger > svg, .range-chevron { flex: none; color: var(--color-muted); transition: transform 100ms var(--ease-out); }
+.select-trigger[data-active="true"], .range-trigger[data-active="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-surface);
+  color: var(--accent);
+}
+.select-trigger[aria-expanded="true"], .range-filter:has(:popover-open) .range-trigger {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--focus-ring);
+}
+.select-trigger[aria-expanded="true"] > svg, .range-filter:has(:popover-open) .range-chevron {
+  color: var(--accent);
+  transform: rotate(180deg);
+}
+
+.field-popover {
+  position: fixed;
+  inset: auto;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  position-try-order: most-height;
+  margin: 6px 0;
+  max-width: calc(100vi - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--color-ink);
+  box-shadow: 0 3px 10px var(--overlay-shadow);
+}
+.field-popover:popover-open { animation: surface-in 100ms var(--ease-out) both; }
+.select-options {
+  width: max-content;
+  min-width: max(160px, anchor-size(width, 160px));
+  max-width: min(400px, calc(100vi - 28px));
+  max-height: min(360px, calc(100% - 12px));
+}
+.select-options:popover-open { display: grid; gap: 3px; }
+.select-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: var(--compact);
+  padding: 4px 9px;
+  border-radius: var(--field-radius);
+  font-size: 13px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.select-options button svg { flex: none; }
+.select-options button:hover, .select-options button:focus-visible { background: var(--hover); }
+.select-options button[aria-selected="true"] { background: var(--accent-surface); color: var(--selected); font-weight: 600; }
+.select-options button:focus-visible { outline-offset: -2px; }
+
+.field-check {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--field);
+  cursor: pointer;
+}
+.field-check::before {
+  content: "";
+  width: 6px;
+  height: 10px;
+  border: solid var(--primary-ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+  visibility: hidden;
+}
+.field-check:checked { background: var(--primary); border-color: var(--primary); }
+.field-check:checked::before { visibility: visible; }
+.check-label {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: 9px;
+  color: var(--color-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (forced-colors: active) {
+  .field-check { appearance: auto; display: block; }
+  .field-check::before { display: none; }
+}
+

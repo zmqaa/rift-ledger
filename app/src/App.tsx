@@ -11,7 +11,7 @@ function initialTheme(): Theme {
   } catch {
     // Storage can be disabled in the browser.
   }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "dark";
 }
 
 export default function App() {

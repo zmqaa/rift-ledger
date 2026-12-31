@@ -5,26 +5,22 @@ import {
   CalendarDays,
   ChevronRight,
   CircleUserRound,
-  ClipboardCheck,
   Compass,
   Crosshair,
   Download,
   History as HistoryIcon,
   LayoutDashboard,
-  Moon,
+  MessageSquare,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   RefreshCw,
   Search,
-  Sun,
   Swords,
   Trash2,
   Upload,
   UserCheck,
   Users,
-  type LucideIcon,
 } from "lucide-react";
+import { Workbench, SearchField, EmptyState, ConfirmDialog } from "../../components/ui/Workbench";
 import { Button } from "../../components/ui/button";
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { History } from "../history/History";
@@ -36,12 +32,13 @@ import { ChampionAnalysis, RoleAnalysis } from "../statistics/Statistics";
 import { Overview } from "../statistics/Overview";
 import { ItemAnalysis } from "../statistics/ItemAnalysis";
 import { GroupAnalysis } from "../group/GroupAnalysis";
+import { AiAnalysis } from "../ai/AiAnalysis";
+import { projectAiData } from "../ai/analysis";
 import { TeammatePanel } from "../statistics/TeammatePanel";
 import { calculateStatistics, matchesInRange, playersInRange } from "../../domain/matchStatistics";
 import { calculateItemUsage } from "../statistics/itemUsage";
 import { DateCalendar } from "../statistics/DateCalendar";
 import { DateRangeFilter } from "../../components/calendar/DateRangeFilter";
-import { SnapshotValidation } from "./SnapshotValidation";
 import { LatestRequest } from "../../ipc/latestRequest";
 import { isTauri } from "@tauri-apps/api/core";
 import { desktop } from "../../ipc/client";
@@ -63,11 +60,18 @@ const pages = [
   { id: "items", label: "常出装备", icon: Package },
   { id: "players", label: "交集", icon: Users },
   { id: "calendar", label: "日期分析", icon: CalendarDays },
+  { id: "ai", label: "AI 问答", icon: MessageSquare },
 ] as const;
-const analysisPages = pages.slice(1);
-type Page = typeof pages[number]["id"] | "group" | "validation";
+const analysisPages = pages.filter(({ id }) => id !== "home" && id !== "ai");
+type Page = typeof pages[number]["id"] | "group";
 
-const SNAPSHOT_UPDATE_LIMIT = 200;
+const SNAPSHOT_UPDATE_LIMIT = 100;
+const BATCH_UPDATE_LIMIT = 300;
+type UpdateFeedback = { message: string; error: boolean };
+
+function canUpdateSnapshot(saved: SnapshotSummary) {
+  return Boolean(saved.region && (saved.tag || saved.own));
+}
 
 function summarizePreview(record: LocalRecord, savedAt: number | null): SnapshotSummary {
   const { region, number, name, tag, limit, own, matches } = record;
@@ -92,31 +96,11 @@ function cancelRead(requestId: number | null) {
   if (requestId !== null) void desktop.cancelLocalRecord(requestId).catch(() => {});
 }
 
-function LedgerMark() {
-  return <span className="brand-mark" aria-hidden="true">
-    <svg width="22" height="22" viewBox="0 0 16 16" fill="none">
-      <path d="M8 1.5L13.5 4.7V11.3L8 14.5L2.5 11.3V4.7L8 1.5Z" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M8 4.8V11.2M5.2 6.4L10.8 9.6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-    </svg>
-  </span>;
-}
-
-function SidebarLink({ label, icon: Icon, current, collapsed, onClick }: {
-  label: string;
-  icon: LucideIcon;
-  current: boolean;
-  collapsed: boolean;
-  onClick: () => void;
-}) {
-  return <button type="button" className="nav-item" aria-current={current ? "page" : undefined}
-    title={collapsed ? label : undefined} onClick={onClick}>
-    <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-    <span className={collapsed ? "sr-only" : undefined}>{label}</span>
-  </button>;
-}
-
 export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; toggleTheme: () => void }) {
+  const [archiveSearch, setArchiveSearch] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<SnapshotSummary | null>(null);
   const [page, setPage] = useState<Page>("home");
+  const [openedAi, setOpenedAi] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem(sidebarKey) === "true";
@@ -134,7 +118,8 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
   const [groupError, setGroupError] = useState<string | null>(null);
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [exportingSnapshot, setExportingSnapshot] = useState<string | null>(null);
-  const [snapshotFeedback, setSnapshotFeedback] = useState<{ message: string; error: boolean } | null>(null);
+  const [snapshotFeedback, setSnapshotFeedback] = useState<UpdateFeedback | null>(null);
+  const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [updatingSnapshot, setUpdatingSnapshot] = useState<string | null>(null);
   const [deletingSnapshot, setDeletingSnapshot] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -153,7 +138,7 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
   const showingDetail = detailActive && selected !== null && record !== null;
   const heading = useRef<HTMLHeadingElement>(null);
   const groupHeading = useRef<HTMLHeadingElement>(null);
-  const validationHeading = useRef<HTMLHeadingElement>(null);
+  const aiHeading = useRef<HTMLHeadingElement>(null);
   const previousView = useRef({ page, showingDetail });
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<QueryError | null>(null);
@@ -174,7 +159,7 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
     const previous = previousView.current;
     previousView.current = { page, showingDetail };
     if (showingDetail || (previous.page === page && !previous.showingDetail)) return;
-    const activeHeading = page === "group" ? groupHeading : page === "validation" ? validationHeading : heading;
+    const activeHeading = page === "group" ? groupHeading : page === "ai" ? aiHeading : heading;
     activeHeading.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [page, showingDetail]);
@@ -224,23 +209,25 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
     void load();
   }, []);
 
+  const needsSnapshots = page === "group" || page === "ai";
   useEffect(() => {
-    if (page !== "group") {
+    if (!needsSnapshots) {
       setGroupRecords([]);
       return;
     }
     let active = true;
     setGroupLoading(true);
     setGroupError(null);
-    void Promise.all(snapshots.map(readSnapshot)).then((records) => {
-      if (active) setGroupRecords(records.map((record) => ({ record })));
-    }).catch((issue: unknown) => {
-      if (active) setGroupError(typeof issue === "string" ? issue : "无法读取开黑分析的快照。");
+    void Promise.allSettled(snapshots.map(readSnapshot)).then((results) => {
+      if (!active) return;
+      setGroupRecords(results.flatMap((result) => result.status === "fulfilled" ? [{ record: result.value }] : []));
+      const failed = results.filter(({ status }) => status === "rejected").length;
+      if (failed) setGroupError(`有 ${failed} 份本地快照未能读取，当前范围只包含已加载的数据。`);
     }).finally(() => {
       if (active) setGroupLoading(false);
     });
     return () => { active = false; };
-  }, [page, snapshots, desktopAvailable]);
+  }, [needsSnapshots, snapshots, desktopAvailable]);
 
   async function readSnapshot(summary: SnapshotSummary) {
     if (desktopAvailable) return readDesktopSnapshot(summary);
@@ -350,20 +337,58 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
     });
   }
 
-  async function query(target?: string, snapshot?: SnapshotSummary) {
-    if (!onlineAvailable || busy || (!snapshot && !validCount)) return;
+  async function query(input?: string | SnapshotSummary | SnapshotSummary[]) {
+    const batch = Array.isArray(input);
+    const updating = typeof input === "object";
+    if (!onlineAvailable || busy || (!updating && !validCount)) return;
     const active = requests.current.start();
+    setBusy(true);
+    setError(null);
+    setSnapshotFeedback(null);
+    try {
+      if (!updating) {
+        await queryOne(active, count, input);
+        return;
+      }
+      // Saving a snapshot moves it to the front. Keep the initial order for this run.
+      const queue = batch ? input.filter(canUpdateSnapshot) : [input];
+      const skipped = batch ? input.length - queue.length : 0;
+      let failed = 0;
+      const notes: string[] = [];
+      for (const [index, saved] of queue.entries()) {
+        if (!active()) return;
+        const target = saved.tag ? `${saved.name}#${saved.tag}` : undefined;
+        if (batch) setBatchProgress(`${index + 1} / ${queue.length} · ${target ?? saved.name}`);
+        const result = await queryOne(active, batch ? BATCH_UPDATE_LIMIT : SNAPSHOT_UPDATE_LIMIT, target, saved);
+        if (!active() || !result) return;
+        if (!batch) {
+          setSnapshotFeedback(result);
+          return;
+        }
+        if (result.error) failed++;
+        if (result.error || result.warning) notes.push(result.message);
+        setSnapshotFeedback({
+          error: failed > 0,
+          message: [`成功 ${index + 1 - failed} 人，失败 ${failed} 人，跳过 ${skipped} 人。`, ...notes].join("\n"),
+        });
+      }
+    } finally {
+      if (active()) {
+        setBusy(false);
+        setQuerying(false);
+        setUpdatingSnapshot(null);
+        setBatchProgress(null);
+      }
+    }
+  }
+
+  async function queryOne(active: () => boolean, limit: number, target?: string, snapshot?: SnapshotSummary):
+    Promise<(UpdateFeedback & { warning?: boolean }) | undefined> {
     const requestId = ++requestSequence;
-    const limit = snapshot ? SNAPSHOT_UPDATE_LIMIT : count;
     const updatesCurrent = !snapshot || (record !== null && snapshotKey(record) === snapshotKey(snapshot));
     currentRead.current = requestId;
-    setBusy(true);
     setQuerying(true);
-    setError(null);
-    if (snapshot) {
-      setSnapshotFeedback(null);
-      setUpdatingSnapshot(snapshotKey(snapshot));
-    }
+    if (snapshot) setUpdatingSnapshot(snapshotKey(snapshot));
     if (updatesCurrent) {
       setSelected(null);
       detailRequests.current.cancel();
@@ -379,16 +404,16 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
         : desktop.findLocalRecord({ riotId: target }, limit, requestId));
       if (!active()) return;
       if (snapshot && (snapshot.region !== next.region || snapshot.number !== next.number)) {
-        setSnapshotFeedback({ error: true, message: `当前客户端返回的玩家或区服与 ${snapshot.name} 的快照不一致，请确认已登录 ${snapshot.region}。` });
-        return;
+        return { error: true, message: `当前客户端返回的玩家或区服与 ${snapshot.name} 的快照不一致，请确认已登录 ${snapshot.region}。` };
       }
       if (snapshot && !next.matches.length) {
-        setSnapshotFeedback({ error: true, message: `${snapshot.name} 本次没有返回可合并的对局。` });
-        return;
+        return { error: true, message: `${snapshot.name} 本次没有返回可合并的对局。` };
       }
       setQuerying(false);
       const saved = await remember(next);
       if (!active()) return;
+      let feedback;
+      if (snapshot && !saved) return { error: true, message: `${snapshot.name} 的快照保存失败。` };
       if (previous && saved) {
         const { added, mayHaveGap } = snapshotUpdateCoverage(previous.matches, next.matches);
         const notes = [
@@ -396,7 +421,7 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
           mayHaveGap && "本次与旧快照没有重叠对局，中间可能有缺口。可在首页查询更多场次补查。",
           (next.partial || next.omitted > 0) && "本次查询有部分对局未能读取。",
         ];
-        setSnapshotFeedback({ error: false, message: notes.filter(Boolean).join(" ") });
+        feedback = { error: false, warning: mayHaveGap || next.partial || next.omitted > 0, message: notes.filter(Boolean).join(" ") };
       }
       if (updatesCurrent && (!snapshot || saved)) {
         const updated = saved ?? next;
@@ -415,19 +440,15 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
           setPage("overview");
         }
       }
+      return feedback;
     } catch (failure) {
       if (active()) {
         const issue = queryError(failure);
-        if (snapshot) setSnapshotFeedback({ error: true, message: `${snapshot.name} 更新失败。${issue.message}` });
-        else setError(issue);
+        if (snapshot) return { error: true, message: `${snapshot.name} 更新失败。${issue.message}` };
+        setError(issue);
       }
     } finally {
       if (currentRead.current === requestId) currentRead.current = null;
-      if (active()) {
-        setBusy(false);
-        setQuerying(false);
-        setUpdatingSnapshot(null);
-      }
     }
   }
 
@@ -578,6 +599,9 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
     const matches = matchesInRange(modeMatches, startDate, endDate);
     return { ...resolvedRecord, matches, statistics: calculateStatistics(matches) };
   }, [resolvedRecord, modeMatches, startDate, endDate]);
+  const aiData = useMemo(() => page === "ai" ? projectAiData([
+    ...(resolvedRecord ? [resolvedRecord] : []), ...groupRecords.map(({ record }) => record),
+  ]) : null, [page, resolvedRecord, groupRecords]);
   const itemUsage = useMemo(() => page === "items" && visibleRecord
     ? calculateItemUsage(visibleRecord.matches, (id) => visibleRecord.scoreboards[id] ?? [])
     : null, [page, visibleRecord]);
@@ -604,17 +628,11 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
   const selectedMatch = selected
     ? (resolvedRecord?.matches.find(({ id }) => id === selected.id) ?? selected)
     : null;
-  const themeLabel = theme === "dark" ? "切换浅色主题" : "切换深色主题";
-  const sidebarLabel = sidebarCollapsed ? "展开侧边栏" : "收起侧边栏";
   const queryLabel = onlineAvailable ? "战绩查询" : "离线快照";
-  const subjectLabel = record
-    ? `${onlineAvailable ? "切换玩家或重新查询" : "切换离线快照"} · ${record.name}${record.tag ? `#${record.tag}` : ""}`
-    : undefined;
   const presenceNode = onlineAvailable
     ? <ClientPresence />
     : <span className="region-label" title="离线模式"><span className="presence-dot" aria-hidden="true" /><span>离线模式</span></span>;
-  const importButton = <Button className={onlineAvailable ? undefined : "home-import"}
-    variant={onlineAvailable ? "outline" : "default"} size={onlineAvailable ? "default" : "lg"} disabled={busy}
+  const importButton = <Button variant={onlineAvailable ? "outline" : "default"} disabled={busy}
     onClick={() => fileInput.current?.click()}>
     <Upload size={18} aria-hidden="true" />
     <span>导入快照</span>
@@ -622,7 +640,7 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
 
   const feedback = <>
     {busy && deletingSnapshot === null && <div className="record-progress">
-      <span role="status">{querying
+      <span role="status">{batchProgress ? `${querying ? "正在更新" : "正在保存"} ${batchProgress}` : querying
         ? updatingSnapshot ? `正在读取该玩家最近 ${SNAPSHOT_UPDATE_LIMIT} 场对局…` : "正在查询战绩…"
         : "正在处理快照…"}</span>
       {querying && <Button variant="ghost" size="sm" onClick={() => {
@@ -632,13 +650,15 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
         setBusy(false);
         setQuerying(false);
         setUpdatingSnapshot(null);
-      }}>取消查询</Button>}
+        setBatchProgress(null);
+      }}>{batchProgress ? "取消全部更新" : "取消查询"}</Button>}
     </div>}
     {error && <div role="alert" className="notice error">{error.message}</div>}
     {snapshotError && <div role="alert" className="notice error">{snapshotError}</div>}
   </>;
 
   function navigateTo(nextPage: Page) {
+    if (nextPage === "ai") setOpenedAi(true);
     setDetailActive(false);
     setPage(nextPage);
   }
@@ -653,115 +673,36 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
     }
   }
 
-  return <div className="app-layout" data-sidebar-collapsed={sidebarCollapsed}>
-    <aside id="ledger-sidebar" className="app-sidebar" aria-label="工作台导航">
-      <div className="sidebar-header">
-        <button type="button" className="brand" onClick={() => navigateTo("home")}
-          aria-label="Rift Ledger 首页" title={sidebarCollapsed ? "返回首页" : undefined}>
-          <LedgerMark />
-          <span className={sidebarCollapsed ? "sr-only" : "brand-text"}><strong>Rift Ledger</strong></span>
-        </button>
-        <Button className="sidebar-toggle" variant="ghost" size="icon" onClick={toggleSidebar}
-          aria-label={sidebarLabel} title={sidebarLabel} aria-controls="ledger-sidebar" aria-expanded={!sidebarCollapsed}>
-          {sidebarCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
-        </Button>
-      </div>
+  const personal = showingDetail || analysisPages.some(({ id }) => id === page);
+  const searchTerm = archiveSearch.trim().toLowerCase();
+  const visibleSnapshots = searchTerm ? snapshots.filter(saved =>
+    [saved.name + "#" + (saved.tag ?? ""), saved.region].some(part => part?.toLowerCase().includes(searchTerm))
+  ) : snapshots;
 
-      {record && <button type="button" className="sidebar-subject" onClick={() => navigateTo("home")}
-        aria-label={subjectLabel} title={subjectLabel}>
-        <span className="subject-icon"><CircleUserRound size={18} aria-hidden="true" /></span>
-        {!sidebarCollapsed && <>
-          <span className="sidebar-subject-name">{record.name}</span>
-          <ChevronRight size={15} className="muted" aria-hidden="true" />
-        </>}
-      </button>}
-
-      <div className="sidebar-nav">
-        <nav className="nav-group" aria-label="主工作区">
-          <SidebarLink label={queryLabel} icon={onlineAvailable ? Search : Archive}
-            current={!showingDetail && page === "home"} collapsed={sidebarCollapsed} onClick={() => navigateTo("home")} />
-          <SidebarLink label="开黑分析" icon={UserCheck}
-            current={!showingDetail && page === "group"} collapsed={sidebarCollapsed} onClick={() => navigateTo("group")} />
-          <SidebarLink label="数据验证" icon={ClipboardCheck}
-            current={!showingDetail && page === "validation"} collapsed={sidebarCollapsed} onClick={() => navigateTo("validation")} />
-        </nav>
-
-        {(record || (page !== "home" && page !== "group" && page !== "validation")) && <nav className="nav-group" aria-label="战绩视图">
-          {analysisPages.map(({ id, label, icon }) => <SidebarLink key={id} label={label} icon={icon}
-            current={!showingDetail && page === id} collapsed={sidebarCollapsed} onClick={() => navigateTo(id)} />)}
-          {selected && <SidebarLink label="对局详情" icon={Crosshair} current={showingDetail}
-            collapsed={sidebarCollapsed} onClick={() => setDetailActive(true)} />}
-        </nav>}
-      </div>
-
-      <div className="sidebar-footer">
-        {presenceNode}
-        <Button variant="outline" size="icon"
-          onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
-          {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-        </Button>
-      </div>
-    </aside>
-
-    <header className="mobile-topbar">
-      <div className="mobile-topbar-row">
-        <button type="button" className="brand" onClick={() => navigateTo("home")}>
-          <LedgerMark />
-          <span className="brand-text"><strong>Rift Ledger</strong></span>
-        </button>
-        <div className="mobile-topbar-actions">
-          {presenceNode}
-          <Button variant="outline" size="icon"
-            onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
-            {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-          </Button>
-        </div>
-      </div>
-      <nav className="mobile-nav" aria-label="移动端导航">
-        <button type="button" className="nav-item"
-          aria-current={!showingDetail && page === "home" ? "page" : undefined}
-          onClick={() => navigateTo("home")}>
-          {onlineAvailable ? <Search size={17} aria-hidden="true" /> : <Archive size={17} aria-hidden="true" />}<span>首页</span>
-        </button>
-        <button type="button" className="nav-item"
-          aria-current={!showingDetail && page === "group" ? "page" : undefined}
-          onClick={() => navigateTo("group")}>
-          <UserCheck size={17} aria-hidden="true" /><span>开黑分析</span>
-        </button>
-        <button type="button" className="nav-item"
-          aria-current={!showingDetail && page === "validation" ? "page" : undefined}
-          onClick={() => navigateTo("validation")}>
-          <ClipboardCheck size={17} aria-hidden="true" /><span>数据验证</span>
-        </button>
-        {record && analysisPages.map(({ id, label, icon: Icon }) => <button key={id} type="button" className="nav-item"
-          aria-current={!showingDetail && page === id ? "page" : undefined}
-          onClick={() => navigateTo(id)}>
-          <Icon size={17} aria-hidden="true" /><span>{label}</span>
-        </button>)}
-        {selected && <button type="button" className="nav-item"
-          aria-current={showingDetail ? "page" : undefined}
-          onClick={() => setDetailActive(true)}>
-          <Crosshair size={17} aria-hidden="true" /><span>对局详情</span>
-        </button>}
-      </nav>
-    </header>
-
+  return <Workbench
+    theme={theme} toggleTheme={toggleTheme} collapsed={sidebarCollapsed} toggleSidebar={toggleSidebar}
+    workspace={personal ? "personal" : page} presence={presenceNode}
+    status={personal && record ? <>
+      <span className="status-player">{record.name}{record.tag && "#" + record.tag}</span>
+      <span>{record.region ?? "区服未知"}</span>
+      <span>{offline ? "离线快照" : record.source === "sgp" ? "SGP" : "LCU"} · 累计 {record.matches.length} 场</span>
+      {!offline && latestQuery.current && <span>本次读取 {latestQuery.current.matches.length} 场</span>}
+    </> : <span>本地快照 {snapshots.length} 份</span>}
+    tabs={[
+      { id: "home", label: queryLabel, icon: onlineAvailable ? Search : Archive, open: () => navigateTo("home") },
+      ...(record ? [{ id: "personal", label: "个人战绩", icon: CircleUserRound, open: () => navigateTo("overview") }] : []),
+      { id: "group", label: "开黑分析", icon: UserCheck, open: () => navigateTo("group") },
+      { id: "ai", label: "AI 问答", icon: MessageSquare, open: () => navigateTo("ai") },
+    ]}
+    player={personal && record ? record.name + (record.tag ? "#" + record.tag : "") : undefined}
+    current={showingDetail ? "detail" : page}
+    views={[...analysisPages.map(view => ({ ...view, open: () => navigateTo(view.id) })),
+      ...(selected ? [{ id: "detail", label: "对局详情", icon: Crosshair, open: () => setDetailActive(true) }] : [])]}>
     <div className="app-content-column" data-page={showingDetail ? "detail" : page}>
-      {!showingDetail && page !== "home" && page !== "group" && page !== "validation" && <header className="context-topbar">
+      {!showingDetail && page !== "home" && page !== "group" && page !== "ai" && <header className="context-topbar">
         <div className="context-inner">
           <div className="topbar-title-area">
             <h1 id="own-record-heading" ref={heading} tabIndex={-1}>{currentTitle}</h1>
-            {record && <div className="context-meta">
-              <span className="context-subject">
-                <strong>{record.name}</strong>
-                {record.tag && <span className="tag">#{record.tag}</span>}
-              </span>
-              <span>{record.region ?? "区服未知"}</span>
-              <span>
-                {offline ? "离线快照" : record.source === "sgp" ? "SGP" : "LCU"} · 累计 {record.matches.length} 场
-                {!offline && latestQuery.current && ` · 本次读取 ${latestQuery.current.matches.length} 场`}
-              </span>
-            </div>}
           </div>
           {record && <div className="topbar-controls">
             <SelectMenu label="游戏模式" value={analysisMode} onChange={setAnalysisMode} active={Boolean(analysisMode)}
@@ -787,32 +728,32 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
       </header>}
 
       <main className={showingDetail ? "analysis-main analysis-main-detail" : "analysis-main"}
-        aria-labelledby={showingDetail ? "match-detail-heading" : page === "group" ? "group-analysis-heading"
-          : page === "validation" ? "snapshot-validation-heading" : "own-record-heading"}>
+        aria-labelledby={showingDetail ? "match-detail-heading" : page === "group" ? "group-analysis-heading" :
+          page === "ai" ? "ai-heading" : "own-record-heading"}>
 
         <div hidden={page !== "group"}>
           <GroupAnalysis snapshots={groupRecords} loading={groupLoading || (busy && !querying)}
             error={groupError ?? snapshotError} headingRef={groupHeading} />
         </div>
 
-        <div hidden={showingDetail || page !== "validation"}>
-          <SnapshotValidation headingRef={validationHeading} />
-        </div>
+        {openedAi && <div hidden={showingDetail || page !== "ai"}>
+          <AiAnalysis data={aiData} loading={groupLoading || (busy && !querying)}
+            dataError={groupError ?? snapshotError} headingRef={aiHeading} />
+        </div>}
 
-        <div hidden={showingDetail || page === "group" || page === "validation"}>
+        <div hidden={showingDetail || page === "group" || page === "ai"}>
           {page === "home" && <section className="query-home">
-            <header className="home-lead">
+            {!onlineAvailable && <header className="home-lead">
               <div>
-                <h1 id="own-record-heading" ref={heading} tabIndex={-1}>{onlineAvailable ? "战绩查询" : "离线战绩"}</h1>
-                <p>{onlineAvailable ? "查询国服玩家战绩，查看近期对局和表现统计。" : "导入 JSON 战绩快照，查看对局详情与表现统计。"}</p>
+                <h1 id="own-record-heading" ref={heading} tabIndex={-1}>离线战绩</h1>
+                <p>导入 JSON 战绩快照，查看对局详情与表现统计。</p>
               </div>
-              {!onlineAvailable && importButton}
-            </header>
-            {feedback}
-            {onlineAvailable && <section className="panel command-card" aria-label="召唤师检索">
-              <div className="command-card-header">
+              {importButton}
+            </header>}
+            {onlineAvailable && <section className="query-bar" aria-label="召唤师检索">
+              <div className="query-title">
                 <div>
-                  <h2>玩家档案检索</h2>
+                  <h1 id="own-record-heading" ref={heading} tabIndex={-1}>战绩查询</h1>
                   <p>输入完整 Riot ID（名称#标签），或直接读取当前登录客户端的近期对局。</p>
                 </div>
               </div>
@@ -845,18 +786,23 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
                 {!validCount && <p id="count-error" className="query-error error text-sm">查询场次请输入正整数。</p>}
               </form>
             </section>}
+            {feedback}
 
             <section className="panel recent-snapshots" aria-labelledby="recent-snapshots-heading" aria-busy={busy && !querying}>
               <div className="snapshot-heading">
-                <div className="card-heading">
-                  <span className="section-icon"><Archive size={21} aria-hidden="true" /></span>
-                  <div>
-                    <h2 id="recent-snapshots-heading">近期快照</h2>
-                    <p>{desktopAvailable ? "同一区服、同一玩家的对局会去重并累积保存。" : "从已保存的快照打开战绩概览。"}</p>
-                  </div>
-                </div>
+                <h2 id="recent-snapshots-heading"><Archive aria-hidden="true" />近期快照
+                  <span className="muted">{visibleSnapshots.length}</span>
+                </h2>
+                <SearchField label="搜索玩家、标签或区服" value={archiveSearch} onChange={setArchiveSearch} />
+                {onlineAvailable && <Button variant="outline" disabled={busy || !snapshots.some(canUpdateSnapshot)}
+                  title={`按列表顺序更新所有可更新的玩家（含搜索隐藏项），每人读取最近 ${BATCH_UPDATE_LIMIT} 场`}
+                  onClick={() => void query(snapshots)}>
+                  <RefreshCw aria-hidden="true" className={batchProgress ? "animate-spin" : undefined} />
+                  全部更新
+                </Button>}
                 {onlineAvailable && importButton}
               </div>
+              {desktopAvailable && <p className="archive-note muted">同一区服、同一玩家的对局会去重并累积保存。</p>}
               <input ref={fileInput} type="file" accept=".json,application/json" hidden
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0];
@@ -865,10 +811,10 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
                 }} />
               {snapshotFeedback && <p className={`snapshot-feedback ${snapshotFeedback.error ? "error" : "muted"}`}
                 role={snapshotFeedback.error ? "alert" : "status"}>{snapshotFeedback.message}</p>}
-              {snapshots.length > 0 ? <ul>{snapshots.map((saved) => {
+              {visibleSnapshots.length > 0 ? <ul>{visibleSnapshots.map((saved) => {
                 const key = snapshotKey(saved);
                 const isCurrent = record !== null && snapshotKey(record) === key;
-                const canUpdate = Boolean(saved.region && (saved.tag || saved.own));
+                const canUpdate = canUpdateSnapshot(saved);
                 return <li className="saved-record-row" key={key} data-current={isCurrent}>
                   <button className="saved-record" type="button" disabled={busy} onClick={() => void openSnapshot(saved)}>
                     <span className="saved-record-main">
@@ -877,10 +823,9 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
                         {saved.tag && <span className="saved-record-tag">#{saved.tag}</span>}
                         {isCurrent && <span className="context-chip">当前</span>}
                       </span>
-                      <span className="saved-record-meta">
-                        {saved.region ?? "区服未知"} · {saved.matchCount} 场
-                        {typeof saved.savedAt === "number" && ` · ${new Date(saved.savedAt).toLocaleDateString("zh-CN")}`}
-                      </span>
+                      <span>{saved.region ?? "区服未知"}</span>
+                      <span>{saved.matchCount.toLocaleString()} 场</span>
+                      <span>{typeof saved.savedAt === "number" ? new Date(saved.savedAt).toLocaleDateString("zh-CN") : "—"}</span>
                     </span>
                     <span className="saved-record-link">
                       <span>查看概览</span>
@@ -891,7 +836,7 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
                     disabled={busy || !canUpdate}
                     title={canUpdate ? `读取最近 ${SNAPSHOT_UPDATE_LIMIT} 场并合并` : "快照缺少在线更新所需的区服或玩家信息"}
                     aria-label={`更新 ${saved.name}${saved.tag ? `#${saved.tag}` : ""} 的快照`}
-                    onClick={() => void query(saved.tag ? `${saved.name}#${saved.tag}` : undefined, saved)}>
+                    onClick={() => void query(saved)}>
                     <RefreshCw size={16} aria-hidden="true" />
                     {updatingSnapshot === key ? "更新中" : "更新"}
                   </Button>}
@@ -906,11 +851,18 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
                     type="button" disabled={busy || deletingSnapshot !== null}
                     title="删除快照"
                     aria-label={`删除 ${saved.name}${saved.tag ? `#${saved.tag}` : ""} · ${saved.region ?? "未知区服"} · ${saved.matchCount} 场快照`}
-                    onClick={() => removeSnapshot(saved)}>
+                    onClick={() => setPendingDelete(saved)}>
                     <Trash2 size={17} aria-hidden="true" />
                   </Button>
                 </li>;
-              })}</ul> : <p className="snapshot-empty muted">{busy ? "正在读取快照…" : "还没有可打开的快照。"}</p>}
+              })}</ul> : <EmptyState busy={busy} label={busy ? "正在读取快照…" : searchTerm ? "未找到匹配的快照" : "还没有可打开的快照"}>
+                {!busy && (searchTerm ? <Button variant="outline" onClick={() => setArchiveSearch("")}>清除搜索</Button>
+                  : <p>导入 JSON 快照{onlineAvailable && "或查询玩家"}后，在这里查看战绩。</p>)}
+              </EmptyState>}
+              {pendingDelete && <ConfirmDialog title="删除快照" onClose={() => setPendingDelete(null)}
+                onConfirm={() => removeSnapshot(pendingDelete)}>
+                确认删除 {pendingDelete.name}{pendingDelete.tag && "#" + pendingDelete.tag}（{pendingDelete.region ?? "未知区服"}）的 {pendingDelete.matchCount} 场本地战绩？此操作无法撤销。
+              </ConfirmDialog>}
             </section>
           </section>}
 
@@ -946,6 +898,7 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
               analyze={canAnalyze && itemUsage.games > itemUsage.matchesWithData - itemUsage.partialMatches
                 ? () => void analyze() : undefined} />}
             {page === "calendar" && <DateCalendar key={viewKey} matches={visibleRecord.matches}
+              scoreboards={visibleRecord.scoreboards}
               startDate={startDate} endDate={endDate} select={(match) => void openDetail(match)} />}
             {page === "players" && <TeammatePanel key={viewKey}
               teammateMatches={rankedPlayers?.teammateMatches} opponentMatches={rankedPlayers?.opponentMatches}
@@ -967,5 +920,5 @@ export function OwnRecord({ theme, toggleTheme }: { theme: "light" | "dark"; tog
         </div>}
       </main>
     </div>
-  </div>;
+  </Workbench>;
 }

@@ -4,19 +4,20 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 const variants = cva(
-  "ui-button inline-flex shrink-0 items-center justify-center gap-2 font-semibold disabled:cursor-not-allowed disabled:opacity-45",
+  "ui-button",
   {
     variants: {
       variant: {
         default: "button-primary",
-        outline: "button-outline border",
+        outline: "button-outline",
         ghost: "button-ghost",
+        danger: "button-danger",
       },
       size: {
-        default: "min-h-11 rounded-xl px-4 text-[15px]",
-        sm: "min-h-9 rounded-[10px] px-3 text-sm",
-        lg: "min-h-12 rounded-xl px-5 text-base",
-        icon: "size-10 rounded-[10px] p-0",
+        default: "button-normal",
+        sm: "button-compact",
+        lg: "button-normal",
+        icon: "button-icon",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

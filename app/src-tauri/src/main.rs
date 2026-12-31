@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
 mod commands;
 mod domain;
 mod session;
@@ -22,6 +23,9 @@ fn main() {
         });
     let builder = if option_env!("VITE_RIFT_SNAPSHOT_ONLY") == Some("1") {
         builder.invoke_handler(tauri::generate_handler![
+            ai::get_ai_settings,
+            ai::save_ai_settings,
+            ai::ai_completion,
             snapshots::list_recent_snapshots,
             snapshots::get_recent_snapshot,
             snapshots::save_recent_snapshot,
@@ -30,6 +34,9 @@ fn main() {
         ])
     } else {
         builder.invoke_handler(tauri::generate_handler![
+            ai::get_ai_settings,
+            ai::save_ai_settings,
+            ai::ai_completion,
             snapshots::list_recent_snapshots,
             snapshots::get_recent_snapshot,
             snapshots::save_recent_snapshot,

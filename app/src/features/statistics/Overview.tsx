@@ -89,7 +89,7 @@ function PlayerSummary({ stats, data, champion, clearChampion, selectMatch }: {
   const average = [stats.averageKills, stats.averageDeaths, stats.averageAssists]
     .map((value) => decimal.format(value)).join(" / ");
 
-  return <section className="panel overview-summary" aria-labelledby="overview-summary-heading">
+  return <section className="overview-summary" aria-labelledby="overview-summary-heading">
     <header className="overview-section-heading">
       <div className="card-heading">
         <span className="section-icon">{champion
@@ -139,7 +139,7 @@ function InGameStats({ data, busy, analyze, error }: {
   const maxShare = Math.max(...rows.map(({ ratio }) => ratio ?? 0));
   const scale = fivePlayerShares ? Math.max(.4, Math.ceil(maxShare * 5) / 5) : 1;
 
-  return <section className="panel overview-in-game" aria-labelledby="overview-in-game-heading">
+  return <section className="overview-in-game" aria-labelledby="overview-in-game-heading">
     <header className="overview-section-heading">
       <h2 id="overview-in-game-heading"><Activity size={17} aria-hidden="true" />局内数据</h2>
       <span className="muted overview-caption">场均数值 · 队内占比</span>
@@ -178,7 +178,7 @@ function MostPlayedChampions({ stats, selected, select }: {
   const { champions, games } = stats;
   const leaders = champions.slice(0, overviewChampionLimit);
   const coverage = leaders.reduce((count, champion) => count + champion.games, 0);
-  return <section className="panel overview-champions" aria-labelledby="overview-champions-heading">
+  return <section className="overview-champions" aria-labelledby="overview-champions-heading">
     <header className="overview-section-heading">
       <h2 id="overview-champions-heading"><Swords size={17} aria-hidden="true" />常用英雄</h2>
       {leaders.length > 0 && <span className="muted overview-caption">
@@ -226,10 +226,10 @@ export function Overview({ record, recentMatchIds, analyze, busy, error, selectM
       <MostPlayedChampions stats={record.statistics} selected={champion} select={setChampion} />
       <InGameStats data={data} busy={busy} analyze={analyze} error={error} />
     </div>
-    <section className="panel overview-details" aria-labelledby="overview-details-heading">
+    <section className="overview-details" aria-labelledby="overview-details-heading">
       <header className="overview-section-heading"><h2 id="overview-details-heading">对局表现明细</h2></header>
       <div className="overview-metric-groups">
-        {groups.map(({ title, icon: Icon, keys }) => <section className="panel overview-metric-group" key={title}>
+        {groups.map(({ title, icon: Icon, keys }) => <section className="overview-metric-group" key={title}>
           <h3><Icon size={17} aria-hidden="true" />{title}</h3>
           <dl>{keys.map((key) => {
             const metric = metrics[key];

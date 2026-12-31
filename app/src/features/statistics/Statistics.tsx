@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "../../components/ui/button";
 import { ChampionPortrait } from "../../components/ui/ChampionPortrait";
 import { championRoleLabels, hasChampionRole } from "../../components/ui/championRoles";
@@ -9,6 +9,7 @@ import { emptyMatchFilters, MatchFilters, useFilteredMatches } from "../history/
 import { damageConversion, teamShare } from "../../domain/scoreboards";
 import { completedMatches } from "../../domain/matches";
 import { calculateStatistics } from "../../domain/matchStatistics";
+import { calculateOverview, metricValue, type OverviewMetric } from "../../domain/overviewStatistics";
 
 export function formatKda(stats: Pick<PlayerStatistics, "zeroDeaths" | "kda">) {
   return stats.zeroDeaths ? "零死亡" : stats.kda?.toFixed(2) ?? "—";
@@ -20,8 +21,6 @@ type ChampionRow = {
   damageShare: number | null;
   damageTakenShare: number | null;
   damageConversion: number | null;
-  conversionSample: number;
-  damageTakenSample: number;
 };
 const formatAverageShare = (share: number | null) => share === null ? "—" : `${(share * 100).toFixed(1)}%`;
 const championColumns = [
@@ -73,8 +72,6 @@ function summarizeMatches(name: string, group: Match[], scoreboards: LocalRecord
     damageShare: damage.games ? damage.sum / damage.games : null,
     damageTakenShare: damageTaken.games ? damageTaken.sum / damageTaken.games : null,
     damageConversion: conversionRate.games ? conversionRate.sum / conversionRate.games : null,
-    conversionSample: conversionRate.games,
-    damageTakenSample: damageTaken.games,
   };
 }
 
@@ -137,57 +134,133 @@ export function ChampionAnalysis({ record, select }: { record: LocalRecord; sele
   </div>;
 }
 
-const roleCharts = [
-  { label: "有效场次", value: (row: ChampionRow) => row.stats.games, format: String, minimumScale: 1 },
-  { label: "胜率", value: (row: ChampionRow) => row.stats.winRate, format: formatAverageShare, minimumScale: 1 },
-  { label: "伤害转换率", value: (row: ChampionRow) => row.damageConversion, format: formatAverageShare, minimumScale: 1 },
-  { label: "承受占比", value: (row: ChampionRow) => row.damageTakenShare, format: formatAverageShare, minimumScale: 1 },
-];
+type RoleRow = {
+  name: string;
+  stats: PlayerStatistics;
+  metrics: ReturnType<typeof calculateOverview>["total"]["metrics"];
+};
+type RoleMetric = {
+  label: string;
+  value: (row: RoleRow) => number | null;
+  format: (value: number) => string;
+  sampleGames?: (row: RoleRow) => number;
+};
+type RoleMetricGroup = { label: string; defaultColumn: number; metrics: readonly RoleMetric[] };
+const roleNumber = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
+const formatRoleNumber = (value: number) => roleNumber.format(value);
+
+function roleMetric(key: OverviewMetric, label: string, percent = false): RoleMetric {
+  return {
+    label,
+    value: ({ metrics }) => metricValue(metrics[key]),
+    format: percent ? formatAverageShare : formatRoleNumber,
+    sampleGames: ({ metrics }) => metrics[key]?.games ?? 0,
+  };
+}
+
+const roleMetricGroups = [
+  { label: "场次与胜负", defaultColumn: 3, metrics: [
+    { label: "场次", value: ({ stats }) => stats.games, format: formatRoleNumber },
+    { label: "胜场", value: ({ stats }) => stats.wins, format: formatRoleNumber },
+    { label: "负场", value: ({ stats }) => stats.games - stats.wins, format: formatRoleNumber },
+    { label: "胜率", value: ({ stats }) => stats.winRate, format: formatAverageShare },
+  ] },
+  { label: "输出与经济", defaultColumn: 0, metrics: [
+    roleMetric("damage", "场均英雄伤害"),
+    roleMetric("damageShare", "场均伤害占比", true),
+    roleMetric("conversion", "伤害转换率", true),
+    roleMetric("damageDealtToTurrets", "场均防御塔伤害"),
+    roleMetric("gold", "场均经济"),
+    roleMetric("goldShare", "场均经济占比", true),
+  ] },
+  { label: "承伤与控制", defaultColumn: 0, metrics: [
+    roleMetric("damageTaken", "场均承受伤害"),
+    roleMetric("damageTakenShare", "场均承伤占比", true),
+    roleMetric("damageSelfMitigated", "场均自身减免伤害"),
+    roleMetric("timeCCingOthers", "场均控制时长（秒）"),
+    roleMetric("enemyChampionImmobilizations", "场均定身次数"),
+  ] },
+  { label: "治疗与护盾", defaultColumn: 2, metrics: [
+    roleMetric("healing", "场均总治疗"),
+    roleMetric("healingShare", "场均总治疗占比", true),
+    roleMetric("teammateHealing", "场均队友治疗"),
+    roleMetric("teammateHealingShare", "场均队友治疗占比", true),
+    roleMetric("totalDamageShieldedOnTeammates", "场均队友护盾吸收"),
+    roleMetric("totalDamageShieldedOnTeammatesShare", "场均队友护盾占比", true),
+  ] },
+] as const satisfies readonly RoleMetricGroup[];
 
 export function RoleAnalysis({ record }: { record: LocalRecord }) {
-  const roles = useMemo(() => Object.entries(championRoleLabels).map(([role, name]) =>
-    summarizeMatches(name, record.matches.filter((match) => hasChampionRole(match.champion, role)), record.scoreboards),
-  ), [record.matches, record.scoreboards]);
+  const tableId = useId();
+  const [group, setGroup] = useState<RoleMetricGroup>(roleMetricGroups[0]);
+  const [selection, setSelection] = useState<{ roleName: string; metric: RoleMetric } | null>(null);
+  const [sort, setSort] = useState<{ metric: RoleMetric; direction: SortDirection } | null>(null);
+  const roles = useMemo(() => Object.entries(championRoleLabels).map(([role, name]): RoleRow => {
+    const matches = record.matches.filter((match) => hasChampionRole(match.champion, role));
+    return { name, stats: calculateStatistics(matches), metrics: calculateOverview(matches, record.scoreboards).total.metrics };
+  }), [record.matches, record.scoreboards]);
+  const columns = group.metrics.map((metric) => {
+    const values = roles.map(metric.value).filter((value) => value !== null);
+    return { metric, values, min: Math.min(...values), max: Math.max(...values) };
+  });
+  const activeColumn = columns.find(({ metric }) => metric === selection?.metric) ?? columns[group.defaultColumn]!;
+  const activeMetric = activeColumn.metric;
+  const activeRole = roles.find(({ name }) => name === selection?.roleName)
+    ?? roles.find((role) => activeMetric.value(role) === activeColumn.max) ?? roles[0];
+  const activeValue = activeRole ? activeMetric.value(activeRole) : null;
+  const rank = activeValue === null ? null : 1 + activeColumn.values.filter((value) => value > activeValue).length;
+  const sampleGames = activeRole && activeMetric.sampleGames?.(activeRole);
+  const ordered = sort ? [...roles].sort((a, b) =>
+    compareTableValues(sort.metric.value(a), sort.metric.value(b), sort.direction)) : roles;
 
-  return <div className="analysis-content">
-    <div className="role-charts">
-      {roleCharts.map(({ label, value, format, minimumScale }) => {
-        const max = Math.max(minimumScale, ...roles.map((row) => value(row) ?? 0));
-        return <section className="panel role-chart" key={label}>
-          <h2>{label}</h2>
-          <ul>{roles.map((row) => {
-            const metric = value(row);
-            return <li key={row.name}>
-              <span>{row.name}</span>
-              <div className="chart-bar" aria-hidden="true">
-                <span style={{ width: `${(metric ?? 0) / max * 100}%` }} />
-              </div>
-              <strong>{metric === null ? "—" : format(metric)}</strong>
-            </li>;
-          })}</ul>
-        </section>;
-      })}
-    </div>
-    <section className="panel champion-summary champion-role-summary" aria-labelledby="champion-role-heading">
-      <header className="history-header">
-        <div className="section-label"><h2 id="champion-role-heading">职业明细</h2></div>
-        <div className="history-summary">多职业英雄计入各对应职业</div>
+  return <div className="analysis-content role-analysis">
+    <section className="panel role-heatmap" aria-label="职业指标热力表">
+      <header className="role-heatmap-toolbar">
+        <div className="role-heatmap-groups" role="group" aria-label="指标分组">
+          {roleMetricGroups.map((item) => <Button key={item.label} type="button" size="sm"
+            variant={item === group ? "outline" : "ghost"} aria-pressed={item === group}
+            aria-controls={tableId} onClick={() => {
+              if (item === group) return;
+              setGroup(item);
+              setSort(null);
+            }}>{item.label}</Button>)}
+        </div>
+        <div className="role-heatmap-legend">列内数值 <span>低</span><i aria-hidden="true" /><span>高</span></div>
       </header>
-      <div className="table-scroll history-table-scroll">
-        <table className="data-table champion-summary-table" aria-labelledby="champion-role-heading">
+      <div className="role-heatmap-scroll">
+        <table id={tableId} className="role-heatmap-table" aria-label={group.label}>
           <thead><tr>
-            <th scope="col">职业</th><th scope="col">场次</th><th scope="col">胜 / 负</th><th scope="col">胜率</th>
-            <th scope="col">场均伤害占比</th><th scope="col">场均承伤占比</th><th scope="col">承伤样本</th>
-            <th scope="col">伤害转换率</th><th scope="col">伤转样本</th>
+            <th scope="col">职业</th>
+            {columns.map(({ metric }) => <SortHeading key={metric.label} label={metric.label}
+              direction={sort?.metric === metric ? sort.direction : undefined} onSort={() => setSort({
+                metric, direction: sort?.metric === metric && sort.direction === "descending" ? "ascending" : "descending",
+              })} />)}
           </tr></thead>
-          <tbody>{roles.map(({ name, stats, damageShare, damageTakenShare, damageConversion, conversionSample, damageTakenSample }) => <tr key={name}>
-            <th scope="row">{name}</th><td>{stats.games}</td><td>{stats.wins} / {stats.games - stats.wins}</td>
-            <td>{formatAverageShare(stats.winRate)}</td>
-            <td>{formatAverageShare(damageShare)}</td><td>{formatAverageShare(damageTakenShare)}</td>
-            <td>{damageTakenSample}</td><td>{formatAverageShare(damageConversion)}</td><td>{conversionSample}</td>
+          <tbody>{ordered.map((role) => <tr key={role.name}>
+            <th scope="row" data-selected={role === activeRole}>{role.name}</th>
+            {columns.map(({ metric, min, max }) => {
+              const value = metric.value(role);
+              const display = value === null ? "—" : metric.format(value);
+              const heat = value === null || max === min ? 0 : (value - min) / (max - min);
+              return <td key={metric.label}>
+                <button className="role-heatmap-cell" type="button" data-missing={value === null}
+                  aria-label={`${role.name} ${metric.label} ${value === null ? "暂无数据" : display}`}
+                  aria-pressed={role === activeRole && metric === activeMetric}
+                  style={{ "--role-heat": `${heat * 100}%` } as CSSProperties}
+                  onClick={() => setSelection({ roleName: role.name, metric })}>{display}</button>
+              </td>;
+            })}
           </tr>)}</tbody>
         </table>
       </div>
+      {activeRole && <div className="role-heatmap-detail" aria-live="polite" aria-atomic="true">
+        <span><strong>{activeRole.name}</strong> · {activeMetric.label}</span>
+        <strong className="role-heatmap-value">{activeValue === null ? "—" : activeMetric.format(activeValue)}</strong>
+        {rank !== null && <span className="muted">第 {rank} / {activeColumn.values.length}</span>}
+        <span className="muted">职业场次 {formatRoleNumber(activeRole.stats.games)}</span>
+        {sampleGames !== undefined && <span className="muted">指标样本 {formatRoleNumber(sampleGames)} 场</span>}
+      </div>}
     </section>
+    <p className="role-analysis-note">多职业英雄计入各对应职业 · 场次不含重开 · 缺失数据以「—」表示</p>
   </div>;
 }

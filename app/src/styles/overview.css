@@ -1,0 +1,145 @@
+.overview { gap: 0; font-variant-numeric: tabular-nums; }
+.overview-summary, .overview-charts > section { min-width: 0; padding: var(--section-padding); }
+.overview-summary { display: grid; gap: 10px; }
+.overview-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.overview-section-heading h2 { font-size: 15px; line-height: 1.35; }
+.overview-section-heading :is(h2, h3) { display: flex; align-items: center; gap: 8px; }
+.overview-section-heading :is(h2, h3) > svg { color: var(--accent); }
+.overview-summary > header { align-items: center; }
+.overview-summary .section-icon .champ-token { width: 100%; height: 100%; border-radius: inherit; }
+.overview-performance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 24px;
+}
+.overview-score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+}
+.overview-score > div { min-width: 0; padding: 10px clamp(6px, 1.3cqi, 16px); }
+.overview-score > div + div { border-inline-start: 1px solid var(--color-line); }
+.overview-score dt, .overview-score dd span { color: var(--color-muted); font-size: 12px; }
+.overview-score dd { display: grid; gap: 2px; }
+.overview-score dd strong { font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.overview-recent h3 { font-size: 13px; }
+.overview-results { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.overview-results li { flex: 0 0 calc((100% - 45px) / 10); min-width: 26px; max-width: 44px; border-radius: 6px; }
+.overview-results button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.overview-results button:hover { border-color: currentColor; }
+.overview-results .champ-token { width: 100%; height: auto; aspect-ratio: 1; border-radius: 4px; }
+.overview-results li[data-outcome="win"] { color: var(--success-ink); background: var(--success-bg); }
+.overview-results li[data-outcome="loss"] { color: var(--danger-ink); background: var(--danger-bg); }
+
+.overview-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+.overview-caption, .overview-contribution-note { font-size: 12px; }
+.overview-contribution-list { display: grid; margin-top: 10px; }
+.overview-contribution-list > div {
+  display: grid;
+  grid-template-columns: minmax(6em, auto) minmax(4.5em, auto) minmax(0, 1fr) minmax(3.5em, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: 43px;
+  padding-block: 4px;
+  font-size: 14px;
+}
+.overview-contribution-list > div + div { border-top: 1px solid var(--color-line); }
+.overview-contribution-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-raised);
+}
+.overview-contribution-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.overview-contribution-track > i { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--color-muted); }
+.overview-contribution-track[data-empty="true"] { visibility: hidden; }
+.overview-contribution-value { display: grid; justify-items: end; white-space: nowrap; }
+.overview-contribution-value strong { font-size: 13px; }
+.overview-contribution-note { margin-top: 8px; }
+
+.overview-fill-details, .overview-in-game .notice { margin-top: 10px; }
+.overview-champion-list { display: grid; gap: 6px; margin-top: 10px; }
+.overview-champion-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 9px;
+  border-radius: var(--field-radius);
+  text-align: left;
+  cursor: pointer;
+}
+.overview-champion-button:hover { background: var(--hover); }
+.overview-champion-button[aria-pressed="true"] { background: var(--accent-surface); color: var(--selected); }
+.overview-champion-button .champ-token { width: 36px; height: 36px; border-radius: 6px; }
+.overview-champion-usage, .overview-champion-rate { display: grid; gap: 2px; }
+.overview-champion-usage strong { font-size: 13px; overflow-wrap: anywhere; }
+.overview-champion-usage .overview-contribution-track { height: 4px; background: var(--color-line); }
+.overview-champion-rate { text-align: end; }
+.overview-chart-empty { margin-top: 10px; font-size: 13px; }
+
+.overview-details { min-width: 0; padding: var(--section-padding); }
+.overview-metric-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 0 14px;
+  margin-top: 12px;
+}
+.overview-metric-group { min-width: 0; padding: 10px 12px; border-top: 1px solid var(--color-line); }
+.overview-metric-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.overview-metric-group h3 svg { color: var(--accent); }
+.overview-metric-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  border-top: 1px solid var(--color-line);
+}
+.overview-metric-row dt { font-size: 13px; color: var(--color-muted); }
+.overview-metric-row dd { display: grid; justify-items: end; line-height: 1.25; }
+.overview-metric-row strong { font-size: 16px; }
+.overview-metric-row dd span { font-size: 11px; }
+
+@container analysis-main (max-width: 730px) {
+  .overview-metric-groups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
+  .overview-performance { grid-template-columns: minmax(0, 1fr); }
+}
+@container analysis-main (max-width: 650px) {
+  .overview-charts { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+.overview-summary, .overview-charts { border-bottom: 1px solid var(--color-line); }
+.overview-champion-list li + li { border-top: 1px solid var(--color-line); }
+.overview-score > div:first-child strong { color: var(--selected); }
+@container analysis-main (min-width: 651px) {
+  .overview-in-game { border-inline-start: 1px solid var(--color-line); }
+}

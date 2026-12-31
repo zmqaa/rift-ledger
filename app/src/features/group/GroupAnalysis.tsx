@@ -2,10 +2,13 @@ import { type Ref, useMemo, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import type { LocalRecord } from "../../ipc/types";
-import { DateField } from "../../components/calendar/DateRangeFilter";
-import { hextechMode, matchDay } from "../../domain/matches";
+import { DateRangeFilter } from "../../components/calendar/DateRangeFilter";
+import { hextechMode, isMatchDay, matchDay } from "../../domain/matches";
 import { dayInRange } from "../../domain/matchStatistics";
-import { GroupHeroes, GroupPerformance } from "./GroupComparison";
+import { GroupPerformance } from "./GroupComparison";
+import { GroupItemAnalysis } from "./GroupItemAnalysis";
+import { GroupLineups } from "./GroupLineups";
+import "./groupPairMatrix.css";
 import { groupMatches, groupPlayers, pairKey, rate, summarizeGroup, tally } from "./groupAnalysisData";
 
 export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
@@ -18,7 +21,8 @@ export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
   const [selected, setSelected] = useState<string[]>([]);
   const [applied, setApplied] = useState<string[]>([]);
   const [choosing, setChoosing] = useState(true);
-  const [view, setView] = useState<"overview" | "pairs" | "performance" | "heroes">("overview");
+  const [view, setView] = useState<"overview" | "pairs" | "performance" | "items">("overview");
+  const [item, setItem] = useState("狂妄");
   const [mode, setMode] = useState(hextechMode);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -27,13 +31,13 @@ export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
   const games = useMemo(() => groupMatches(players), [players]);
   const modes = useMemo(() => [...new Set([hextechMode, ...games.map((game) => game.mode)])], [games]);
   const activeMode = modes.includes(mode) ? mode : "";
-  const filtered = useMemo(() => games.filter((game) =>
-    (!activeMode || game.mode === activeMode) && dayInRange(game.date, start, end)),
-  [games, activeMode, start, end]);
-  const stats = useMemo(() => summarizeGroup(filtered), [filtered]);
+  const modeGames = useMemo(() => activeMode ? games.filter((game) => game.mode === activeMode) : games, [games, activeMode]);
+  const matchDates = useMemo(() => [...new Set(modeGames.map(({ date }) => date))].filter(isMatchDay).sort(), [modeGames]);
+  const filtered = useMemo(() => modeGames.filter((game) => dayInRange(game.date, start, end)), [modeGames, start, end]);
+  const stats = useMemo(() => view === "overview" || view === "pairs" ? summarizeGroup(filtered) : null, [filtered, view]);
   const selection = available.filter(({ id }) => selected.includes(id));
   const names = new Map(players.map(({ id, name }) => [id, name]));
-  const pair = activePair && stats.pairs.get(pairKey(...activePair));
+  const pair = activePair && stats?.pairs.get(pairKey(...activePair));
 
   return <section className="group-analysis">
     <header className="page-heading group-toolbar">
@@ -41,7 +45,13 @@ export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
         <h1 id="group-analysis-heading" ref={headingRef} tabIndex={-1}>开黑分析</h1>
         {!choosing && <p className="muted">{players.length} 位玩家 · {filtered.length.toLocaleString()} 场去重对局</p>}
       </div>
-      {!choosing && <Button variant="outline" onClick={() => setChoosing(true)}>修改玩家</Button>}
+      {!choosing && <div className="topbar-controls group-heading-controls">
+        <SelectMenu label="游戏模式" value={activeMode} onChange={setMode} active={Boolean(activeMode)}
+          options={[{ value: "", label: "全部模式" }, ...modes.map((value) => ({ value, label: value }))]} />
+        <DateRangeFilter range={{ start, end }} matchDates={matchDates}
+          onChange={(range) => { setStart(range.start); setEnd(range.end); }} />
+        <Button variant="outline" onClick={() => setChoosing(true)}>修改玩家</Button>
+      </div>}
     </header>
     {error && <p role="alert" className="notice error">{error}</p>}
     {choosing || players.length < 2 ? <div className="panel group-panel">
@@ -78,13 +88,6 @@ export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
         <span className="muted">已选 {selection.length} 人，至少选择 2 人</span>
       </div>
     </div> : <>
-      <div className="panel group-panel group-filters">
-        <SelectMenu label="模式" showLabel value={activeMode} onChange={setMode}
-          options={[{ value: "", label: "全部模式" }, ...modes.map((value) => ({ value, label: value }))]} />
-        <DateField label="开始日期" value={start} max={end || undefined} onChange={setStart} />
-        <DateField label="结束日期" value={end} min={start || undefined} onChange={setEnd} />
-        {(start || end) && <Button variant="ghost" onClick={() => { setStart(""); setEnd(""); }}>清除日期</Button>}
-      </div>
       <nav className="group-controls group-view-tabs" aria-label="开黑分析视图">
         <Button size="sm" variant={view === "overview" ? "default" : "outline"} aria-pressed={view === "overview"}
           onClick={() => setView("overview")}>概览</Button>
@@ -92,12 +95,12 @@ export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
           onClick={() => setView("pairs")}>搭档与阵容</Button>
         <Button size="sm" variant={view === "performance" ? "default" : "outline"} aria-pressed={view === "performance"}
           onClick={() => setView("performance")}>队内表现</Button>
-        <Button size="sm" variant={view === "heroes" ? "default" : "outline"} aria-pressed={view === "heroes"}
-          onClick={() => setView("heroes")}>英雄与出装</Button>
+        <Button size="sm" variant={view === "items" ? "default" : "outline"} aria-pressed={view === "items"}
+          onClick={() => setView("items")}>出装分析</Button>
       </nav>
-      <p className="muted">仅自己表示同队只识别到自己。所有胜率均排除重开和缺少记分板的对局。</p>
+      {view === "overview" && <p className="muted">仅自己表示同队只识别到自己。所有胜率均排除重开和缺少记分板的对局。</p>}
       {!filtered.length && <p className="notice" role="status">当前范围没有可分析的对局。</p>}
-      {view === "overview" && <>
+      {view === "overview" && stats && <>
         <div className="panel group-panel">
           <h2>玩家表现</h2>
           <div className="table-scroll"><table className="data-table group-table">
@@ -124,40 +127,46 @@ export function GroupAnalysis({ snapshots, loading, error, headingRef }: {
           </table></div>
         </div>
       </>}
-      {view === "pairs" && <>
-        <div className="panel group-panel">
-          <h2>搭档矩阵</h2>
-          <p className="muted">格子显示胜场 / 场次（胜率）。点开查看仅这两人同队和其他阵容。</p>
-          <div className="table-scroll"><table className="data-table group-table">
+      {view === "pairs" && stats && <>
+        <div className="panel group-panel group-pair-panel">
+          <div className="group-toolbar">
+            <div className="group-performance-heading">
+              <h2>搭档胜率</h2>
+              <span className="muted">格内为胜率和同队场次，点击查看阵容。</span>
+            </div>
+            <div className="group-pair-legend" aria-label="颜色图例">
+              <span data-band="low">低于 50%</span><span data-band="even">50%</span><span data-band="high">高于 50%</span>
+            </div>
+          </div>
+          <div className="table-scroll"><table className="data-table group-pair-matrix"
+            aria-label="搭档胜率矩阵" style={{ minWidth: 120 + players.length * 72 }}>
             <thead><tr><th scope="col">玩家</th>{players.map(({ id, name, riotId }) =>
               <th scope="col" key={id} title={riotId}>{name}</th>)}</tr></thead>
             <tbody>{players.map(({ id, name, riotId }, index) => <tr key={id}>
               <th scope="row" title={riotId}>{name}</th>
               {players.map((other, column) => {
-                const score = column > index && stats.pairs.get(pairKey(id, other.id));
-                return <td key={other.id}>{score ? <Button variant="outline"
-                  aria-label={`${riotId}和${other.riotId}，${rate(score.all)}`}
+                if (column <= index) return <td key={other.id} />;
+                const score = stats.pairs.get(pairKey(id, other.id));
+                if (!score?.all.games) return <td key={other.id} className="muted" title="没有同队对局">—</td>;
+                const { wins, games } = score.all;
+                const winRate = (100 * wins / games).toFixed(1);
+                const band = Number(winRate) < 50 ? "low" : Number(winRate) > 50 ? "high" : "even";
+                const label = `${riotId}和${other.riotId}，${rate(score.all)}`;
+                return <td key={other.id}><button type="button" className="group-pair-cell" data-band={band}
+                  title={label} aria-label={label}
                   aria-pressed={activePair?.[0] === id && activePair[1] === other.id}
-                  onClick={() => setActivePair([id, other.id])}>{rate(score.all)}</Button> : "—"}</td>;
+                  onClick={() => setActivePair([id, other.id])}>
+                  <strong>{winRate}%</strong>{" "}<small>{games.toLocaleString()} 场</small>
+                </button></td>;
               })}
             </tr>)}</tbody>
           </table></div>
         </div>
-        {activePair && <div className="panel group-panel" aria-live="polite">
-          <h2>{activePair.map((id) => names.get(id)).join(" × ")}</h2>
-          {pair ? <><div className="group-controls group-pair-summary">
-            <span>同队 {rate(pair.all)}</span><span>仅这两人 {rate(pair.only)}</span><span>还有熟人 {rate(pair.withOthers)}</span>
-          </div>
-          <div className="table-scroll"><table className="data-table group-table">
-            <thead><tr><th scope="col">同队名单</th><th scope="col">胜场 / 场次（胜率）</th></tr></thead>
-            <tbody>{[...pair.lineups.values()].sort((a, b) => b.result.games - a.result.games).map(({ ids, result }) =>
-              <tr key={JSON.stringify(ids)}><th scope="row">{ids.map((id) => names.get(id)).join("、")}</th>
-                <td>{rate(result)}</td></tr>)}</tbody>
-          </table></div></> : <p className="muted">当前范围没有这两位玩家的同队对局。</p>}
-        </div>}
+        {activePair && <GroupLineups key={JSON.stringify([activePair, activeMode, start, end])}
+          title={activePair.map((id) => names.get(id)).join(" × ")} pair={pair ?? undefined} names={names} />}
       </>}
       {view === "performance" && <GroupPerformance players={players} matches={filtered} />}
-      {view === "heroes" && <GroupHeroes players={players} matches={filtered} />}
+      {view === "items" && <GroupItemAnalysis players={players} matches={filtered} item={item} onItemChange={setItem} />}
     </>}
   </section>;
 }

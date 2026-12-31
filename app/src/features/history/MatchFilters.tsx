@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Search } from "lucide-react";
+import { SearchField } from "../../components/ui/Workbench";
 import { pinyin } from "pinyin-pro";
 import portraits from "../../components/ui/champion-portraits.json";
 import { championRoleLabels, hasChampionRole } from "../../components/ui/championRoles";
@@ -62,11 +62,7 @@ export function MatchFilters({ values, onChange, label, containerRef, showRoles 
 }) {
   return <div ref={containerRef} className={showRoles ? "history-filters with-roles" : "history-filters"}
     role="group" aria-label={label}>
-    <label className="field-control field-shell history-search">
-      <Search size={18} aria-hidden="true" />
-      <input type="search" aria-label="英雄名称或拼音" placeholder="搜索英雄或拼音" value={values.champion}
-        onChange={(event) => onChange({ ...values, champion: event.target.value })} />
-    </label>
+    <div className="history-search"><SearchField label="搜索英雄或拼音" value={values.champion} onChange={champion => onChange({ ...values, champion })} /></div>
     <SelectMenu label="对局结果" value={values.outcome} active={Boolean(values.outcome)}
       options={[{ value: "", label: "全部结果" }, ...Object.entries(resultLabel).map(([value, label]) => ({ value, label }))]}
       onChange={(outcome) => onChange({ ...values, outcome })} />

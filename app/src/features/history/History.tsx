@@ -52,13 +52,13 @@ export function History({ matches, select, title = "最近对局", sortable = fa
   return <section className="panel history" aria-labelledby="history-heading">
     <header className="history-header">
       <div className="section-label"><h2 id="history-heading">{title}</h2></div>
+      {matches.length > 0 && <MatchFilters label="筛选对局" containerRef={filters} showRoles={showRoles}
+        values={filterValues} onChange={changeFilters} />}
       <div className="history-summary">
         <span aria-live="polite">{filtering ? `符合 ${filtered.length} / ${matches.length} 场` : `${matches.length} 场已加载`}</span>
         {filtering && <Button className="history-clear" variant="ghost" onClick={clearFilters}>清除筛选</Button>}
       </div>
     </header>
-    {matches.length > 0 && <MatchFilters label="筛选对局" containerRef={filters} showRoles={showRoles}
-      values={filterValues} onChange={changeFilters} />}
     {filtering && filtered.length === 0 && <div className="history-message">
       <p>没有符合条件的对局</p>
     </div>}

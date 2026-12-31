@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>2026年海克斯大乱斗年度报告</title>
+<style>
+:root {
+  --bg: #040914;
+  --stage-bg: #071122;
+  --card: rgba(12, 24, 44, 0.84);
+  --gold: #c8aa6e;
+  --gold-bright: #f4ead5;
+  --gold-dim: rgba(200, 170, 110, 0.28);
+  --cyan: #0ac8b9;
+  --cyan-soft: #7ff4eb;
+  --violet: #9d8cff;
+  --text: #eae3d5;
+  --muted: #8b9ab5;
+  --prismatic: linear-gradient(135deg, #ff7de8 0%, #8e82ff 34%, #0ac8b9 68%, #f5d685 100%);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* Ambient Canvas Background */
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Outer Shell: Phone-first Cinema Stage on Desktop, Fullscreen on Mobile */
+.shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 14px;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+  height: 100%;
+  max-height: 860px;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse 95% 45% at 50% 0%, rgba(10, 200, 185, 0.16), transparent 60%),
+    radial-gradient(ellipse 80% 45% at 100% 100%, rgba(142, 130, 255, 0.14), transparent 55%),
+    linear-gradient(180deg, #091529 0%, #050b17 100%);
+  border: 1px solid rgba(200, 170, 110, 0.36);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(10, 200, 185, 0.12),
+    inset 0 1px 0 rgba(244, 234, 213, 0.14);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 520px) {
+  .shell { padding: 0; }
+  .stage { max-width: 100%; max-height: 100%; border-radius: 0; border: none; }
+}
+
+/* Top HUD inside stage */
+.hud-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 30;
+  padding: 12px 16px 10px;
+  background: linear-gradient(180deg, rgba(5, 11, 23, 0.92) 0%, rgba(5, 11, 23, 0.45) 75%, transparent 100%);
+}
+.progress-track {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.progress-seg {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(244, 234, 213, 0.16);
+  overflow: hidden;
+  cursor: pointer;
+}
+.progress-seg-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0ac8b9, #f4ead5);
+  transition: width 0.35s ease;
+}
+.progress-seg.done .progress-seg-fill { width: 100%; background: rgba(200, 170, 110, 0.65); }
+.progress-seg.active .progress-seg-fill { width: 100%; background: var(--prismatic); }
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 22, 42, 0.82);
+  border: 1px solid rgba(200, 170, 110, 0.38);
+  color: var(--gold-bright);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.hud-pill:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgba(10, 200, 185, 0.28);
+}
+.hud-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+.hud-page-num {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Scroll-Snap Story Deck */
+.deck {
+  flex: 1;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+
+.slide {
+  position: relative;
+  height: 100%;
+  min-height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 66px 20px 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.slide::-webkit-scrollbar { display: none; }
+
+/* Reveal Animations */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.slide.in-view .reveal {
+  opacity: 1;
+  transform: translateY(0);
+}
+.slide.in-view .d1 { transition-delay: 0.06s; }
+.slide.in-view .d2 { transition-delay: 0.16s; }
+.slide.in-view .d3 { transition-delay: 0.26s; }
+.slide.in-view .d4 { transition-delay: 0.36s; }
+.slide.in-view .d5 { transition-delay: 0.46s; }
+
+/* Decorative Hextech Line */
+.hex-line {
+  height: 2px;
+  width: 0;
+  background: var(--prismatic);
+  border-radius: 99px;
+  margin: 12px 0 16px;
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+.slide.in-view .hex-line { width: 76px; }
+
+/* Typography */
+.kicker {
+  font-size: 11px;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  font-weight: 700;
+}
+.headline {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--gold-bright);
+  margin-top: 6px;
+  letter-spacing: 0.4px;
+}
+.headline.xl { font-size: 33px; }
+.subcopy {
+  font-size: 13.5px;
+  color: #bcc7dc;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.big-stat {
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.05;
+  background: linear-gradient(135deg, #fff6e2 0%, #c8aa6e 60%, #7ff4eb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.title-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--prismatic);
+  color: #050b17;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 6px 22px rgba(142, 130, 255, 0.34);
+}
+
+/* Glass Cards */
+.glass {
+  background: var(--card);
+  border: 1px solid rgba(200, 170, 110, 0.24);
+  border-radius: 16px;
+  padding: 14px 15px;
+  backdrop-filter: blur(10px);
+}
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+
+.stat-tile {
+  background: rgba(6, 13, 27, 0.72);
+  border: 1px solid rgba(200, 170, 110, 0.22);
+  border-radius: 13px;
+  padding: 12px 13px;
+}
+.stat-tile .lbl { font-size: 11px; color: var(--muted); }
+.stat-tile .val { font-size: 22px; font-weight: 800; color: var(--gold-bright); margin-top: 2px; }
+.stat-tile .sub { font-size: 11px; color: var(--cyan-soft); margin-top: 2px; }
+
+/* Prismatic Shimmer Augment Cards */
+.aug-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 13px;
+  padding: 11px 12px;
+  background: rgba(7, 16, 32, 0.88);
+  border: 1px solid rgba(200, 170, 110, 0.28);
+}
+.aug-box.tier-彩色 {
+  border-color: rgba(196, 136, 255, 0.68);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 125, 232, 0.18), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(10, 200, 185, 0.18), transparent 55%),
+    rgba(13, 20, 44, 0.94);
+}
+.aug-box.tier-彩色::before {
+  content: "";
+  position: absolute;
+  top: -50%; left: -75%;
+  width: 50%; height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  transform: rotate(25deg);
+  animation: sheen 4.2s infinite;
+}
+@keyframes sheen {
+  0% { left: -75%; }
+  45%, 100% { left: 140%; }
+}
+.aug-box.tier-金色 {
+  border-color: rgba(200, 170, 110, 0.52);
+  background: linear-gradient(135deg, rgba(200, 170, 110, 0.12), rgba(9, 18, 35, 0.92));
+}
+.tier-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 99px;
+  margin-bottom: 5px;
+}
+.tier-pill.tier-彩色 { background: var(--prismatic); color: #050b17; }
+.tier-pill.tier-金色 { background: rgba(200, 170, 110, 0.24); color: #f6dc9c; }
+.tier-pill.tier-银色 { background: rgba(168, 185, 204, 0.22); color: #d5e2ee; }
+.aug-title { font-size: 13.5px; font-weight: 700; color: var(--gold-bright); line-height: 1.25; }
+.aug-sub { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+
+/* Avatar */
+.avatar {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(200, 170, 110, 0.6);
+  background: linear-gradient(135deg, #162b4a, #0a1528);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--gold-bright);
+  font-size: 15px;
+}
+.avatar.sm { width: 34px; height: 34px; border-radius: 8px; font-size: 12px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Champion Row */
+.champ-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(7, 15, 30, 0.8);
+  border: 1px solid rgba(200, 170, 110, 0.22);
+}
+.champ-row.ace {
+  border-color: rgba(200, 170, 110, 0.58);
+  background: linear-gradient(135deg, rgba(200, 170, 110, 0.13), rgba(8, 17, 34, 0.9));
+}
+
+/* Charts */
+.mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 76px;
+  padding-top: 12px;
+}
+.mini-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+.mini-fill {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, #0ac8b9, rgba(10, 200, 185, 0.25));
+}
+.mini-fill.peak {
+  background: linear-gradient(180deg, #fff2d6, #c8aa6e);
+  box-shadow: 0 0 10px rgba(200, 170, 110, 0.55);
+}
+.mini-fill.night {
+  background: linear-gradient(180deg, #a992ff, rgba(142, 130, 255, 0.25));
+}
+.mini-lbl { font-size: 9px; color: var(--muted); }
+
+/* Chips */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(10, 200, 185, 0.12);
+  border: 1px solid rgba(10, 200, 185, 0.34);
+  color: var(--cyan-soft);
+}
+.chip.gold {
+  background: rgba(200, 170, 110, 0.16);
+  border-color: rgba(200, 170, 110, 0.45);
+  color: var(--gold-bright);
+}
+
+/* Buddy Interactive Item */
+.buddy-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(7, 15, 30, 0.84);
+  border: 1px solid rgba(200, 170, 110, 0.26);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.buddy-item:hover {
+  border-color: var(--cyan);
+  transform: translateX(3px);
+}
+
+/* Roster Selector Grid inside Slide 4 of Cover */
+.roster-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.roster-mini {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(9, 19, 36, 0.88);
+  border: 1px solid rgba(200, 170, 110, 0.26);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+}
+.roster-mini:hover {
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+  background: rgba(15, 31, 56, 0.95);
+}
+
+/* Share Poster Card (Slide 7) */
+.poster-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 20px 18px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(10, 200, 185, 0.22), transparent 50%),
+    radial-gradient(circle at 10% 95%, rgba(142, 130, 255, 0.2), transparent 50%),
+    linear-gradient(155deg, #10203d 0%, #071022 100%);
+  border: 1.5px solid rgba(200, 170, 110, 0.65);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(10, 200, 185, 0.08);
+  overflow: hidden;
+}
+.poster-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--prismatic);
+}
+.poster-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.action-btn {
+  flex: 1;
+  border: 1px solid rgba(200, 170, 110, 0.45);
+  background: rgba(10, 21, 40, 0.9);
+  color: var(--gold-bright);
+  padding: 11px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.action-btn.primary {
+  background: var(--prismatic);
+  color: #050b17;
+  border: none;
+  box-shadow: 0 6px 20px rgba(10, 200, 185, 0.3);
+}
+.action-btn:hover { transform: translateY(-1px); }
+
+/* Bottom Hint & Controls */
+.hud-bottom {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 25;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, rgba(5, 11, 23, 0.92) 0%, rgba(5, 11, 23, 0.45) 75%, transparent 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-arrow {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 170, 110, 0.35);
+  background: rgba(10, 20, 38, 0.8);
+  color: var(--gold-bright);
+  font-size: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s;
+}
+.nav-arrow:hover { border-color: var(--cyan); color: var(--cyan); }
+.nav-arrow:disabled { opacity: 0.25; cursor: default; }
+.swipe-hint {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  animation: floatY 2.2s ease-in-out infinite;
+}
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+/* Player Switcher Drawer Modal */
+.drawer-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(2, 6, 15, 0.78);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.drawer-mask.open { display: flex; }
+.drawer {
+  width: 100%;
+  max-width: 440px;
+  max-height: 82vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #0d1b34 0%, #071020 100%);
+  border: 1px solid rgba(200, 170, 110, 0.45);
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 200;
+  background: rgba(10, 200, 185, 0.94);
+  color: #040914;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 9px 18px;
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Desktop side switcher hint */
+.desktop-side {
+  display: none;
+}
+@media (min-width: 960px) {
+  .desktop-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-left: 22px;
+    width: 190px;
+    max-height: 860px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .desktop-side::-webkit-scrollbar { display: none; }
+  .side-btn {
+    text-align: left;
+    padding: 9px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(200, 170, 110, 0.2);
+    background: rgba(9, 18, 34, 0.78);
+    color: var(--muted);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .side-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .side-btn.active {
+    background: linear-gradient(135deg, rgba(200, 170, 110, 0.24), rgba(10, 200, 185, 0.16));
+    border-color: var(--cyan);
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="shell">
+  <div class="stage">
+    <div class="hud-top">
+      <div class="progress-track" id="progressTrack"></div>
+      <div class="hud-row">
+        <button class="hud-pill" id="openDrawerBtn">
+          <span class="hud-dot"></span>
+          <span id="currentLabel">群友总览</span>
+          <span style="opacity:0.7">▾</span>
+        </button>
+        <div class="hud-page-num" id="pageNum">01 / 04</div>
+      </div>
+    </div>
+
+    <div class="deck" id="deck"></div>
+
+    <div class="hud-bottom">
+      <button class="nav-arrow" id="prevSlideBtn" title="上一页">↑</button>
+      <div class="swipe-hint" id="swipeHint">上滑或点击箭头翻页</div>
+      <button class="nav-arrow" id="nextSlideBtn" title="下一页">↓</button>
+    </div>
+  </div>
+
+  <!-- Desktop quick sidebar -->
+  <aside class="desktop-side" id="desktopSide"></aside>
+</div>
+
+<!-- Mobile / Universal Player Switcher Drawer -->
+<div class="drawer-mask" id="drawerMask">
+  <div class="drawer">
+    <div class="drawer-head">
+      <div style="font-weight:800;color:var(--gold-bright);font-size:15px;">切换年度报告视角</div>
+      <button class="nav-arrow" id="closeDrawerBtn" style="width:28px;height:28px;font-size:12px;">✕</button>
+    </div>
+    <button class="buddy-item" style="width:100%;margin-bottom:10px;border-color:var(--cyan);" onclick="switchView('cover')">
+      <div>
+        <div style="font-weight:700;color:var(--cyan-soft);font-size:14px;">✦ 2026 群友总览封面</div>
+        <div style="font-size:11px;color:var(--muted);">13 人共同记忆与海克斯数据</div>
+      </div>
+      <span style="color:var(--cyan);">进入 →</span>
+    </button>
+    <div class="roster-mini-grid" id="drawerGrid"></div>
+  </div>
+</div>
+
+<!-- Poster Preview Modal (WeChat/QQ/Mobile Long-Press Save + Desktop Download) -->
+<div class="drawer-mask" id="posterMask">
+  <div class="drawer" style="max-width:410px;text-align:center;">
+    <div class="drawer-head">
+      <div style="font-weight:800;color:var(--gold-bright);font-size:14px;">✨ 年度高清纪念海报</div>
+      <button class="nav-arrow" id="closePosterBtn" style="width:28px;height:28px;font-size:12px;">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--cyan-soft);margin-bottom:10px;">
+      手机微信 / QQ 内请<strong>长按下方图片</strong>保存相册或直接转发群聊
+    </div>
+    <img id="posterPreviewImg" alt="年度纪念海报" style="width:100%;border-radius:12px;border:1px solid rgba(200,170,110,0.45);display:block;box-shadow:0 12px 32px rgba(0,0,0,0.5);" />
+    <div class="poster-actions" style="margin-top:12px;">
+      <a id="posterDownloadLink" class="action-btn primary" style="text-decoration:none;text-align:center;" download="2026海克斯年度报告.png">⬇ 电脑端直接下载 PNG</a>
+      <button class="action-btn" id="closePosterBtn2" style="flex:0 0 88px;">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const REPORT_DATA = {"generatedAt": "2026-12-31", "group": {"playerCount": 13, "uniqueGames": 7724, "totalHours": 3537, "groupPartyGames": 2955, "fiveStackGames": 907, "uniqueChamps": 173, "totalAugments": 58484, "prismaticAugments": 15926, "busiestDay": {"date": "2026-09-13", "playerCount": 13, "players": ["Enjak", "SWIMMlNG", "history0409", "violetad", "偶弟喂得", "呆猫今天不登龙", "在桂花岗一年后", "妖精白龙奏希喵", "我是压力压力怪", "正E人l", "艳若流霞", "莫伊wd", "重生之桂花岗坐牢"], "games": 60}, "hourly": [663, 406, 227, 96, 61, 28, 22, 14, 14, 41, 92, 183, 190, 272, 311, 411, 363, 265, 233, 319, 557, 969, 1088, 882], "topAugs": [{"name": "质变：棱彩阶", "count": 1304, "tier": "金色"}, {"name": "珠光护手", "count": 984, "tier": "彩色"}, {"name": "术士果汁盒", "count": 861, "tier": "金色"}, {"name": "尤里卡", "count": 823, "tier": "彩色"}, {"name": "升级：无尽之刃", "count": 820, "tier": "金色"}, {"name": "循环往复", "count": 791, "tier": "金色"}]}, "players": [{"id": "violetad", "name": "violetad", "tag": "81583", "title": "海克斯永动机", "flavor": "这一年你在嚎哭深渊投入近五百小时、点亮 160 位英雄图鉴，爱玩「吵闹鬼」也爱铁血狼母，是大家最信赖的开黑车头与节奏发动机。", "tags": ["峡谷核心引擎", "晚间黄金档", "图鉴 160/173", "独爱·吵闹鬼"], "dateRange": "2025-12-04 ~ 2026-12-27", "games": 1932, "hours": 497.1, "uniqueChamps": 160, "totalTakedowns": 74233, "avgKda": "14.7 / 11.3 / 23.7", "winRate": 53.5, "topDay": {"date": "2026-11-01", "games": 38, "wins": 21}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 316, "time": "05:16", "date": "2026-08-30", "champion": "祖安狂人", "portrait": "DrMundo.png", "kda": "8/11/40", "teammates": []}, "longestGame": {"minutes": 36, "seconds": 50, "champion": "麦林炮手", "portrait": "Tristana.png", "date": "2026-11-29", "kda": "28/27/36"}, "maxWinStreak": {"count": 10, "start": "2026-06-30", "end": "2026-07-02"}, "monthly": [{"month": "2025-12", "games": 60}, {"month": "2026-01", "games": 55}, {"month": "2026-02", "games": 21}, {"month": "2026-03", "games": 27}, {"month": "2026-04", "games": 97}, {"month": "2026-05", "games": 169}, {"month": "2026-06", "games": 83}, {"month": "2026-07", "games": 153}, {"month": "2026-08", "games": 331}, {"month": "2026-09", "games": 238}, {"month": "2026-10", "games": 248}, {"month": "2026-11", "games": 348}, {"month": "2026-12", "games": 102}], "hourly": [236, 138, 76, 30, 14, 2, 0, 0, 0, 2, 4, 8, 19, 30, 48, 74, 66, 35, 11, 9, 35, 293, 431, 361], "topChamps": [{"name": "铁血狼母", "portrait": "Ambessa.png", "games": 70, "winRate": 68.6, "kda": "16.6/11.0/19.9"}, {"name": "疾风剑豪", "portrait": "Yasuo.png", "games": 58, "winRate": 63.8, "kda": "12.0/12.4/23.5"}, {"name": "影流之主", "portrait": "Zed.png", "games": 49, "winRate": 59.2, "kda": "18.9/10.2/19.9"}], "aceChamps": [{"name": "影流之镰", "portrait": "Kayn.png", "games": 11, "wins": 9, "winRate": 81.8}, {"name": "时间刺客", "portrait": "Ekko.png", "games": 20, "wins": 16, "winRate": 80.0}], "roleRadar": [{"role": "战士", "pct": 22.1}, {"role": "法师", "pct": 21.2}, {"role": "射手", "pct": 17.7}, {"role": "刺客", "pct": 24.2}, {"role": "坦克", "pct": 9.1}, {"role": "辅助", "pct": 5.7}], "topAugs": [{"name": "质变：棱彩阶", "count": 165, "winRate": 49.7, "tier": "金色"}, {"name": "渴血", "count": 160, "winRate": 56.2, "tier": "银色"}, {"name": "有始有终", "count": 154, "winRate": 50.0, "tier": "金色"}, {"name": "灵魂虹吸", "count": 118, "winRate": 59.3, "tier": "金色"}], "topPris": [{"name": "回归基本功", "count": 113, "winRate": 59.3, "tier": "彩色"}, {"name": "珠光护手", "count": 103, "winRate": 54.4, "tier": "彩色"}, {"name": "质变：混沌", "count": 86, "winRate": 52.3, "tier": "彩色"}, {"name": "亮出你的剑", "count": 68, "winRate": 63.2, "tier": "彩色"}], "sigAugs": [{"name": "吵闹鬼", "count": 13, "winRate": 61.5, "ratio": 3.8, "tier": "银色"}, {"name": "闪光弹", "count": 12, "winRate": 41.7, "ratio": 3.1, "tier": "银色"}], "luckyAugs": [{"name": "属性！", "count": 13, "winRate": 84.6, "tier": "银色"}, {"name": "魔法转物理", "count": 38, "winRate": 76.3, "tier": "银色"}], "tierCounts": {"彩色": 1930, "金色": 3251, "银色": 1753}, "gamblePicks": 342, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "46 杀", "value": 46, "champion": "赏金猎人", "portrait": "MissFortune.png", "kda": "46/17/20", "date": "2025-12-28", "won": true, "minutes": 22, "teammates": ["我是压力压力怪", "重生之桂花岗坐牢", "在桂花岗一年后", "history0409"]}, {"tag": "最高单场输出", "icon": "🔥", "metric": "218,041", "value": 218041, "champion": "亡灵战神", "portrait": "Sion.png", "kda": "35/14/40", "date": "2026-07-01", "won": true, "minutes": 20, "teammates": ["我是压力压力怪", "艳若流霞", "妖精白龙奏希喵", "呆猫今天不登龙"]}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "394,247", "value": 394247, "champion": "亡灵战神", "portrait": "Sion.png", "kda": "35/14/40", "date": "2026-07-01", "won": true, "minutes": 20, "teammates": ["我是压力压力怪", "艳若流霞", "妖精白龙奏希喵", "呆猫今天不登龙"]}, {"tag": "最高单场助攻", "icon": "✨", "metric": "69 助", "value": 69, "champion": "沙漠死神", "portrait": "Nasus.png", "kda": "18/18/69", "date": "2026-10-05", "won": true, "minutes": 25, "teammates": ["妖精白龙奏希喵", "莫伊wd", "正E人l"]}], "topBuddies": [{"name": "妖精白龙奏希喵", "games": 763, "hours": 198.2, "winRate": 52.8}, {"name": "正E人l", "games": 754, "hours": 191.4, "winRate": 52.7}, {"name": "艳若流霞", "games": 588, "hours": 151.4, "winRate": 54.9}], "bestWrBuddies": [{"name": "重生之桂花岗坐牢", "games": 239, "wins": 136, "winRate": 56.9}, {"name": "我是压力压力怪", "games": 468, "wins": 258, "winRate": 55.1}], "partyDist": {"solo": 103, "small": 526, "big": 1303}}, {"id": "Enjak", "name": "Enjak", "tag": "14831", "title": "续航永动战士", "flavor": "表面是吸血鬼、男枪、盖伦硬汉战士，骨子里却独爱「当心小蛋糕！」与「红包」，只要团战还没结束，你就永远有再打一套的底气。", "tags": ["反差萌战士", "晚间黄金档", "图鉴 145/173", "独爱·当心小蛋糕！"], "dateRange": "2026-03-13 ~ 2026-12-29", "games": 1067, "hours": 279.9, "uniqueChamps": 145, "totalTakedowns": 36378, "avgKda": "11.4 / 10.6 / 22.7", "winRate": 51.0, "topDay": {"date": "2026-10-11", "games": 19, "wins": 11}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 258, "time": "04:18", "date": "2026-05-05", "champion": "德玛西亚之力", "portrait": "Garen.png", "kda": "16/14/30", "teammates": []}, "longestGame": {"minutes": 31, "seconds": 23, "champion": "死亡颂唱者", "portrait": "Karthus.png", "date": "2026-05-08", "kda": "23/25/29"}, "maxWinStreak": {"count": 9, "start": "2026-10-26", "end": "2026-10-29"}, "monthly": [{"month": "2026-03", "games": 80}, {"month": "2026-04", "games": 81}, {"month": "2026-05", "games": 173}, {"month": "2026-06", "games": 91}, {"month": "2026-08", "games": 36}, {"month": "2026-09", "games": 160}, {"month": "2026-10", "games": 110}, {"month": "2026-11", "games": 178}, {"month": "2026-12", "games": 158}], "hourly": [137, 79, 30, 5, 2, 0, 0, 0, 0, 0, 1, 3, 16, 12, 19, 30, 42, 45, 40, 15, 35, 155, 235, 166], "topChamps": [{"name": "猩红收割者", "portrait": "Vladimir.png", "games": 24, "winRate": 50.0, "kda": "10.9/10.2/27.6"}, {"name": "法外狂徒", "portrait": "Graves.png", "games": 22, "winRate": 45.5, "kda": "14.3/11.0/17.3"}, {"name": "德玛西亚之力", "portrait": "Garen.png", "games": 21, "winRate": 61.9, "kda": "14.1/11.0/18.9"}], "aceChamps": [{"name": "含羞蓓蕾", "portrait": "Lillia.png", "games": 12, "wins": 10, "winRate": 83.3}, {"name": "腕豪", "portrait": "Sett.png", "games": 14, "wins": 11, "winRate": 78.6}], "roleRadar": [{"role": "战士", "pct": 25.5}, {"role": "法师", "pct": 19.3}, {"role": "射手", "pct": 14.9}, {"role": "刺客", "pct": 21.9}, {"role": "坦克", "pct": 11.7}, {"role": "辅助", "pct": 6.6}], "topAugs": [{"name": "质变：棱彩阶", "count": 105, "winRate": 45.7, "tier": "金色"}, {"name": "有始有终", "count": 72, "winRate": 48.6, "tier": "金色"}, {"name": "吸血习性", "count": 66, "winRate": 51.5, "tier": "金色"}, {"name": "升级：收集者", "count": 62, "winRate": 53.2, "tier": "银色"}], "topPris": [{"name": "珠光护手", "count": 54, "winRate": 55.6, "tier": "彩色"}, {"name": "回归基本功", "count": 47, "winRate": 53.2, "tier": "彩色"}, {"name": "歌利亚巨人", "count": 46, "winRate": 56.5, "tier": "彩色"}, {"name": "巨人杀手", "count": 46, "winRate": 47.8, "tier": "彩色"}], "sigAugs": [{"name": "当心小蛋糕！", "count": 13, "winRate": 61.5, "ratio": 4.1, "tier": "彩色"}, {"name": "红包", "count": 23, "winRate": 73.9, "ratio": 3.7, "tier": "金色"}], "luckyAugs": [{"name": "会心治疗", "count": 14, "winRate": 78.6, "tier": "金色"}, {"name": "小蜜蜂！！！", "count": 14, "winRate": 78.6, "tier": "金色"}], "tierCounts": {"彩色": 1069, "金色": 1953, "银色": 1016}, "gamblePicks": 209, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "39 杀", "value": 39, "champion": "麦林炮手", "portrait": "Tristana.png", "kda": "39/15/25", "date": "2026-04-19", "won": true, "minutes": 21, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "145,821", "value": 145821, "champion": "死亡颂唱者", "portrait": "Karthus.png", "kda": "23/25/29", "date": "2026-05-08", "won": false, "minutes": 31, "teammates": ["在桂花岗一年后", "偶弟喂得", "history0409"]}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "166,698", "value": 166698, "champion": "河流之王", "portrait": "TahmKench.png", "kda": "28/10/41", "date": "2026-09-26", "won": true, "minutes": 17, "teammates": ["我是压力压力怪", "艳若流霞", "妖精白龙奏希喵", "莫伊wd"]}, {"tag": "最高单场助攻", "icon": "✨", "metric": "61 助", "value": 61, "champion": "镕铁少女", "portrait": "Rell.png", "kda": "12/12/61", "date": "2026-06-08", "won": true, "minutes": 23, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 486, "hours": 123.5, "winRate": 51.6}, {"name": "正E人l", "games": 388, "hours": 100.1, "winRate": 50.0}, {"name": "艳若流霞", "games": 293, "hours": 77.9, "winRate": 53.6}], "bestWrBuddies": [{"name": "妖精白龙奏希喵", "games": 268, "wins": 144, "winRate": 53.7}, {"name": "在桂花岗一年后", "games": 138, "wins": 74, "winRate": 53.6}], "partyDist": {"solo": 299, "small": 255, "big": 513}}, {"id": "SWIMMlNG", "name": "SWIMMlNG", "tag": "31309", "title": "暗影潜行赌徒", "flavor": "派克、小丑、剑圣的暗影信徒，对「夜狩」与「质变」情有独钟，作息全群最健康，总在清醒时刻打出最秀操作。", "tags": ["质变艺术家", "晚间黄金档", "图鉴 100/173", "独爱·夜狩"], "dateRange": "2025-12-03 ~ 2026-12-18", "games": 697, "hours": 186.6, "uniqueChamps": 100, "totalTakedowns": 23576, "avgKda": "11.5 / 9.9 / 22.3", "winRate": 50.8, "topDay": {"date": "2026-11-01", "games": 28, "wins": 16}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 32, "time": "00:32", "date": "2026-08-23", "champion": "探险家", "portrait": "Ezreal.png", "kda": "6/8/20", "teammates": ["艳若流霞", "妖精白龙奏希喵", "violetad", "Enjak"]}, "longestGame": {"minutes": 36, "seconds": 50, "champion": "雪原双子", "portrait": "Nunu.png", "date": "2026-11-29", "kda": "25/30/35"}, "maxWinStreak": {"count": 12, "start": "2026-09-28", "end": "2026-10-01"}, "monthly": [{"month": "2025-12", "games": 1}, {"month": "2026-05", "games": 55}, {"month": "2026-06", "games": 19}, {"month": "2026-07", "games": 23}, {"month": "2026-08", "games": 145}, {"month": "2026-09", "games": 109}, {"month": "2026-10", "games": 163}, {"month": "2026-11", "games": 140}, {"month": "2026-12", "games": 42}], "hourly": [8, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 11, 14, 15, 12, 19, 17, 12, 12, 42, 96, 175, 189, 66], "topChamps": [{"name": "血港鬼影", "portrait": "Pyke.png", "games": 52, "winRate": 51.9, "kda": "14.6/6.3/17.9"}, {"name": "恶魔小丑", "portrait": "Shaco.png", "games": 40, "winRate": 32.5, "kda": "15.3/10.8/14.0"}, {"name": "无极剑圣", "portrait": "MasterYi.png", "games": 37, "winRate": 56.8, "kda": "16.7/12.1/16.5"}], "aceChamps": [{"name": "奥术先驱", "portrait": "Viktor.png", "games": 24, "wins": 19, "winRate": 79.2}, {"name": "德邦总管", "portrait": "XinZhao.png", "games": 13, "wins": 10, "winRate": 76.9}], "roleRadar": [{"role": "战士", "pct": 16.7}, {"role": "法师", "pct": 23.1}, {"role": "射手", "pct": 5.6}, {"role": "刺客", "pct": 28.8}, {"role": "坦克", "pct": 11.2}, {"role": "辅助", "pct": 14.6}], "topAugs": [{"name": "质变：棱彩阶", "count": 68, "winRate": 58.8, "tier": "金色"}, {"name": "质变：黄金阶", "count": 61, "winRate": 45.9, "tier": "银色"}, {"name": "夜狩", "count": 56, "winRate": 48.2, "tier": "金色"}, {"name": "珠光护手", "count": 53, "winRate": 52.8, "tier": "彩色"}], "topPris": [{"name": "珠光护手", "count": 53, "winRate": 52.8, "tier": "彩色"}, {"name": "质变：混沌", "count": 48, "winRate": 64.6, "tier": "彩色"}, {"name": "吃过路兵", "count": 33, "winRate": 42.4, "tier": "彩色"}, {"name": "全凭身法", "count": 32, "winRate": 43.8, "tier": "彩色"}], "sigAugs": [{"name": "夜狩", "count": 56, "winRate": 48.2, "ratio": 4.1, "tier": "金色"}, {"name": "吃过路兵", "count": 33, "winRate": 42.4, "ratio": 3.6, "tier": "彩色"}], "luckyAugs": [{"name": "升级：风暴狂涌", "count": 12, "winRate": 83.3, "tier": "金色"}, {"name": "物理转魔法", "count": 12, "winRate": 75.0, "tier": "银色"}], "tierCounts": {"彩色": 739, "金色": 1281, "银色": 646}, "gamblePicks": 177, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "37 杀", "value": 37, "champion": "无极剑圣", "portrait": "MasterYi.png", "kda": "37/23/32", "date": "2026-05-17", "won": true, "minutes": 20, "teammates": ["艳若流霞", "妖精白龙奏希喵", "violetad", "history0409"]}, {"tag": "最高单场输出", "icon": "🔥", "metric": "124,726", "value": 124726, "champion": "暗裔剑魔", "portrait": "Aatrox.png", "kda": "12/19/32", "date": "2026-10-03", "won": false, "minutes": 25, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "172,774", "value": 172774, "champion": "诺克萨斯统领", "portrait": "Swain.png", "kda": "8/12/34", "date": "2026-10-17", "won": false, "minutes": 23, "teammates": ["violetad", "莫伊wd", "在桂花岗一年后"]}, {"tag": "最高单场助攻", "icon": "✨", "metric": "66 助", "value": 66, "champion": "镕铁少女", "portrait": "Rell.png", "kda": "13/6/66", "date": "2026-08-12", "won": true, "minutes": 28, "teammates": ["我是压力压力怪", "妖精白龙奏希喵", "violetad", "history0409"]}], "topBuddies": [{"name": "violetad", "games": 339, "hours": 87.8, "winRate": 51.6}, {"name": "妖精白龙奏希喵", "games": 237, "hours": 63.6, "winRate": 53.6}, {"name": "艳若流霞", "games": 184, "hours": 48.5, "winRate": 53.3}], "bestWrBuddies": [{"name": "history0409", "games": 88, "wins": 55, "winRate": 62.5}, {"name": "呆猫今天不登龙", "games": 75, "wins": 41, "winRate": 54.7}], "partyDist": {"solo": 258, "small": 88, "big": 351}}, {"id": "history0409", "name": "history0409", "tag": "53033", "title": "午后法术机关枪", "flavor": "全群独树一帜的午后活跃选手，沉迷「唯快不破」与「双刀流」，总能用极高的生存率在安全距离倾泻成吨火力。", "tags": ["稳健输出大师", "午后休闲党", "图鉴 93/173", "独爱·屹立不倒"], "dateRange": "2026-06-20 ~ 2026-12-30", "games": 1188, "hours": 313.5, "uniqueChamps": 93, "totalTakedowns": 39849, "avgKda": "10.4 / 8.8 / 23.1", "winRate": 50.0, "topDay": {"date": "2026-09-11", "games": 30, "wins": 20}, "peakHour": 15, "timeStyle": "午后休闲党", "latestNight": {"score": 244, "time": "04:04", "date": "2026-08-02", "champion": "异画师", "portrait": "Hwei.png", "kda": "5/6/42", "teammates": ["violetad", "在桂花岗一年后", "正E人l"]}, "longestGame": {"minutes": 30, "seconds": 59, "champion": "复仇焰魂", "portrait": "Brand.png", "date": "2026-08-02", "kda": "15/20/32"}, "maxWinStreak": {"count": 8, "start": "2026-07-18", "end": "2026-07-19"}, "monthly": [{"month": "2026-06", "games": 38}, {"month": "2026-07", "games": 154}, {"month": "2026-08", "games": 222}, {"month": "2026-09", "games": 161}, {"month": "2026-10", "games": 125}, {"month": "2026-11", "games": 222}, {"month": "2026-12", "games": 266}], "hourly": [53, 36, 12, 4, 1, 0, 0, 0, 0, 14, 46, 93, 70, 105, 142, 143, 85, 30, 7, 45, 51, 85, 90, 76], "topChamps": [{"name": "不破之誓", "portrait": "Yunara.png", "games": 56, "winRate": 53.6, "kda": "11.6/9.2/23.5"}, {"name": "符文法师", "portrait": "Ryze.png", "games": 51, "winRate": 49.0, "kda": "10.6/8.4/21.6"}, {"name": "戏命师", "portrait": "Jhin.png", "games": 43, "winRate": 44.2, "kda": "12.3/7.6/24.8"}], "aceChamps": [{"name": "不落魔锋", "portrait": "Zaahen.png", "games": 11, "wins": 10, "winRate": 90.9}, {"name": "发条魔灵", "portrait": "Orianna.png", "games": 16, "wins": 12, "winRate": 75.0}], "roleRadar": [{"role": "战士", "pct": 10.7}, {"role": "法师", "pct": 33.1}, {"role": "射手", "pct": 31.0}, {"role": "刺客", "pct": 15.1}, {"role": "坦克", "pct": 2.8}, {"role": "辅助", "pct": 7.3}], "topAugs": [{"name": "术士果汁盒", "count": 135, "winRate": 53.3, "tier": "金色"}, {"name": "暴击飞弹", "count": 107, "winRate": 51.4, "tier": "金色"}, {"name": "升级：无尽之刃", "count": 107, "winRate": 51.4, "tier": "金色"}, {"name": "灵魂虹吸", "count": 99, "winRate": 53.5, "tier": "金色"}], "topPris": [{"name": "双刀流", "count": 88, "winRate": 58.0, "tier": "彩色"}, {"name": "尤里卡", "count": 70, "winRate": 54.3, "tier": "彩色"}, {"name": "双发快射", "count": 64, "winRate": 50.0, "tier": "彩色"}, {"name": "大法师", "count": 61, "winRate": 45.9, "tier": "彩色"}], "sigAugs": [{"name": "屹立不倒", "count": 69, "winRate": 53.6, "ratio": 3.2, "tier": "金色"}, {"name": "唯快不破", "count": 20, "winRate": 50.0, "ratio": 3.2, "tier": "银色"}], "luckyAugs": [{"name": "哎哟，我的硬币！", "count": 14, "winRate": 78.6, "tier": "金色"}, {"name": "冰寒", "count": 12, "winRate": 75.0, "tier": "银色"}], "tierCounts": {"彩色": 1249, "金色": 2214, "银色": 1060}, "gamblePicks": 160, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "34 杀", "value": 34, "champion": "英勇投弹手", "portrait": "Corki.png", "kda": "34/15/28", "date": "2026-12-17", "won": true, "minutes": 24, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "263,451", "value": 263451, "champion": "机械公敌", "portrait": "Rumble.png", "kda": "20/14/35", "date": "2026-12-26", "won": false, "minutes": 26, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "123,888", "value": 123888, "champion": "纳祖芒荣耀", "portrait": "KSante.png", "kda": "20/15/51", "date": "2026-08-15", "won": true, "minutes": 21, "teammates": ["妖精白龙奏希喵", "violetad", "偶弟喂得"]}, {"tag": "最高单场助攻", "icon": "✨", "metric": "65 助", "value": 65, "champion": "异画师", "portrait": "Hwei.png", "kda": "20/17/65", "date": "2026-10-13", "won": true, "minutes": 22, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 343, "hours": 89.1, "winRate": 55.4}, {"name": "妖精白龙奏希喵", "games": 232, "hours": 60.8, "winRate": 54.3}, {"name": "艳若流霞", "games": 217, "hours": 56.8, "winRate": 54.8}], "bestWrBuddies": [{"name": "SWIMMlNG", "games": 71, "wins": 43, "winRate": 60.6}, {"name": "呆猫今天不登龙", "games": 37, "wins": 22, "winRate": 59.5}], "partyDist": {"solo": 627, "small": 205, "big": 356}}, {"id": "偶弟喂得", "name": "偶弟喂得", "tag": "11612", "title": "午夜暴击之王", "flavor": "凌晨零点的深渊常客，钟爱「珠光护手」与「哎哟，我的硬币！」，既有高胜率沙皇绝活，也留下了单场 57 杀螳螂的传奇之夜。", "tags": ["深夜传奇", "深夜修仙党", "图鉴 138/173", "独爱·哎哟，我的硬币！"], "dateRange": "2026-04-02 ~ 2026-12-29", "games": 1026, "hours": 290.4, "uniqueChamps": 138, "totalTakedowns": 33245, "avgKda": "10.1 / 12.2 / 22.3", "winRate": 51.0, "topDay": {"date": "2026-04-26", "games": 22, "wins": 10}, "peakHour": 0, "timeStyle": "深夜修仙党", "latestNight": {"score": 299, "time": "04:59", "date": "2026-05-02", "champion": "猩红收割者", "portrait": "Vladimir.png", "kda": "9/1/16", "teammates": []}, "longestGame": {"minutes": 34, "seconds": 54, "champion": "卡牌大师", "portrait": "TwistedFate.png", "date": "2026-09-13", "kda": "12/28/22"}, "maxWinStreak": {"count": 9, "start": "2026-06-14", "end": "2026-06-15"}, "monthly": [{"month": "2026-04", "games": 128}, {"month": "2026-05", "games": 178}, {"month": "2026-06", "games": 73}, {"month": "2026-07", "games": 58}, {"month": "2026-08", "games": 76}, {"month": "2026-09", "games": 128}, {"month": "2026-10", "games": 104}, {"month": "2026-11", "games": 123}, {"month": "2026-12", "games": 158}], "hourly": [223, 150, 67, 25, 11, 0, 0, 0, 0, 0, 3, 6, 8, 14, 26, 52, 50, 42, 31, 15, 10, 43, 76, 174], "topChamps": [{"name": "沙漠皇帝", "portrait": "Azir.png", "games": 42, "winRate": 66.7, "kda": "10.6/12.0/22.8"}, {"name": "暗夜猎手", "portrait": "Vayne.png", "games": 35, "winRate": 57.1, "kda": "10.3/11.9/17.6"}, {"name": "解脱者", "portrait": "Sylas.png", "games": 34, "winRate": 50.0, "kda": "11.5/14.1/19.4"}], "aceChamps": [{"name": "影流之镰", "portrait": "Kayn.png", "games": 11, "wins": 8, "winRate": 72.7}, {"name": "赏金猎人", "portrait": "MissFortune.png", "games": 11, "wins": 8, "winRate": 72.7}], "roleRadar": [{"role": "战士", "pct": 17.7}, {"role": "法师", "pct": 21.6}, {"role": "射手", "pct": 21.4}, {"role": "刺客", "pct": 19.9}, {"role": "坦克", "pct": 11.3}, {"role": "辅助", "pct": 8.0}], "topAugs": [{"name": "珠光护手", "count": 77, "winRate": 48.1, "tier": "彩色"}, {"name": "升级：无尽之刃", "count": 70, "winRate": 60.0, "tier": "金色"}, {"name": "暴击飞弹", "count": 70, "winRate": 50.0, "tier": "金色"}, {"name": "质变：棱彩阶", "count": 69, "winRate": 49.3, "tier": "金色"}], "topPris": [{"name": "珠光护手", "count": 77, "winRate": 48.1, "tier": "彩色"}, {"name": "双刀流", "count": 52, "winRate": 50.0, "tier": "彩色"}, {"name": "无限循环往复", "count": 47, "winRate": 51.1, "tier": "彩色"}, {"name": "双发快射", "count": 46, "winRate": 54.3, "tier": "彩色"}], "sigAugs": [{"name": "哎哟，我的硬币！", "count": 16, "winRate": 62.5, "ratio": 3.3, "tier": "金色"}, {"name": "缩小射线", "count": 29, "winRate": 27.6, "ratio": 3.1, "tier": "金色"}], "luckyAugs": [{"name": "掷骰狂人", "count": 12, "winRate": 83.3, "tier": "彩色"}, {"name": "鼓声暴起 低音轰鸣", "count": 26, "winRate": 76.9, "tier": "金色"}], "tierCounts": {"彩色": 1092, "金色": 1888, "银色": 961}, "gamblePicks": 147, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "57 杀", "value": 57, "champion": "虚空掠夺者", "portrait": "Khazix.png", "kda": "57/15/16", "date": "2026-12-17", "won": false, "minutes": 24, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "245,439", "value": 245439, "champion": "祖安狂人", "portrait": "DrMundo.png", "kda": "37/14/43", "date": "2026-10-17", "won": true, "minutes": 31, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "304,587", "value": 304587, "champion": "祖安狂人", "portrait": "DrMundo.png", "kda": "37/14/43", "date": "2026-10-17", "won": true, "minutes": 31, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "64 助", "value": 64, "champion": "德玛西亚皇子", "portrait": "JarvanIV.png", "kda": "13/21/64", "date": "2026-05-25", "won": true, "minutes": 28, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 289, "hours": 77.7, "winRate": 52.9}, {"name": "妖精白龙奏希喵", "games": 172, "hours": 46.3, "winRate": 44.8}, {"name": "艳若流霞", "games": 168, "hours": 43.7, "winRate": 55.4}], "bestWrBuddies": [{"name": "莫伊wd", "games": 32, "wins": 22, "winRate": 68.8}, {"name": "艳若流霞", "games": 168, "wins": 93, "winRate": 55.4}], "partyDist": {"solo": 452, "small": 250, "big": 324}}, {"id": "呆猫今天不登龙", "name": "呆猫今天不登龙", "tag": "63804", "title": "绝境反击狂战士", "flavor": "偏爱「濒死悟道」的血性打法，赵信冲锋、赛娜狙击样样精通，永远是团战里最敢于先手破局的热血先锋。", "tags": ["热血先锋", "晚间黄金档", "图鉴 126/173", "独爱·濒死悟道"], "dateRange": "2026-05-12 ~ 2026-12-26", "games": 954, "hours": 264.5, "uniqueChamps": 126, "totalTakedowns": 29424, "avgKda": "10.5 / 12.1 / 20.4", "winRate": 49.8, "topDay": {"date": "2026-09-13", "games": 17, "wins": 7}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 357, "time": "05:57", "date": "2026-06-06", "champion": "狂厄蔷薇", "portrait": "Briar.png", "kda": "29/14/12", "teammates": []}, "longestGame": {"minutes": 33, "seconds": 48, "champion": "灰烬驱魔人", "portrait": "Locke.png", "date": "2026-08-29", "kda": "30/26/21"}, "maxWinStreak": {"count": 7, "start": "2026-05-15", "end": "2026-05-16"}, "monthly": [{"month": "2026-05", "games": 130}, {"month": "2026-06", "games": 205}, {"month": "2026-07", "games": 103}, {"month": "2026-08", "games": 123}, {"month": "2026-09", "games": 170}, {"month": "2026-10", "games": 192}, {"month": "2026-11", "games": 14}, {"month": "2026-12", "games": 17}], "hourly": [101, 47, 28, 13, 17, 16, 5, 5, 2, 0, 1, 1, 5, 10, 16, 24, 22, 17, 22, 20, 64, 155, 199, 164], "topChamps": [{"name": "德邦总管", "portrait": "XinZhao.png", "games": 41, "winRate": 56.1, "kda": "10.4/12.9/20.9"}, {"name": "解脱者", "portrait": "Sylas.png", "games": 32, "winRate": 40.6, "kda": "12.1/13.8/18.6"}, {"name": "皮城女警", "portrait": "Caitlyn.png", "games": 30, "winRate": 66.7, "kda": "12.2/10.6/20.6"}], "aceChamps": [{"name": "涤魂圣枪", "portrait": "Senna.png", "games": 16, "wins": 12, "winRate": 75.0}, {"name": "龙血武姬", "portrait": "Shyvana.png", "games": 19, "wins": 13, "winRate": 68.4}], "roleRadar": [{"role": "战士", "pct": 22.7}, {"role": "法师", "pct": 22.8}, {"role": "射手", "pct": 18.6}, {"role": "刺客", "pct": 19.4}, {"role": "坦克", "pct": 9.7}, {"role": "辅助", "pct": 6.9}], "topAugs": [{"name": "质变：棱彩阶", "count": 90, "winRate": 52.2, "tier": "金色"}, {"name": "升级：无尽之刃", "count": 75, "winRate": 50.7, "tier": "金色"}, {"name": "暴击飞弹", "count": 72, "winRate": 52.8, "tier": "金色"}, {"name": "珠光护手", "count": 64, "winRate": 46.9, "tier": "彩色"}], "topPris": [{"name": "珠光护手", "count": 64, "winRate": 46.9, "tier": "彩色"}, {"name": "双发快射", "count": 52, "winRate": 48.1, "tier": "彩色"}, {"name": "秘术冲拳", "count": 52, "winRate": 46.2, "tier": "彩色"}, {"name": "亮出你的剑", "count": 44, "winRate": 59.1, "tier": "彩色"}], "sigAugs": [{"name": "濒死悟道", "count": 14, "winRate": 50.0, "ratio": 4.4, "tier": "彩色"}, {"name": "邦！", "count": 19, "winRate": 57.9, "ratio": 3.3, "tier": "金色"}], "luckyAugs": [{"name": "巨人杀手", "count": 34, "winRate": 70.6, "tier": "彩色"}, {"name": "牙仙子", "count": 27, "winRate": 70.4, "tier": "金色"}], "tierCounts": {"彩色": 1050, "金色": 1653, "银色": 894}, "gamblePicks": 166, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "37 杀", "value": 37, "champion": "铁血狼母", "portrait": "Ambessa.png", "kda": "37/13/13", "date": "2026-09-02", "won": true, "minutes": 22, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "203,753", "value": 203753, "champion": "暗夜猎手", "portrait": "Vayne.png", "kda": "32/14/22", "date": "2026-06-22", "won": true, "minutes": 18, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "257,623", "value": 257623, "champion": "德邦总管", "portrait": "XinZhao.png", "kda": "8/15/29", "date": "2026-06-17", "won": false, "minutes": 20, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "59 助", "value": 59, "champion": "诺克萨斯统领", "portrait": "Swain.png", "kda": "16/8/59", "date": "2026-06-22", "won": true, "minutes": 22, "teammates": ["我是压力压力怪", "妖精白龙奏希喵", "正E人l"]}], "topBuddies": [{"name": "violetad", "games": 297, "hours": 77.8, "winRate": 52.5}, {"name": "妖精白龙奏希喵", "games": 282, "hours": 74.6, "winRate": 48.2}, {"name": "我是压力压力怪", "games": 133, "hours": 35.3, "winRate": 51.9}], "bestWrBuddies": [{"name": "重生之桂花岗坐牢", "games": 27, "wins": 15, "winRate": 55.6}, {"name": "SWIMMlNG", "games": 75, "wins": 41, "winRate": 54.7}], "partyDist": {"solo": 501, "small": 117, "big": 336}}, {"id": "在桂花岗一年后", "name": "在桂花岗一年后", "tag": "42424", "title": "重装格斗家", "flavor": "永恩与腕豪是你的拿手好戏，偏爱「嗡嗡怪兽」与「豪猪」的硬核博弈，无论是独自历练还是并肩冲锋都气场拉满。", "tags": ["孤勇战士", "晚间黄金档", "图鉴 138/173", "独爱·嗡嗡怪兽"], "dateRange": "2026-07-17 ~ 2026-12-30", "games": 1100, "hours": 292.5, "uniqueChamps": 138, "totalTakedowns": 39983, "avgKda": "11.8 / 10.8 / 24.6", "winRate": 50.5, "topDay": {"date": "2026-11-03", "games": 34, "wins": 16}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 346, "time": "05:46", "date": "2026-12-13", "champion": "皮城女警", "portrait": "Caitlyn.png", "kda": "20/7/32", "teammates": []}, "longestGame": {"minutes": 33, "seconds": 54, "champion": "符文法师", "portrait": "Ryze.png", "date": "2026-11-15", "kda": "18/13/47"}, "maxWinStreak": {"count": 9, "start": "2026-11-11", "end": "2026-11-11"}, "monthly": [{"month": "2026-07", "games": 120}, {"month": "2026-08", "games": 124}, {"month": "2026-09", "games": 87}, {"month": "2026-10", "games": 128}, {"month": "2026-11", "games": 406}, {"month": "2026-12", "games": 235}], "hourly": [103, 61, 44, 18, 7, 3, 5, 5, 3, 2, 1, 5, 15, 25, 33, 51, 63, 65, 65, 43, 77, 128, 143, 135], "topChamps": [{"name": "封魔剑魂", "portrait": "Yone.png", "games": 35, "winRate": 65.7, "kda": "13.5/12.9/22.3"}, {"name": "腕豪", "portrait": "Sett.png", "games": 33, "winRate": 54.5, "kda": "10.7/10.2/24.4"}, {"name": "虚空之女", "portrait": "Kaisa.png", "games": 32, "winRate": 50.0, "kda": "15.2/8.7/24.3"}], "aceChamps": [{"name": "时间刺客", "portrait": "Ekko.png", "games": 15, "wins": 13, "winRate": 86.7}, {"name": "永猎双子", "portrait": "Kindred.png", "games": 16, "wins": 12, "winRate": 75.0}], "roleRadar": [{"role": "战士", "pct": 23.1}, {"role": "法师", "pct": 20.2}, {"role": "射手", "pct": 19.7}, {"role": "刺客", "pct": 17.8}, {"role": "坦克", "pct": 13.3}, {"role": "辅助", "pct": 5.9}], "topAugs": [{"name": "质变：棱彩阶", "count": 128, "winRate": 47.7, "tier": "金色"}, {"name": "虚幻武器", "count": 106, "winRate": 55.7, "tier": "金色"}, {"name": "缩小引擎", "count": 94, "winRate": 61.7, "tier": "金色"}, {"name": "珠光护手", "count": 91, "winRate": 48.4, "tier": "彩色"}], "topPris": [{"name": "珠光护手", "count": 91, "winRate": 48.4, "tier": "彩色"}, {"name": "回归基本功", "count": 61, "winRate": 45.9, "tier": "彩色"}, {"name": "歌利亚巨人", "count": 41, "winRate": 51.2, "tier": "彩色"}, {"name": "尤里卡", "count": 39, "winRate": 56.4, "tier": "彩色"}], "sigAugs": [{"name": "嗡嗡怪兽", "count": 10, "winRate": 30.0, "ratio": 6.5, "tier": "金色"}, {"name": "豪猪", "count": 10, "winRate": 50.0, "ratio": 4.0, "tier": "金色"}], "luckyAugs": [{"name": "海洋龙魂", "count": 10, "winRate": 80.0, "tier": "银色"}, {"name": "尖端发明家", "count": 10, "winRate": 80.0, "tier": "金色"}], "tierCounts": {"彩色": 1141, "金色": 2126, "银色": 1014}, "gamblePicks": 236, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "38 杀", "value": 38, "champion": "刀锋之影", "portrait": "Talon.png", "kda": "38/20/16", "date": "2026-11-29", "won": true, "minutes": 22, "teammates": ["艳若流霞", "violetad", "偶弟喂得", "正E人l"]}, {"tag": "最高单场输出", "icon": "🔥", "metric": "181,705", "value": 181705, "champion": "惩戒之箭", "portrait": "Varus.png", "kda": "37/13/32", "date": "2026-12-22", "won": false, "minutes": 30, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "192,956", "value": 192956, "champion": "虚空遁地兽", "portrait": "RekSai.png", "kda": "10/13/54", "date": "2026-12-30", "won": false, "minutes": 23, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "63 助", "value": 63, "champion": "赏金猎人", "portrait": "MissFortune.png", "kda": "21/7/63", "date": "2026-10-20", "won": true, "minutes": 27, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 239, "hours": 61.0, "winRate": 54.8}, {"name": "正E人l", "games": 153, "hours": 39.8, "winRate": 47.1}, {"name": "history0409", "games": 126, "hours": 33.1, "winRate": 46.0}], "bestWrBuddies": [{"name": "莫伊wd", "games": 65, "wins": 39, "winRate": 60.0}, {"name": "我是压力压力怪", "games": 60, "wins": 34, "winRate": 56.7}], "partyDist": {"solo": 741, "small": 115, "big": 244}}, {"id": "妖精白龙奏希喵", "name": "妖精白龙奏希喵", "tag": "41771", "title": "圣光守护者", "flavor": "「迷人蝴蝶」与「喂呜喂呜」的忠实信徒，用场均 30 次助攻与源源不断的治疗护航队友，把每一次团战都变成了优雅的魔法秀。", "tags": ["全群唯一真·奶妈", "晚间黄金档", "图鉴 72/173", "独爱·迷人蝴蝶"], "dateRange": "2026-08-21 ~ 2026-12-30", "games": 1088, "hours": 292.3, "uniqueChamps": 72, "totalTakedowns": 38572, "avgKda": "5.4 / 8.0 / 30.0", "winRate": 52.1, "topDay": {"date": "2026-10-27", "games": 28, "wins": 17}, "peakHour": 21, "timeStyle": "晚间黄金档", "latestNight": {"score": 124, "time": "02:04", "date": "2026-09-13", "champion": "炼金男爵", "portrait": "Renata.png", "kda": "1/7/29", "teammates": ["violetad", "Enjak", "偶弟喂得", "history0409"]}, "longestGame": {"minutes": 32, "seconds": 12, "champion": "光辉女郎", "portrait": "Lux.png", "date": "2026-11-28", "kda": "10/12/65"}, "maxWinStreak": {"count": 11, "start": "2026-12-12", "end": "2026-12-13"}, "monthly": [{"month": "2026-08", "games": 71}, {"month": "2026-09", "games": 201}, {"month": "2026-10", "games": 295}, {"month": "2026-11", "games": 340}, {"month": "2026-12", "games": 181}], "hourly": [31, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 27, 14, 23, 15, 3, 7, 92, 160, 281, 269, 134], "topChamps": [{"name": "星籁歌姬", "portrait": "Seraphine.png", "games": 71, "winRate": 59.2, "kda": "6.2/6.2/35.9"}, {"name": "光辉女郎", "portrait": "Lux.png", "games": 62, "winRate": 48.4, "kda": "5.5/6.6/29.5"}, {"name": "唤潮鲛姬", "portrait": "Nami.png", "games": 59, "winRate": 66.1, "kda": "3.0/6.8/39.9"}], "aceChamps": [{"name": "扭曲树精", "portrait": "Maokai.png", "games": 10, "wins": 8, "winRate": 80.0}, {"name": "天启者", "portrait": "Karma.png", "games": 15, "wins": 11, "winRate": 73.3}], "roleRadar": [{"role": "战士", "pct": 0.8}, {"role": "法师", "pct": 51.0}, {"role": "射手", "pct": 10.5}, {"role": "刺客", "pct": 0.8}, {"role": "坦克", "pct": 1.1}, {"role": "辅助", "pct": 35.8}], "topAugs": [{"name": "尤里卡", "count": 129, "winRate": 55.0, "tier": "彩色"}, {"name": "缩小引擎", "count": 129, "winRate": 54.3, "tier": "金色"}, {"name": "循环往复", "count": 121, "winRate": 52.1, "tier": "金色"}, {"name": "升级：中娅", "count": 119, "winRate": 50.4, "tier": "银色"}], "topPris": [{"name": "尤里卡", "count": 129, "winRate": 55.0, "tier": "彩色"}, {"name": "炼狱导管", "count": 86, "winRate": 64.0, "tier": "彩色"}, {"name": "大法师", "count": 85, "winRate": 56.5, "tier": "彩色"}, {"name": "珠光护手", "count": 82, "winRate": 36.6, "tier": "彩色"}], "sigAugs": [{"name": "迷人蝴蝶", "count": 47, "winRate": 51.1, "ratio": 11.3, "tier": "金色"}, {"name": "喂呜喂呜", "count": 46, "winRate": 73.9, "ratio": 6.5, "tier": "金色"}], "luckyAugs": [{"name": "火狐", "count": 11, "winRate": 81.8, "tier": "银色"}, {"name": "喂呜喂呜", "count": 46, "winRate": 73.9, "tier": "金色"}], "tierCounts": {"彩色": 1158, "金色": 2031, "银色": 1022}, "gamblePicks": 160, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "25 杀", "value": 25, "champion": "魔蛇之拥", "portrait": "Cassiopeia.png", "kda": "25/7/29", "date": "2026-09-28", "won": true, "minutes": 20, "teammates": ["Enjak", "呆猫今天不登龙"]}, {"tag": "最高单场输出", "icon": "🔥", "metric": "97,007", "value": 97007, "champion": "爆破鬼才", "portrait": "Ziggs.png", "kda": "6/11/41", "date": "2026-10-19", "won": false, "minutes": 23, "teammates": ["violetad", "Enjak", "SWIMMlNG"]}, {"tag": "最高队友治疗", "icon": "💚", "metric": "67,474", "value": 67474, "champion": "众星之子", "portrait": "Soraka.png", "kda": "4/3/72", "date": "2026-10-29", "won": true, "minutes": 20, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "76 助", "value": 76, "champion": "唤潮鲛姬", "portrait": "Nami.png", "kda": "5/15/76", "date": "2026-10-17", "won": false, "minutes": 25, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 365, "hours": 94.6, "winRate": 53.4}, {"name": "艳若流霞", "games": 265, "hours": 69.3, "winRate": 52.8}, {"name": "Enjak", "games": 202, "hours": 52.2, "winRate": 52.5}], "bestWrBuddies": [{"name": "history0409", "games": 58, "wins": 38, "winRate": 65.5}, {"name": "正E人l", "games": 115, "wins": 63, "winRate": 54.8}], "partyDist": {"solo": 588, "small": 111, "big": 389}}, {"id": "我是压力压力怪", "name": "我是压力压力怪", "tag": "81622", "title": "超视距狙击手", "flavor": "佐伊、豹女、飞机三连击，搭配「尤里卡」与「藏身草丛」，最擅长在八百里外用精准技能给对手送上惊喜。", "tags": ["百步穿杨", "晚间黄金档", "图鉴 115/173", "独爱·藏身草丛"], "dateRange": "2026-05-27 ~ 2026-12-17", "games": 866, "hours": 231.7, "uniqueChamps": 115, "totalTakedowns": 29574, "avgKda": "9.6 / 10.6 / 24.5", "winRate": 49.0, "topDay": {"date": "2026-08-26", "games": 24, "wins": 10}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 348, "time": "05:48", "date": "2026-09-30", "champion": "邪恶小法师", "portrait": "Veigar.png", "kda": "16/11/22", "teammates": []}, "longestGame": {"minutes": 32, "seconds": 10, "champion": "愁云使者", "portrait": "Vex.png", "date": "2026-09-05", "kda": "16/22/47"}, "maxWinStreak": {"count": 11, "start": "2026-08-27", "end": "2026-08-28"}, "monthly": [{"month": "2026-05", "games": 26}, {"month": "2026-06", "games": 154}, {"month": "2026-07", "games": 204}, {"month": "2026-08", "games": 198}, {"month": "2026-09", "games": 180}, {"month": "2026-10", "games": 48}, {"month": "2026-11", "games": 26}, {"month": "2026-12", "games": 30}], "hourly": [75, 33, 15, 8, 6, 3, 2, 1, 0, 9, 10, 5, 3, 4, 12, 25, 40, 13, 7, 21, 46, 161, 216, 151], "topChamps": [{"name": "暮光星灵", "portrait": "Zoe.png", "games": 46, "winRate": 63.0, "kda": "11.6/8.5/26.3"}, {"name": "狂野女猎手", "portrait": "Nidalee.png", "games": 36, "winRate": 63.9, "kda": "8.6/6.8/24.5"}, {"name": "英勇投弹手", "portrait": "Corki.png", "games": 33, "winRate": 54.5, "kda": "14.6/11.9/20.8"}], "aceChamps": [{"name": "诺克萨斯统领", "portrait": "Swain.png", "games": 16, "wins": 12, "winRate": 75.0}, {"name": "皮城女警", "portrait": "Caitlyn.png", "games": 16, "wins": 12, "winRate": 75.0}], "roleRadar": [{"role": "战士", "pct": 12.8}, {"role": "法师", "pct": 38.8}, {"role": "射手", "pct": 16.5}, {"role": "刺客", "pct": 13.5}, {"role": "坦克", "pct": 6.8}, {"role": "辅助", "pct": 11.6}], "topAugs": [{"name": "尤里卡", "count": 98, "winRate": 50.0, "tier": "彩色"}, {"name": "老练狙神", "count": 96, "winRate": 54.2, "tier": "金色"}, {"name": "魔法飞弹", "count": 83, "winRate": 54.2, "tier": "金色"}, {"name": "术士果汁盒", "count": 81, "winRate": 50.6, "tier": "金色"}], "topPris": [{"name": "尤里卡", "count": 98, "winRate": 50.0, "tier": "彩色"}, {"name": "珠光护手", "count": 79, "winRate": 45.6, "tier": "彩色"}, {"name": "大法师", "count": 59, "winRate": 45.8, "tier": "彩色"}, {"name": "炼狱导管", "count": 42, "winRate": 59.5, "tier": "彩色"}], "sigAugs": [{"name": "藏身草丛", "count": 14, "winRate": 57.1, "ratio": 4.1, "tier": "金色"}, {"name": "家园卫士", "count": 72, "winRate": 52.8, "ratio": 3.6, "tier": "银色"}], "luckyAugs": [{"name": "面包和奶酪", "count": 23, "winRate": 73.9, "tier": "金色"}, {"name": "升级：中娅", "count": 11, "winRate": 72.7, "tier": "银色"}], "tierCounts": {"彩色": 871, "金色": 1541, "银色": 800}, "gamblePicks": 104, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "47 杀", "value": 47, "champion": "流光镜影", "portrait": "Mel.png", "kda": "47/10/35", "date": "2026-10-05", "won": false, "minutes": 20, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "209,889", "value": 209889, "champion": "机械公敌", "portrait": "Rumble.png", "kda": "32/17/37", "date": "2026-11-08", "won": false, "minutes": 28, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "123,476", "value": 123476, "champion": "暗裔剑魔", "portrait": "Aatrox.png", "kda": "8/10/34", "date": "2026-08-24", "won": true, "minutes": 26, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "72 助", "value": 72, "champion": "异画师", "portrait": "Hwei.png", "kda": "25/21/72", "date": "2026-11-20", "won": true, "minutes": 32, "teammates": ["重生之桂花岗坐牢"]}], "topBuddies": [{"name": "妖精白龙奏希喵", "games": 441, "hours": 115.9, "winRate": 49.7}, {"name": "violetad", "games": 408, "hours": 105.9, "winRate": 55.1}, {"name": "history0409", "games": 250, "hours": 64.6, "winRate": 46.4}], "bestWrBuddies": [{"name": "violetad", "games": 408, "wins": 225, "winRate": 55.1}, {"name": "偶弟喂得", "games": 80, "wins": 43, "winRate": 53.8}], "partyDist": {"solo": 221, "small": 127, "big": 518}}, {"id": "正E人l", "name": "正E人l", "tag": "60341", "title": "暖心全能王", "flavor": "点亮 156 位英雄的超级英雄海，对「我们的治疗」有着 6.2 倍的独家偏爱——既能冲锋陷阵，也总记得拉队友一把。", "tags": ["深海英雄池", "晚间黄金档", "图鉴 156/173", "独爱·我们的治疗"], "dateRange": "2026-06-02 ~ 2026-12-30", "games": 1079, "hours": 279.3, "uniqueChamps": 156, "totalTakedowns": 35539, "avgKda": "9.6 / 10.6 / 23.3", "winRate": 50.6, "topDay": {"date": "2026-10-24", "games": 22, "wins": 13}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 352, "time": "05:52", "date": "2026-07-28", "champion": "不落魔锋", "portrait": "Zaahen.png", "kda": "14/17/34", "teammates": []}, "longestGame": {"minutes": 37, "seconds": 19, "champion": "暗裔剑魔", "portrait": "Aatrox.png", "date": "2026-07-27", "kda": "18/33/22"}, "maxWinStreak": {"count": 12, "start": "2026-08-26", "end": "2026-08-27"}, "monthly": [{"month": "2026-06", "games": 138}, {"month": "2026-07", "games": 189}, {"month": "2026-08", "games": 153}, {"month": "2026-09", "games": 70}, {"month": "2026-10", "games": 131}, {"month": "2026-11", "games": 210}, {"month": "2026-12", "games": 188}], "hourly": [102, 56, 32, 13, 10, 4, 10, 2, 7, 4, 11, 27, 19, 35, 43, 65, 48, 20, 9, 13, 52, 150, 198, 149], "topChamps": [{"name": "未来守护者", "portrait": "Jayce.png", "games": 26, "winRate": 61.5, "kda": "11.9/9.1/25.2"}, {"name": "腕豪", "portrait": "Sett.png", "games": 24, "winRate": 50.0, "kda": "8.0/10.5/21.2"}, {"name": "解脱者", "portrait": "Sylas.png", "games": 23, "winRate": 47.8, "kda": "14.6/12.8/20.9"}], "aceChamps": [{"name": "暗夜猎手", "portrait": "Vayne.png", "games": 19, "wins": 15, "winRate": 78.9}, {"name": "迅捷斥候", "portrait": "Teemo.png", "games": 17, "wins": 12, "winRate": 70.6}], "roleRadar": [{"role": "战士", "pct": 24.1}, {"role": "法师", "pct": 20.4}, {"role": "射手", "pct": 14.8}, {"role": "刺客", "pct": 19.2}, {"role": "坦克", "pct": 12.6}, {"role": "辅助", "pct": 9.1}], "topAugs": [{"name": "质变：棱彩阶", "count": 85, "winRate": 61.2, "tier": "金色"}, {"name": "术士果汁盒", "count": 85, "winRate": 40.0, "tier": "金色"}, {"name": "大力", "count": 68, "winRate": 51.5, "tier": "银色"}, {"name": "渴血", "count": 68, "winRate": 39.7, "tier": "银色"}], "topPris": [{"name": "珠光护手", "count": 53, "winRate": 35.8, "tier": "彩色"}, {"name": "无限循环往复", "count": 51, "winRate": 49.0, "tier": "彩色"}, {"name": "秘术冲拳", "count": 49, "winRate": 53.1, "tier": "彩色"}, {"name": "双刀流", "count": 45, "winRate": 60.0, "tier": "彩色"}], "sigAugs": [{"name": "我们的治疗", "count": 13, "winRate": 15.4, "ratio": 6.2, "tier": "金色"}, {"name": "和我一起困在这里", "count": 12, "winRate": 41.7, "ratio": 3.8, "tier": "彩色"}], "luckyAugs": [{"name": "精怪魔法", "count": 11, "winRate": 81.8, "tier": "彩色"}, {"name": "急急小子", "count": 20, "winRate": 75.0, "tier": "金色"}], "tierCounts": {"彩色": 1146, "金色": 1967, "银色": 995}, "gamblePicks": 148, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "34 杀", "value": 34, "champion": "解脱者", "portrait": "Sylas.png", "kda": "34/16/33", "date": "2026-12-27", "won": true, "minutes": 22, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "151,994", "value": 151994, "champion": "铁血狼母", "portrait": "Ambessa.png", "kda": "9/13/31", "date": "2026-07-07", "won": true, "minutes": 20, "teammates": ["我是压力压力怪", "violetad", "在桂花岗一年后", "偶弟喂得"]}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "187,515", "value": 187515, "champion": "上古领主", "portrait": "Skarner.png", "kda": "13/19/50", "date": "2026-06-25", "won": false, "minutes": 26, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "59 助", "value": 59, "champion": "镕铁少女", "portrait": "Rell.png", "kda": "4/10/59", "date": "2026-10-17", "won": true, "minutes": 19, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 527, "hours": 133.3, "winRate": 52.9}, {"name": "艳若流霞", "games": 316, "hours": 80.6, "winRate": 50.0}, {"name": "妖精白龙奏希喵", "games": 303, "hours": 78.7, "winRate": 51.8}], "bestWrBuddies": [{"name": "violetad", "games": 527, "wins": 279, "winRate": 52.9}, {"name": "偶弟喂得", "games": 121, "wins": 63, "winRate": 52.1}], "partyDist": {"solo": 263, "small": 225, "big": 591}}, {"id": "艳若流霞", "name": "艳若流霞", "tag": "14696", "title": "优雅收割刺客", "flavor": "卡特、劫、剑圣信手拈来，钟爱「罪恶快感！」带来的凌厉节奏，总能在团战最关键的瞬间完成华丽收割。", "tags": ["暗夜刀锋", "晚间黄金档", "图鉴 116/173", "独爱·罪恶快感！"], "dateRange": "2026-07-16 ~ 2026-12-30", "games": 896, "hours": 233.7, "uniqueChamps": 116, "totalTakedowns": 32059, "avgKda": "13.6 / 10.8 / 22.2", "winRate": 52.5, "topDay": {"date": "2026-11-08", "games": 27, "wins": 14}, "peakHour": 21, "timeStyle": "晚间黄金档", "latestNight": {"score": 132, "time": "02:12", "date": "2026-08-30", "champion": "戏命师", "portrait": "Jhin.png", "kda": "19/10/26", "teammates": ["violetad", "偶弟喂得"]}, "longestGame": {"minutes": 33, "seconds": 37, "champion": "惩戒之箭", "portrait": "Varus.png", "date": "2026-12-29", "kda": "17/28/36"}, "maxWinStreak": {"count": 7, "start": "2026-08-24", "end": "2026-08-25"}, "monthly": [{"month": "2026-07", "games": 73}, {"month": "2026-08", "games": 118}, {"month": "2026-09", "games": 190}, {"month": "2026-10", "games": 132}, {"month": "2026-11", "games": 207}, {"month": "2026-12", "games": 176}], "hourly": [52, 19, 3, 0, 0, 0, 0, 1, 1, 4, 10, 13, 16, 27, 41, 52, 51, 25, 3, 8, 41, 207, 202, 120], "topChamps": [{"name": "不祥之刃", "portrait": "Katarina.png", "games": 42, "winRate": 66.7, "kda": "16.7/13.2/21.9"}, {"name": "影流之主", "portrait": "Zed.png", "games": 30, "winRate": 66.7, "kda": "18.6/10.8/20.5"}, {"name": "无极剑圣", "portrait": "MasterYi.png", "games": 27, "winRate": 74.1, "kda": "17.2/10.3/14.1"}], "aceChamps": [{"name": "疾风剑豪", "portrait": "Yasuo.png", "games": 17, "wins": 13, "winRate": 76.5}, {"name": "无极剑圣", "portrait": "MasterYi.png", "games": 27, "wins": 20, "winRate": 74.1}], "roleRadar": [{"role": "战士", "pct": 18.7}, {"role": "法师", "pct": 23.8}, {"role": "射手", "pct": 20.1}, {"role": "刺客", "pct": 26.9}, {"role": "坦克", "pct": 5.1}, {"role": "辅助", "pct": 5.5}], "topAugs": [{"name": "有始有终", "count": 85, "winRate": 50.6, "tier": "金色"}, {"name": "质变：棱彩阶", "count": 79, "winRate": 54.4, "tier": "金色"}, {"name": "升级：无尽之刃", "count": 72, "winRate": 61.1, "tier": "金色"}, {"name": "回归基本功", "count": 60, "winRate": 50.0, "tier": "彩色"}], "topPris": [{"name": "回归基本功", "count": 60, "winRate": 50.0, "tier": "彩色"}, {"name": "质变：混沌", "count": 52, "winRate": 53.8, "tier": "彩色"}, {"name": "珠光护手", "count": 41, "winRate": 36.6, "tier": "彩色"}, {"name": "尤里卡", "count": 34, "winRate": 52.9, "tier": "彩色"}], "sigAugs": [{"name": "罪恶快感！", "count": 22, "winRate": 50.0, "ratio": 3.4, "tier": "金色"}, {"name": "小小的额外帮助", "count": 32, "winRate": 59.4, "ratio": 2.8, "tier": "金色"}], "luckyAugs": [{"name": "缩小射线", "count": 10, "winRate": 90.0, "tier": "金色"}, {"name": "最终形态", "count": 17, "winRate": 82.4, "tier": "彩色"}], "tierCounts": {"彩色": 987, "金色": 1643, "银色": 819}, "gamblePicks": 179, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "42 杀", "value": 42, "champion": "刀锋之影", "portrait": "Talon.png", "kda": "42/14/13", "date": "2026-09-10", "won": true, "minutes": 17, "teammates": ["妖精白龙奏希喵", "violetad", "Enjak", "history0409"]}, {"tag": "最高单场输出", "icon": "🔥", "metric": "129,618", "value": 129618, "champion": "探险家", "portrait": "Ezreal.png", "kda": "16/19/26", "date": "2026-11-13", "won": false, "minutes": 27, "teammates": ["在桂花岗一年后", "正E人l"]}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "135,704", "value": 135704, "champion": "虚空遁地兽", "portrait": "RekSai.png", "kda": "9/16/43", "date": "2026-07-21", "won": false, "minutes": 22, "teammates": ["妖精白龙奏希喵", "violetad", "呆猫今天不登龙", "在桂花岗一年后"]}, {"tag": "最高单场助攻", "icon": "✨", "metric": "70 助", "value": 70, "champion": "星籁歌姬", "portrait": "Seraphine.png", "kda": "7/12/70", "date": "2026-10-11", "won": false, "minutes": 26, "teammates": ["violetad", "Enjak", "莫伊wd", "呆猫今天不登龙"]}], "topBuddies": [{"name": "violetad", "games": 469, "hours": 120.7, "winRate": 53.1}, {"name": "妖精白龙奏希喵", "games": 375, "hours": 97.6, "winRate": 52.8}, {"name": "正E人l", "games": 260, "hours": 66.6, "winRate": 50.8}], "bestWrBuddies": [{"name": "莫伊wd", "games": 121, "wins": 71, "winRate": 58.7}, {"name": "偶弟喂得", "games": 107, "wins": 60, "winRate": 56.1}], "partyDist": {"solo": 169, "small": 185, "big": 542}}, {"id": "莫伊wd", "name": "莫伊wd", "tag": "16459", "title": "远古炮台大师", "flavor": "手握 74% 胜率的远古巫灵，偏爱「下雪天」与「巨像的勇气」；无论是单排输出还是组队打掩护，都是车队里最让人安心的万金油。", "tags": ["百搭福星", "晚间黄金档", "图鉴 138/173", "独爱·下雪天"], "dateRange": "2026-03-15 ~ 2026-12-26", "games": 834, "hours": 226.7, "uniqueChamps": 138, "totalTakedowns": 28493, "avgKda": "9.9 / 10.7 / 24.3", "winRate": 51.1, "topDay": {"date": "2026-11-22", "games": 27, "wins": 13}, "peakHour": 22, "timeStyle": "晚间黄金档", "latestNight": {"score": 73, "time": "01:13", "date": "2026-12-06", "champion": "沙漠玫瑰", "portrait": "Samira.png", "kda": "5/4/18", "teammates": ["violetad", "Enjak", "偶弟喂得", "正E人l"]}, "longestGame": {"minutes": 32, "seconds": 55, "champion": "瘟疫之源", "portrait": "Twitch.png", "date": "2026-06-23", "kda": "28/20/33"}, "maxWinStreak": {"count": 8, "start": "2026-07-28", "end": "2026-08-08"}, "monthly": [{"month": "2026-03", "games": 97}, {"month": "2026-04", "games": 22}, {"month": "2026-05", "games": 26}, {"month": "2026-06", "games": 53}, {"month": "2026-07", "games": 47}, {"month": "2026-08", "games": 64}, {"month": "2026-09", "games": 80}, {"month": "2026-10", "games": 231}, {"month": "2026-11", "games": 157}, {"month": "2026-12", "games": 57}], "hourly": [22, 1, 0, 0, 0, 0, 0, 0, 1, 7, 13, 33, 29, 45, 52, 79, 61, 36, 23, 21, 55, 114, 153, 89], "topChamps": [{"name": "远古巫灵", "portrait": "Xerath.png", "games": 34, "winRate": 73.5, "kda": "7.7/8.5/31.2"}, {"name": "残月之肃", "portrait": "Aphelios.png", "games": 33, "winRate": 51.5, "kda": "12.2/11.4/18.9"}, {"name": "永恒梦魇", "portrait": "Nocturne.png", "games": 24, "winRate": 62.5, "kda": "13.0/11.1/19.5"}], "aceChamps": [{"name": "镕铁少女", "portrait": "Rell.png", "games": 14, "wins": 11, "winRate": 78.6}, {"name": "远古巫灵", "portrait": "Xerath.png", "games": 34, "wins": 25, "winRate": 73.5}], "roleRadar": [{"role": "战士", "pct": 14.8}, {"role": "法师", "pct": 25.3}, {"role": "射手", "pct": 16.2}, {"role": "刺客", "pct": 15.4}, {"role": "坦克", "pct": 14.5}, {"role": "辅助", "pct": 13.9}], "topAugs": [{"name": "质变：棱彩阶", "count": 91, "winRate": 52.7, "tier": "金色"}, {"name": "珠光护手", "count": 67, "winRate": 47.8, "tier": "彩色"}, {"name": "渴血", "count": 47, "winRate": 46.8, "tier": "银色"}, {"name": "歌利亚巨人", "count": 45, "winRate": 51.1, "tier": "彩色"}], "topPris": [{"name": "珠光护手", "count": 67, "winRate": 47.8, "tier": "彩色"}, {"name": "歌利亚巨人", "count": 45, "winRate": 51.1, "tier": "彩色"}, {"name": "巨人杀手", "count": 45, "winRate": 40.0, "tier": "彩色"}, {"name": "飞身踢", "count": 37, "winRate": 40.5, "tier": "彩色"}], "sigAugs": [{"name": "下雪天", "count": 19, "winRate": 42.1, "ratio": 3.7, "tier": "银色"}, {"name": "巨像的勇气", "count": 19, "winRate": 57.9, "ratio": 3.2, "tier": "彩色"}], "luckyAugs": [{"name": "威能之追求", "count": 10, "winRate": 80.0, "tier": "金色"}, {"name": "亮出你的剑", "count": 14, "winRate": 78.6, "tier": "彩色"}], "tierCounts": {"彩色": 947, "金色": 1426, "银色": 798}, "gamblePicks": 150, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "40 杀", "value": 40, "champion": "皮城女警", "portrait": "Caitlyn.png", "kda": "40/17/18", "date": "2026-08-12", "won": true, "minutes": 21, "teammates": []}, {"tag": "最高单场输出", "icon": "🔥", "metric": "157,568", "value": 157568, "champion": "铁铠冥魂", "portrait": "Mordekaiser.png", "kda": "20/14/36", "date": "2026-08-16", "won": false, "minutes": 20, "teammates": []}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "250,335", "value": 250335, "champion": "披甲龙龟", "portrait": "Rammus.png", "kda": "11/12/53", "date": "2026-07-28", "won": true, "minutes": 28, "teammates": []}, {"tag": "最高单场助攻", "icon": "✨", "metric": "67 助", "value": 67, "champion": "赏金猎人", "portrait": "MissFortune.png", "kda": "2/9/67", "date": "2026-10-03", "won": true, "minutes": 17, "teammates": []}], "topBuddies": [{"name": "violetad", "games": 293, "hours": 76.9, "winRate": 53.6}, {"name": "正E人l", "games": 130, "hours": 33.3, "winRate": 51.5}, {"name": "艳若流霞", "games": 126, "hours": 34.0, "winRate": 58.7}], "bestWrBuddies": [{"name": "偶弟喂得", "games": 32, "wins": 22, "winRate": 68.8}, {"name": "在桂花岗一年后", "games": 65, "wins": 39, "winRate": 60.0}], "partyDist": {"solo": 483, "small": 117, "big": 234}}, {"id": "重生之桂花岗坐牢", "name": "重生之桂花岗坐牢", "tag": "72063", "title": "全英雄体验官", "flavor": "五百多场就玩遍 152 位英雄，对「闪光弹」与「基石法师」有着惊人的独家偏爱——不求专精一角，只求把海克斯的快乐体验到极致！", "tags": ["闪光弹艺术家", "深夜修仙党", "图鉴 152/173", "独爱·闪光弹"], "dateRange": "2025-12-04 ~ 2026-12-17", "games": 557, "hours": 148.8, "uniqueChamps": 152, "totalTakedowns": 19259, "avgKda": "10.3 / 10.5 / 24.2", "winRate": 49.2, "topDay": {"date": "2026-05-10", "games": 17, "wins": 9}, "peakHour": 0, "timeStyle": "深夜修仙党", "latestNight": {"score": 232, "time": "03:52", "date": "2025-12-06", "champion": "武器大师", "portrait": "Jax.png", "kda": "15/14/18", "teammates": ["我是压力压力怪", "violetad"]}, "longestGame": {"minutes": 32, "seconds": 1, "champion": "影流之主", "portrait": "Zed.png", "date": "2026-11-20", "kda": "42/26/41"}, "maxWinStreak": {"count": 6, "start": "2025-12-03", "end": "2025-12-03"}, "monthly": [{"month": "2025-12", "games": 104}, {"month": "2026-01", "games": 131}, {"month": "2026-02", "games": 50}, {"month": "2026-03", "games": 35}, {"month": "2026-04", "games": 27}, {"month": "2026-05", "games": 48}, {"month": "2026-06", "games": 23}, {"month": "2026-08", "games": 8}, {"month": "2026-09", "games": 70}, {"month": "2026-11", "games": 28}, {"month": "2026-12", "games": 33}], "hourly": [99, 70, 35, 13, 0, 0, 0, 0, 0, 0, 1, 0, 1, 5, 17, 24, 24, 24, 18, 5, 10, 40, 66, 89], "topChamps": [{"name": "永猎双子", "portrait": "Kindred.png", "games": 11, "winRate": 54.5, "kda": "12.9/13.0/21.1"}, {"name": "诡术妖姬", "portrait": "Leblanc.png", "games": 11, "winRate": 27.3, "kda": "12.9/9.5/19.6"}, {"name": "刀锋舞者", "portrait": "Irelia.png", "games": 11, "winRate": 27.3, "kda": "7.9/11.5/17.3"}], "aceChamps": [{"name": "虚空先知", "portrait": "Malzahar.png", "games": 9, "wins": 8, "winRate": 88.9}, {"name": "盲僧", "portrait": "LeeSin.png", "games": 8, "wins": 7, "winRate": 87.5}], "roleRadar": [{"role": "战士", "pct": 23.3}, {"role": "法师", "pct": 21.3}, {"role": "射手", "pct": 12.4}, {"role": "刺客", "pct": 17.0}, {"role": "坦克", "pct": 16.1}, {"role": "辅助", "pct": 9.9}], "topAugs": [{"name": "吸血习性", "count": 54, "winRate": 55.6, "tier": "金色"}, {"name": "质变：棱彩阶", "count": 52, "winRate": 42.3, "tier": "金色"}, {"name": "杀戮时间到了", "count": 41, "winRate": 41.5, "tier": "金色"}, {"name": "裁决使", "count": 34, "winRate": 58.8, "tier": "银色"}], "topPris": [{"name": "最终形态", "count": 30, "winRate": 50.0, "tier": "彩色"}, {"name": "珠光护手", "count": 24, "winRate": 54.2, "tier": "彩色"}, {"name": "沃格勒特的巫师帽", "count": 22, "winRate": 22.7, "tier": "彩色"}, {"name": "巨人杀手", "count": 20, "winRate": 50.0, "tier": "彩色"}], "sigAugs": [{"name": "闪光弹", "count": 13, "winRate": 46.2, "ratio": 11.1, "tier": "银色"}, {"name": "基石法师", "count": 13, "winRate": 23.1, "ratio": 9.4, "tier": "金色"}], "luckyAugs": [{"name": "残忍", "count": 13, "winRate": 92.3, "tier": "彩色"}, {"name": "升级：狂妄", "count": 14, "winRate": 78.6, "tier": "金色"}], "tierCounts": {"彩色": 524, "金色": 1030, "银色": 513}, "gamblePicks": 81, "highlights": [{"tag": "最高单场击杀", "icon": "⚔️", "metric": "42 杀", "value": 42, "champion": "影流之主", "portrait": "Zed.png", "kda": "42/26/41", "date": "2026-11-20", "won": true, "minutes": 32, "teammates": ["我是压力压力怪"]}, {"tag": "最高单场输出", "icon": "🔥", "metric": "129,876", "value": 129876, "champion": "魔蛇之拥", "portrait": "Cassiopeia.png", "kda": "24/5/28", "date": "2026-09-19", "won": true, "minutes": 17, "teammates": ["呆猫今天不登龙", "偶弟喂得"]}, {"tag": "最高单场承伤", "icon": "🛡️", "metric": "165,538", "value": 165538, "champion": "虚空遁地兽", "portrait": "RekSai.png", "kda": "23/14/34", "date": "2026-02-04", "won": false, "minutes": 22, "teammates": ["我是压力压力怪", "violetad"]}, {"tag": "最高单场助攻", "icon": "✨", "metric": "61 助", "value": 61, "champion": "明烛", "portrait": "Milio.png", "kda": "1/12/61", "date": "2025-12-28", "won": true, "minutes": 22, "teammates": ["我是压力压力怪", "violetad", "在桂花岗一年后", "history0409"]}], "topBuddies": [{"name": "violetad", "games": 239, "hours": 60.5, "winRate": 56.9}, {"name": "我是压力压力怪", "games": 234, "hours": 62.4, "winRate": 47.9}, {"name": "妖精白龙奏希喵", "games": 162, "hours": 43.9, "winRate": 44.4}], "bestWrBuddies": [{"name": "violetad", "games": 239, "wins": 136, "winRate": 56.9}, {"name": "艳若流霞", "games": 88, "wins": 49, "winRate": 55.7}], "partyDist": {"solo": 73, "small": 191, "big": 293}}]};
+const DDRAGON_BASE = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function avatarHtml(champion, portrait, sizeClass = "") {
+  const initial = esc((champion || "?").slice(0, 1));
+  if (!portrait) return `<div class="avatar ${sizeClass}">${initial}</div>`;
+  return `<div class="avatar ${sizeClass}">
+    <img src="${DDRAGON_BASE}${esc(portrait)}" alt="${esc(champion)}" loading="lazy"
+         onerror="this.style.display='none';this.parentElement.textContent='${initial}'" />
+  </div>`;
+}
+
+function renderMiniHourly(hourly, peakH = null) {
+  const maxV = Math.max(...hourly, 1);
+  return `<div class="mini-bars">
+    ${hourly.map((v, h) => {
+      const pct = Math.max(5, Math.round((v / maxV) * 100));
+      const isPeak = peakH !== null ? h === peakH : v === maxV;
+      const isNight = h >= 0 && h <= 5;
+      const cls = isPeak ? 'peak' : (isNight ? 'night' : '');
+      const lbl = (h % 4 === 0) ? `${h}h` : '';
+      return `<div class="mini-col" title="${h}:00 · ${v}场">
+        <div class="mini-fill ${cls}" style="height:${pct}%"></div>
+        <div class="mini-lbl">${lbl}</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderMiniMonthly(monthly) {
+  const maxV = Math.max(...monthly.map(m => m.games), 1);
+  return `<div class="mini-bars">
+    ${monthly.map(m => {
+      const pct = Math.max(8, Math.round((m.games / maxV) * 100));
+      const isPeak = m.games === maxV;
+      return `<div class="mini-col" title="${m.month} · ${m.games}场">
+        <div style="font-size:9px;color:var(--gold-bright)">${m.games}</div>
+        <div class="mini-fill ${isPeak ? 'peak' : ''}" style="height:${pct}%"></div>
+        <div class="mini-lbl">${m.month.slice(5)}月</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderRadarSvg(roleRadar) {
+  const cx = 110, cy = 96, R = 64;
+  const maxPct = Math.max(...roleRadar.map(r => r.pct), 30);
+  const angles = roleRadar.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / roleRadar.length);
+
+  const ringPolys = [0.33, 0.66, 1].map(scale => {
+    const pts = angles.map(a => `${(cx + R * scale * Math.cos(a)).toFixed(1)},${(cy + R * scale * Math.sin(a)).toFixed(1)}`).join(" ");
+    return `<polygon points="${pts}" fill="none" stroke="rgba(200,170,110,0.22)" stroke-width="1"/>`;
+  }).join("");
+
+  const axes = angles.map(a =>
+    `<line x1="${cx}" y1="${cy}" x2="${(cx + R * Math.cos(a)).toFixed(1)}" y2="${(cy + R * Math.sin(a)).toFixed(1)}" stroke="rgba(200,170,110,0.18)" stroke-width="1"/>`
+  ).join("");
+
+  const dataPts = roleRadar.map((r, i) => {
+    const norm = Math.max(0.14, r.pct / maxPct);
+    const x = cx + R * norm * Math.cos(angles[i]);
+    const y = cy + R * norm * Math.sin(angles[i]);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+
+  const labels = roleRadar.map((r, i) => {
+    const lx = cx + (R + 20) * Math.cos(angles[i]);
+    const ly = cy + (R + 17) * Math.sin(angles[i]) + 4;
+    return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="#e6dfd3" font-size="11" font-weight="600">${esc(r.role)} ${Math.round(r.pct)}%</text>`;
+  }).join("");
+
+  return `<svg viewBox="0 0 220 192" style="width:100%;max-width:230px;display:block;margin:0 auto;">
+    <defs>
+      <linearGradient id="radarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0ac8b9" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#c8aa6e" stop-opacity="0.38"/>
+      </linearGradient>
+    </defs>
+    ${ringPolys}${axes}
+    <polygon points="${dataPts}" fill="url(#radarGrad)" stroke="#0ac8b9" stroke-width="2"/>
+    ${labels}
+  </svg>`;
+}
+
+function buildCoverSlides() {
+  const g = REPORT_DATA.group;
+  const players = REPORT_DATA.players;
+
+  return [
+    // Slide 1: Grand Opening
+    `<section class="slide">
+      <div class="reveal d1 kicker">HEXTECH ARAM · 2026 CHRONICLE</div>
+      <h1 class="reveal d1 headline xl">2026年<br/>海克斯大乱斗<br/>群友年度报告</h1>
+      <div class="hex-line"></div>
+      <p class="reveal d2 subcopy">
+        这一年，我们 13 个人在嚎哭深渊一起摇过无数次棱彩符文、熬过无数个欢声笑语的夜晚。这里没有排名与拉踩，只有属于每个人的高光与羁绊。
+      </p>
+      <div class="reveal d3 grid-2" style="margin-top:22px;">
+        <div class="stat-tile">
+          <div class="lbl">共同见证有效对局</div>
+          <div class="val count-up" data-target="${g.uniqueGames}">${g.uniqueGames.toLocaleString()}</div>
+          <div class="sub">全部为海克斯大乱斗</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">13 人累计深渊时长</div>
+          <div class="val"><span class="count-up" data-target="${g.totalHours}">${g.totalHours}</span>h</div>
+          <div class="sub">约合 ${Math.round(g.totalHours / 24)} 个日夜</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">好友组队开黑场次</div>
+          <div class="val count-up" data-target="${g.groupPartyGames}">${g.groupPartyGames.toLocaleString()}</div>
+          <div class="sub">其中五黑满编 ${g.fiveStackGames} 场</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">触发海克斯符文</div>
+          <div class="val count-up" data-target="${g.totalAugments}">${g.totalAugments.toLocaleString()}</div>
+          <div class="sub">彩色棱彩 ${g.prismaticAugments.toLocaleString()} 次</div>
+        </div>
+      </div>
+    </section>`,
+
+    // Slide 2: Busiest Day & Group Clock
+    `<section class="slide">
+      <div class="reveal d1 kicker">SHARED MEMORY · 共同记忆</div>
+      <h2 class="reveal d1 headline">还记得最热闹的那天吗？</h2>
+      <div class="hex-line"></div>
+      <div class="reveal d2 glass" style="margin-bottom:14px;">
+        <div style="font-size:12px;color:var(--cyan);font-weight:700;">📅 ${esc(g.busiestDay.date)}</div>
+        <div class="big-stat" style="margin:6px 0;">${g.busiestDay.playerCount} 人全员上线</div>
+        <div style="font-size:13px;color:#c9d4e6;">那一天，大家在嚎哭深渊一共打了 <strong style="color:var(--gold-bright)">${g.busiestDay.games} 场</strong> 海克斯大乱斗！</div>
+        <div class="chip-row">
+          ${g.busiestDay.players.map(n => `<span class="chip gold" style="cursor:pointer" onclick="switchView('${esc(n)}')">${esc(n)}</span>`).join("")}
+        </div>
+      </div>
+      <div class="reveal d3 glass">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">全群 24 小时活跃时钟（紫色为凌晨修仙时段）</div>
+        ${renderMiniHourly(g.hourly)}
+      </div>
+    </section>`,
+
+    // Slide 3: Collective Hextech DNA
+    `<section class="slide">
+      <div class="reveal d1 kicker">HEXTECH MUSCLE MEMORY</div>
+      <h2 class="reveal d1 headline">全群的共同海克斯基因</h2>
+      <div class="hex-line"></div>
+      <p class="reveal d2 subcopy" style="margin-bottom:14px;">
+        只要刷到这几个强化符文，群里的语音就会瞬间响起：“快看我刷到什么了！”
+      </p>
+      <div class="reveal d3 grid-2">
+        ${g.topAugs.map(a => `
+          <div class="aug-box tier-${esc(a.tier)}">
+            <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
+            <div class="aug-title">${esc(a.name)}</div>
+            <div class="aug-sub"><span>全群共选</span><strong style="color:var(--gold-bright)">${a.count} 次</strong></div>
+          </div>
+        `).join("")}
+      </div>
+    </section>`,
+
+    // Slide 4: Choose a Friend
+    `<section class="slide">
+      <div class="reveal d1 kicker">PERSONAL STORIES · 一人一页</div>
+      <h2 class="reveal d1 headline">开启你的专属年度报告</h2>
+      <div class="hex-line"></div>
+      <p class="reveal d2 subcopy">点击任意一位群友，进入 TA 的 7 屏专属故事与纪念海报：</p>
+      <div class="reveal d3 roster-mini-grid">
+        ${players.map(p => {
+          const c0 = p.topChamps[0] || {};
+          return `<button class="roster-mini" onclick="switchView('${esc(p.id)}')">
+            ${avatarHtml(c0.name, c0.portrait, "sm")}
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+              <div style="font-size:10.5px;color:var(--cyan-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">「${esc(p.title)}」</div>
+            </div>
+          </button>`;
+        }).join("")}
+      </div>
+    </section>`,
+  ];
+}
+
+function buildPlayerSlides(p) {
+  const totParty = (p.partyDist.solo + p.partyDist.small + p.partyDist.big) || 1;
+  const soloPct = Math.round(p.partyDist.solo / totParty * 100);
+  const smallPct = Math.round(p.partyDist.small / totParty * 100);
+  const bigPct = Math.max(0, 100 - soloPct - smallPct);
+  const c0 = p.topChamps[0] || {};
+
+  return [
+    // Slide 1: Identity Cover
+    `<section class="slide">
+      <div class="reveal d1 kicker">2026 个人海克斯年度报告 · ${esc(p.dateRange)}</div>
+      <div class="reveal d1" style="display:flex;align-items:center;gap:14px;margin-top:10px;">
+        ${avatarHtml(c0.name, c0.portrait)}
+        <div>
+          <h1 class="headline" style="margin-top:0;">${esc(p.name)}</h1>
+          <div style="font-size:12px;color:var(--muted);">#${esc(p.tag)}</div>
+        </div>
+      </div>
+      <div class="reveal d2"><span class="title-ribbon">✦ 年度称号 · ${esc(p.title)}</span></div>
+      <div class="hex-line"></div>
+      <p class="reveal d2 subcopy">${esc(p.flavor)}</p>
+      <div class="reveal d3 chip-row">
+        ${p.tags.map((t, i) => `<span class="chip ${i===0?'gold':''}">${esc(t)}</span>`).join("")}
+      </div>
+      <div class="reveal d4 grid-2" style="margin-top:18px;">
+        <div class="stat-tile">
+          <div class="lbl">海克斯大乱斗</div>
+          <div class="val"><span class="count-up" data-target="${p.games}">${p.games}</span> 场</div>
+          <div class="sub">总投入 ${p.hours} 小时</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">点亮英雄图鉴</div>
+          <div class="val"><span class="count-up" data-target="${p.uniqueChamps}">${p.uniqueChamps}</span> 位</div>
+          <div class="sub">覆盖约 ${Math.round(p.uniqueChamps / 173 * 100)}% 英雄池</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">累计参与击杀</div>
+          <div class="val count-up" data-target="${p.totalTakedowns}">${p.totalTakedowns.toLocaleString()}</div>
+          <div class="sub">场均 ${esc(p.avgKda)}</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">年度高光连胜</div>
+          <div class="val">${p.maxWinStreak.count} 连胜</div>
+          <div class="sub">${esc(p.maxWinStreak.start.slice(5))} ~ ${esc(p.maxWinStreak.end.slice(5))}</div>
+        </div>
+      </div>
+    </section>`,
+
+    // Slide 2: Time & Late-night Rituals
+    `<section class="slide">
+      <div class="reveal d1 kicker">TIME & RITUALS · 深渊时钟</div>
+      <h2 class="reveal d1 headline">你最常在 ${p.peakHour}:00 现身深渊</h2>
+      <div class="hex-line"></div>
+      <div class="reveal d2 glass" style="margin-bottom:10px;">
+        <div style="font-size:11.5px;color:var(--muted);">月度出勤趋势（${esc(p.timeStyle)}）</div>
+        ${renderMiniMonthly(p.monthly)}
+      </div>
+      <div class="reveal d3 glass" style="margin-bottom:10px;">
+        <div style="font-size:11.5px;color:var(--muted);">24 小时出没时钟（金色为你的高峰）</div>
+        ${renderMiniHourly(p.hourly, p.peakHour)}
+      </div>
+      <div class="reveal d4 grid-2">
+        <div class="stat-tile">
+          <div class="lbl">🔥 最上头的一天</div>
+          <div class="val">${p.topDay.games} 场</div>
+          <div class="sub">${esc(p.topDay.date)} · 胜 ${p.topDay.wins} 场</div>
+        </div>
+        <div class="stat-tile">
+          <div class="lbl">⏳ 最长拉锯战</div>
+          <div class="val">${p.longestGame.minutes}分${p.longestGame.seconds}秒</div>
+          <div class="sub">${esc(p.longestGame.champion)} · ${esc(p.longestGame.date.slice(5))}</div>
+        </div>
+      </div>
+      <div class="reveal d5 glass" style="margin-top:10px;padding:11px 13px;">
+        <div style="font-size:11px;color:var(--gold);font-weight:700;">🌙 最晚深夜打卡</div>
+        ${p.latestNight ? `
+          <div style="font-size:13px;color:var(--gold-bright);margin-top:3px;">
+            ${esc(p.latestNight.date)} <strong>凌晨 ${esc(p.latestNight.time)}</strong> · 使用 ${esc(p.latestNight.champion)} (${esc(p.latestNight.kda)})
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+            ${p.latestNight.teammates.length ? `当时并肩熬夜：${esc(p.latestNight.teammates.join("、"))}` : "独自守护深夜的嚎哭深渊"}
+          </div>
+        ` : `<div style="font-size:13px;color:var(--cyan-soft);margin-top:3px;">凌晨 0–6 点零出勤，全群养生楷模！</div>`}
+      </div>
+    </section>`,
+
+    // Slide 3: Hextech Augment DNA
+    `<section class="slide">
+      <div class="reveal d1 kicker">HEXTECH DNA · 海克斯符文基因</div>
+      <h2 class="reveal d1 headline">属于你的专属强化符文</h2>
+      <div class="hex-line"></div>
+      <div class="reveal d2" style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">
+        全年共收集 彩色 <strong style="color:#e0b6ff">${p.tierCounts['彩色']}</strong> · 金色 <strong style="color:#f4d89b">${p.tierCounts['金色']}</strong> · 银色 <strong>${p.tierCounts['银色']}</strong> · 质变/随机类 <strong style="color:var(--cyan-soft)">${p.gamblePicks}</strong> 次
+      </div>
+      <div class="reveal d2" style="font-size:11.5px;color:var(--cyan-soft);font-weight:700;margin-bottom:6px;">✨ 独家偏爱符文（相对群友平均偏爱度最高）</div>
+      <div class="reveal d2 grid-2" style="margin-bottom:10px;">
+        ${p.sigAugs.map(a => `
+          <div class="aug-box tier-${esc(a.tier)}">
+            <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
+            <div class="aug-title">${esc(a.name)}</div>
+            <div class="aug-sub"><span>选过 ${a.count} 次</span><strong style="color:var(--cyan-soft)">${a.ratio}x 偏爱</strong></div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="reveal d3" style="font-size:11.5px;color:var(--gold);font-weight:700;margin-bottom:6px;">🍀 年度幸运符文（拿到就像开了挂）</div>
+      <div class="reveal d3 grid-2" style="margin-bottom:10px;">
+        ${p.luckyAugs.map(a => `
+          <div class="aug-box tier-${esc(a.tier)}">
+            <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
+            <div class="aug-title">${esc(a.name)}</div>
+            <div class="aug-sub"><span>${a.count} 次选用</span><strong style="color:var(--gold-bright)">${a.winRate}% 胜率</strong></div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="reveal d4" style="font-size:11.5px;color:#d6b2ff;font-weight:700;margin-bottom:6px;">💎 最常选择的彩色（棱彩）符文</div>
+      <div class="reveal d4 grid-2">
+        ${p.topPris.slice(0, 4).map(a => `
+          <div class="aug-box tier-彩色" style="padding:9px 11px;">
+            <div class="aug-title" style="font-size:12.5px;">${esc(a.name)}</div>
+            <div class="aug-sub"><span>${a.count} 次</span><span>${a.winRate}% 胜率</span></div>
+          </div>
+        `).join("")}
+      </div>
+    </section>`,
+
+    // Slide 4: Champions & 6-Axis Radar
+    `<section class="slide">
+      <div class="reveal d1 kicker">CHAMPION POOL · 本命与定位</div>
+      <h2 class="reveal d1 headline">年度本命与战斗风格</h2>
+      <div class="hex-line"></div>
+      <div class="reveal d2 stack" style="margin-bottom:10px;">
+        ${p.topChamps.map((c, i) => `
+          <div class="champ-row">
+            ${avatarHtml(c.name, c.portrait, "sm")}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13.5px;font-weight:700;color:var(--gold-bright);">#${i+1} ${esc(c.name)}</div>
+              <div style="font-size:11px;color:var(--muted);">${c.games} 场 · 场均 ${esc(c.kda)}</div>
+            </div>
+            <div style="font-size:14px;font-weight:800;color:var(--cyan-soft);">${c.winRate}%</div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="reveal d3" style="font-size:11.5px;color:var(--gold);font-weight:700;margin-bottom:6px;">👑 年度王牌高胜率英雄</div>
+      <div class="reveal d3 grid-2" style="margin-bottom:10px;">
+        ${p.aceChamps.map(c => `
+          <div class="champ-row ace" style="padding:8px 10px;">
+            ${avatarHtml(c.name, c.portrait, "sm")}
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+              <div style="font-size:11px;color:var(--gold);font-weight:700;">${c.winRate}% (${c.games}场)</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="reveal d4 glass" style="padding:8px 10px;">
+        ${renderRadarSvg(p.roleRadar)}
+      </div>
+    </section>`,
+
+    // Slide 5: Personal Hall of Fame
+    `<section class="slide">
+      <div class="reveal d1 kicker">HALL OF FAME · 个人高光</div>
+      <h2 class="reveal d1 headline">只属于你的巅峰名场面</h2>
+      <div class="hex-line"></div>
+      <div class="reveal d2 stack">
+        ${p.highlights.map(h => `
+          <div class="glass" style="padding:12px 14px;display:flex;align-items:center;gap:12px;">
+            ${avatarHtml(h.champion, h.portrait)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:11px;color:var(--cyan-soft);font-weight:700;">${h.icon} ${esc(h.tag)}</div>
+              <div style="font-size:19px;font-weight:800;color:var(--gold-bright);line-height:1.15;margin:2px 0;">${esc(h.metric)}</div>
+              <div style="font-size:11px;color:var(--muted);">
+                ${esc(h.champion)} · ${esc(h.kda)} · ${esc(h.date)}
+                ${h.teammates && h.teammates.length ? ` · 见证：${esc(h.teammates.slice(0,3).join("、"))}` : ""}
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </section>`,
+
+    // Slide 6: Warm Buddy Bonds
+    `<section class="slide">
+      <div class="reveal d1 kicker">BONDS · 深渊温暖羁绊</div>
+      <h2 class="reveal d1 headline">一起并肩作战的伙伴</h2>
+      <div class="hex-line"></div>
+      <div class="reveal d2" style="font-size:11.5px;color:var(--cyan-soft);font-weight:700;margin-bottom:6px;">🤝 最常并肩作战（点名字跳转 TA 的报告）</div>
+      <div class="reveal d2 stack" style="margin-bottom:12px;">
+        ${p.topBuddies.map(b => `
+          <div class="buddy-item" onclick="switchView('${esc(b.name)}')">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
+              <div style="font-size:11px;color:var(--muted);">共同奋战 ${b.hours} 小时</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;font-weight:800;color:var(--cyan-soft);">${b.games} 场</div>
+              <div style="font-size:10.5px;color:var(--muted);">同队胜率 ${b.winRate}%</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="reveal d3" style="font-size:11.5px;color:var(--gold);font-weight:700;margin-bottom:6px;">🌟 年度最佳默契拍档（同队 ≥20 场）</div>
+      <div class="reveal d3 grid-2" style="margin-bottom:12px;">
+        ${p.bestWrBuddies.map(b => `
+          <div class="buddy-item" style="flex-direction:column;align-items:flex-start;gap:4px;" onclick="switchView('${esc(b.name)}')">
+            <div style="font-size:13.5px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
+            <div style="font-size:18px;font-weight:900;color:var(--gold);">${b.winRate}%</div>
+            <div style="font-size:10.5px;color:var(--muted);">${b.wins}胜 / ${b.games}场</div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="reveal d4 glass" style="padding:12px 14px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:7px;">开黑方式分布</div>
+        <div style="display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,0.08);margin-bottom:7px;">
+          <div style="width:${bigPct}%;background:#0ac8b9;"></div>
+          <div style="width:${smallPct}%;background:#c8aa6e;"></div>
+          <div style="width:${soloPct}%;background:#7c8ca8;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+          <span><b style="color:#0ac8b9">●</b> 4-5人车队 ${bigPct}%</span>
+          <span><b style="color:#c8aa6e">●</b> 2-3人小队 ${smallPct}%</span>
+          <span><b style="color:#7c8ca8">●</b> 独自漫游 ${soloPct}%</span>
+        </div>
+      </div>
+    </section>`,
+
+    // Slide 7: Shareable Annual Poster
+    `<section class="slide">
+      <div class="reveal d1 kicker">ANNUAL POSTER · 年度纪念海报</div>
+      <h2 class="reveal d1 headline" style="font-size:23px;margin-bottom:10px;">你的 2026 海克斯名片</h2>
+      <div class="reveal d2 poster-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-size:10px;letter-spacing:1.8px;color:var(--cyan-soft);font-weight:700;">2026 HEXTECH ARAM</span>
+          <span style="font-size:10px;color:var(--gold);border:1px solid rgba(200,170,110,0.45);padding:2px 8px;border-radius:99px;">年度纪念版</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${avatarHtml(c0.name, c0.portrait)}
+          <div>
+            <div style="font-size:21px;font-weight:900;color:var(--gold-bright);line-height:1.15;">${esc(p.name)}</div>
+            <div style="font-size:12px;color:var(--cyan-soft);font-weight:700;margin-top:3px;">✦ ${esc(p.title)}</div>
+          </div>
+        </div>
+        <div class="chip-row" style="margin-top:12px;">
+          ${p.tags.map((t, i) => `<span class="chip ${i===0?'gold':''}">${esc(t)}</span>`).join("")}
+        </div>
+        <div class="grid-3" style="margin-top:14px;">
+          <div class="stat-tile" style="padding:9px 10px;">
+            <div class="lbl">总场次</div>
+            <div class="val" style="font-size:17px;">${p.games}</div>
+          </div>
+          <div class="stat-tile" style="padding:9px 10px;">
+            <div class="lbl">总时长</div>
+            <div class="val" style="font-size:17px;">${p.hours}h</div>
+          </div>
+          <div class="stat-tile" style="padding:9px 10px;">
+            <div class="lbl">英雄图鉴</div>
+            <div class="val" style="font-size:17px;">${p.uniqueChamps}</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(200,170,110,0.2);font-size:12px;color:#cfd8e8;display:flex;flex-direction:column;gap:5px;">
+          <div>🏆 本命英雄：<strong style="color:var(--gold-bright)">${p.topChamps.map(c => esc(c.name)).join(" / ")}</strong></div>
+          <div>💎 独家符文：<strong style="color:var(--cyan-soft)">${esc(p.sigAugs[0]?.name || '')}</strong>（${p.sigAugs[0]?.ratio || 1}x 偏爱）</div>
+          <div>🍀 幸运符文：<strong style="color:#f5d685">${esc(p.luckyAugs[0]?.name || '')}</strong>（${p.luckyAugs[0]?.winRate || 0}% 胜率）</div>
+          <div>🤝 最佳默契：<strong style="color:var(--gold-bright)">${esc(p.bestWrBuddies[0]?.name || '')}</strong>（${p.bestWrBuddies[0]?.winRate || 0}% 胜率）</div>
+        </div>
+      </div>
+
+      <div class="reveal d3 poster-actions">
+        <button class="action-btn primary" onclick="exportPosterPng('${esc(p.id)}')">✨ 生成高清海报 PNG</button>
+        <button class="action-btn" onclick="copyShareLink('${esc(p.id)}')">🔗 复制 TA 的链接</button>
+      </div>
+      <div class="reveal d4" style="text-align:center;margin-top:10px;">
+        <button class="hud-pill" onclick="switchView('cover')">✦ 返回群友总览封面</button>
+      </div>
+    </section>`,
+  ];
+}
+
+function drawRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Pure Native Canvas HD Poster Exporter (zero external deps, WeChat/mobile long-press friendly!)
+function exportPosterPng(playerId) {
+  const p = REPORT_DATA.players.find(x => x.id === playerId);
+  if (!p) return;
+
+  const W = 900, H = 1440;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0b1a34");
+  bg.addColorStop(0.55, "#060e1f");
+  bg.addColorStop(1, "#0d1630");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Glow orbs
+  const g1 = ctx.createRadialGradient(W * 0.85, H * 0.12, 20, W * 0.85, H * 0.12, 420);
+  g1.addColorStop(0, "rgba(10, 200, 185, 0.25)");
+  g1.addColorStop(1, "transparent");
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(W * 0.15, H * 0.85, 20, W * 0.15, H * 0.85, 420);
+  g2.addColorStop(0, "rgba(142, 130, 255, 0.22)");
+  g2.addColorStop(1, "transparent");
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+  // Outer Hextech Gold Frame
+  ctx.strokeStyle = "rgba(200, 170, 110, 0.65)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+
+  // Top Prismatic Bar
+  const pbar = ctx.createLinearGradient(36, 36, W - 36, 36);
+  pbar.addColorStop(0, "#ff7de8");
+  pbar.addColorStop(0.35, "#8e82ff");
+  pbar.addColorStop(0.7, "#0ac8b9");
+  pbar.addColorStop(1, "#f5d685");
+  ctx.fillStyle = pbar;
+  ctx.fillRect(36, 36, W - 72, 8);
+
+  // Header text
+  ctx.fillStyle = "#0ac8b9";
+  ctx.font = "bold 24px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText("2026 HEXTECH ARAM · 年度海克斯纪念卡", 80, 115);
+
+  // Player Name
+  ctx.fillStyle = "#f4ead5";
+  ctx.font = "900 66px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(p.name, 80, 210);
+
+  // Title Badge
+  ctx.fillStyle = pbar;
+  drawRoundRect(ctx, 80, 240, 380, 52, 26);
+  ctx.fill();
+  ctx.fillStyle = "#050b17";
+  ctx.font = "800 26px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`✦ 年度称号 · ${p.title}`, 106, 275);
+
+  // Flavor wrap
+  ctx.fillStyle = "#c3cfe3";
+  ctx.font = "25px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  const words = p.flavor.split("");
+  let line = "", y = 348;
+  for (const ch of words) {
+    if (ctx.measureText(line + ch).width > W - 160) {
+      ctx.fillText(line, 80, y);
+      line = ch;
+      y += 40;
+    } else {
+      line += ch;
+    }
+  }
+  if (line) { ctx.fillText(line, 80, y); y += 44; }
+
+  // 4 KPI Boxes
+  const kpis = [
+    ["海克斯场次", `${p.games} 场`, `总投入 ${p.hours} 小时`],
+    ["英雄图鉴", `${p.uniqueChamps} 位`, `覆盖 ${Math.round(p.uniqueChamps/173*100)}% 英雄池`],
+    ["累计参与击杀", p.totalTakedowns.toLocaleString(), `场均 ${p.avgKda}`],
+    ["年度最长连胜", `${p.maxWinStreak.count} 连胜`, `${p.maxWinStreak.start.slice(5)} ~ ${p.maxWinStreak.end.slice(5)}`],
+  ];
+  const boxY = Math.max(y + 24, 490);
+  kpis.forEach((k, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const bx = 80 + col * 380, by = boxY + row * 155;
+    ctx.fillStyle = "rgba(10, 22, 42, 0.85)";
+    ctx.strokeStyle = "rgba(200, 170, 110, 0.35)";
+    ctx.lineWidth = 2;
+    drawRoundRect(ctx, bx, by, 360, 135, 18); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#8b9ab5"; ctx.font = "22px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(k[0], bx + 24, by + 38);
+    ctx.fillStyle = "#f4ead5"; ctx.font = "800 40px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+    ctx.fillText(k[1], bx + 24, by + 88);
+    ctx.fillStyle = "#7ff4eb"; ctx.font = "20px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(k[2], bx + 24, by + 118);
+  });
+
+  // Details panel
+  const detY = boxY + 335;
+  ctx.fillStyle = "rgba(10, 22, 42, 0.85)";
+  ctx.strokeStyle = "rgba(10, 200, 185, 0.35)";
+  drawRoundRect(ctx, 80, detY, W - 160, 440, 20); ctx.fill(); ctx.stroke();
+
+  const rows = [
+    ["🏆 年度三本命", p.topChamps.map(c => `${c.name}(${c.games}场)`).join(" · ")],
+    ["👑 王牌高胜率", p.aceChamps.map(c => `${c.name} ${c.winRate}%`).join(" · ")],
+    ["✨ 独家偏爱符文", `${p.sigAugs[0]?.name || ''}（全群 ${p.sigAugs[0]?.ratio || 1}x 偏爱）`],
+    ["🍀 年度幸运符文", `${p.luckyAugs[0]?.name || ''}（${p.luckyAugs[0]?.winRate || 0}% 胜率）`],
+    ["🔥 最上头的一天", `${p.topDay.date} 单日连战 ${p.topDay.games} 场`],
+    ["🤝 最常并肩伙伴", `${p.topBuddies[0]?.name || ''}（${p.topBuddies[0]?.games || 0} 场）`],
+    ["🌟 年度最佳默契", `${p.bestWrBuddies[0]?.name || ''}（同队 ${p.bestWrBuddies[0]?.winRate || 0}% 胜率）`],
+  ];
+  rows.forEach((r, idx) => {
+    const ry = detY + 52 + idx * 56;
+    ctx.fillStyle = "#c8aa6e"; ctx.font = "bold 23px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(r[0], 112, ry);
+    ctx.fillStyle = "#f4ead5"; ctx.font = "23px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(r[1], 335, ry);
+  });
+
+  // Footer
+  ctx.fillStyle = "#8b9ab5";
+  ctx.font = "20px 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`2026年海克斯大乱斗年度报告 · ${p.dateRange}`, 80, H - 72);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  document.getElementById("posterPreviewImg").src = dataUrl;
+  const dl = document.getElementById("posterDownloadLink");
+  dl.href = dataUrl;
+  dl.download = `2026海克斯年度报告-${p.name}.png`;
+  document.getElementById("posterMask").classList.add("open");
+}
+
+function copyShareLink(playerId) {
+  const url = `${location.origin}${location.pathname}#player=${encodeURIComponent(playerId)}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast("已复制专属链接！"));
+  } else {
+    showToast("链接已更新到地址栏，直接复制即可");
+  }
+}
+
+// State & Navigation
+let currentView = "cover";
+let currentSlideIdx = 0;
+let totalSlides = 0;
+let observer = null;
+
+function animateCountUp(slideEl) {
+  slideEl.querySelectorAll(".count-up").forEach(el => {
+    if (el.dataset.animated) return;
+    el.dataset.animated = "1";
+    const target = parseFloat(el.dataset.target || "0");
+    const isInt = Number.isInteger(target);
+    const dur = 750;
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const cur = target * eased;
+      el.textContent = isInt ? Math.round(cur).toLocaleString() : cur.toFixed(1);
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = isInt ? target.toLocaleString() : target.toFixed(1);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+function updateHud() {
+  const segs = document.querySelectorAll(".progress-seg");
+  segs.forEach((s, i) => {
+    s.classList.toggle("done", i < currentSlideIdx);
+    s.classList.toggle("active", i === currentSlideIdx);
+  });
+  document.getElementById("pageNum").textContent = `${String(currentSlideIdx + 1).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
+  document.getElementById("prevSlideBtn").disabled = currentSlideIdx === 0;
+  document.getElementById("nextSlideBtn").disabled = currentSlideIdx >= totalSlides - 1;
+  document.getElementById("swipeHint").textContent =
+    currentSlideIdx >= totalSlides - 1 ? "已是最后一页 · 可切换其他群友" : "上滑或点击箭头翻页";
+}
+
+function goToSlide(idx) {
+  const deck = document.getElementById("deck");
+  const slides = deck.querySelectorAll(".slide");
+  if (idx < 0 || idx >= slides.length) return;
+  slides[idx].scrollIntoView({ behavior: "smooth" });
+}
+
+function renderSideAndDrawer() {
+  const players = REPORT_DATA.players;
+  const side = document.getElementById("desktopSide");
+  side.innerHTML = `
+    <button class="side-btn ${currentView === 'cover' ? 'active' : ''}" onclick="switchView('cover')">
+      <span>✦ 群友总览封面</span>
+    </button>
+    ${players.map(p => `
+      <button class="side-btn ${currentView === p.id ? 'active' : ''}" onclick="switchView('${esc(p.id)}')">
+        <span>${esc(p.name)}</span>
+        <span style="font-size:10px;opacity:0.7;">${p.games}场</span>
+      </button>
+    `).join("")}
+  `;
+
+  const dgrid = document.getElementById("drawerGrid");
+  dgrid.innerHTML = players.map(p => {
+    const c0 = p.topChamps[0] || {};
+    return `<button class="roster-mini" style="${currentView === p.id ? 'border-color:var(--cyan);' : ''}" onclick="switchView('${esc(p.id)}')">
+      ${avatarHtml(c0.name, c0.portrait, "sm")}
+      <div style="min-width:0;">
+        <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+        <div style="font-size:10px;color:var(--cyan-soft);">${esc(p.title)}</div>
+      </div>
+    </button>`;
+  }).join("");
+}
+
+function switchView(viewId, updateHash = true) {
+  closeDrawer();
+  currentView = viewId;
+  currentSlideIdx = 0;
+
+  if (updateHash) {
+    history.replaceState(null, "", viewId === "cover" ? "#cover" : `#player=${encodeURIComponent(viewId)}`);
+  }
+
+  let slidesHtml = [];
+  if (viewId === "cover") {
+    document.getElementById("currentLabel").textContent = "群友总览";
+    slidesHtml = buildCoverSlides();
+  } else {
+    const p = REPORT_DATA.players.find(x => x.id === viewId);
+    if (!p) {
+      switchView("cover", updateHash);
+      return;
+    }
+    document.getElementById("currentLabel").textContent = p.name;
+    slidesHtml = buildPlayerSlides(p);
+  }
+
+  totalSlides = slidesHtml.length;
+  const deck = document.getElementById("deck");
+  deck.scrollTop = 0;
+  deck.innerHTML = slidesHtml.join("");
+
+  const track = document.getElementById("progressTrack");
+  track.innerHTML = slidesHtml.map((_, i) =>
+    `<div class="progress-seg" onclick="goToSlide(${i})"><div class="progress-seg-fill"></div></div>`
+  ).join("");
+
+  if (observer) observer.disconnect();
+  const slides = deck.querySelectorAll(".slide");
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach(ent => {
+      if (ent.isIntersecting && ent.intersectionRatio >= 0.55) {
+        ent.target.classList.add("in-view");
+        animateCountUp(ent.target);
+        currentSlideIdx = Array.from(slides).indexOf(ent.target);
+        updateHud();
+      }
+    });
+  }, { root: deck, threshold: 0.55 });
+
+  slides.forEach(s => observer.observe(s));
+  if (slides[0]) {
+    slides[0].classList.add("in-view");
+    animateCountUp(slides[0]);
+  }
+  updateHud();
+  renderSideAndDrawer();
+}
+
+// Drawer & Poster modal helpers
+function openDrawer() { document.getElementById("drawerMask").classList.add("open"); }
+function closeDrawer() { document.getElementById("drawerMask").classList.remove("open"); }
+function closePoster() { document.getElementById("posterMask").classList.remove("open"); }
+document.getElementById("openDrawerBtn").addEventListener("click", openDrawer);
+document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+document.getElementById("drawerMask").addEventListener("click", (e) => { if (e.target.id === "drawerMask") closeDrawer(); });
+document.getElementById("closePosterBtn").addEventListener("click", closePoster);
+document.getElementById("closePosterBtn2").addEventListener("click", closePoster);
+document.getElementById("posterMask").addEventListener("click", (e) => { if (e.target.id === "posterMask") closePoster(); });
+
+// Arrow & Keyboard controls
+document.getElementById("prevSlideBtn").addEventListener("click", () => goToSlide(currentSlideIdx - 1));
+document.getElementById("nextSlideBtn").addEventListener("click", () => goToSlide(currentSlideIdx + 1));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+    e.preventDefault(); goToSlide(currentSlideIdx + 1);
+  } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+    e.preventDefault(); goToSlide(currentSlideIdx - 1);
+  } else if (e.key === "Escape") {
+    closeDrawer();
+  }
+});
+
+// Ambient Hextech Stardust Canvas
+(function initCanvas() {
+  const c = document.getElementById("bgCanvas");
+  const ctx = c.getContext("2d");
+  let w, h, pts = [];
+  function resize() {
+    w = c.width = window.innerWidth;
+    h = c.height = window.innerHeight;
+    pts = Array.from({ length: 55 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 1.8 + 0.6,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: -Math.random() * 0.35 - 0.08,
+      col: Math.random() > 0.5 ? "rgba(10, 200, 185, 0.45)" : "rgba(200, 170, 110, 0.45)",
+    }));
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    for (const p of pts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+      if (p.x < -10) p.x = w + 10;
+      if (p.x > w + 10) p.x = -10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.col;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+function initFromHash() {
+  const h = decodeURIComponent(location.hash || "");
+  if (h.startsWith("#player=")) {
+    const id = h.slice("#player=".length);
+    if (REPORT_DATA.players.some(p => p.id === id)) {
+      switchView(id, false);
+      return;
+    }
+  }
+  switchView("cover", false);
+}
+window.addEventListener("hashchange", initFromHash);
+initFromHash();
+</script>
+</body>
+</html>

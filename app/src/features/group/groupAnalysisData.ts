@@ -1,6 +1,6 @@
 import type { LocalRecord, Match, ScoreboardRow } from "../../ipc/types";
 import { matchDay, matchMinutes, mergeMatchMetadata, resolveMatchMode } from "../../domain/matches";
-import { hasMetric, knownEquipmentSlots, mergeScoreboards, teamMetricTotal } from "../../domain/scoreboards";
+import { hasMetric, mergeScoreboards, teamMetricTotal } from "../../domain/scoreboards";
 
 export function groupPlayers(records: readonly LocalRecord[]) {
   const players = new Map<string, { id: string; name: string; riotId: string; records: LocalRecord[] }>();
@@ -58,11 +58,11 @@ export function groupMatches(players: readonly GroupPlayer[]) {
       team.set(id, row);
       teams.set(row.team, team);
     }
-    return { date: matchDay(match), minutes: matchMinutes(match), mode: resolveMatchMode(match, rows), rows, teams };
+    return { id: match.id, region, date: matchDay(match), minutes: matchMinutes(match), mode: resolveMatchMode(match, rows), rows, teams };
   }).filter(({ teams }) => teams.size > 0);
 }
 
-export type GroupMatch = ReturnType<typeof groupMatches>[number];
+export type GroupMatch = Omit<ReturnType<typeof groupMatches>[number], "id" | "region">;
 export const pairKey = (a: string, b: string) => JSON.stringify([a, b].sort());
 export const tally = (wins = 0, games = 0) => ({ wins, games });
 type Tally = ReturnType<typeof tally>;
@@ -101,24 +101,17 @@ export function summarizeAppearances(matches: readonly Appearance[]) {
   };
 }
 
-export function groupHeroItems(matches: readonly Appearance[]) {
-  const counts = new Map<number, number>();
-  const combinations = new Map<string, number>();
+export function averageAppearanceMetric(matches: readonly Appearance[], field:
+  "healing" | "teammateHealing" | "totalDamageShieldedOnTeammates" | "damageDealtToTurrets" | "timeCCingOthers") {
+  let total = 0;
   let games = 0;
   for (const { row } of matches) {
-    const slots = knownEquipmentSlots(row.items);
-    if (!slots.length) continue;
+    const value = row[field];
+    if (!hasMetric(value)) continue;
+    total += value;
     games++;
-    const items = [...new Set(slots.filter((item) => item > 0))].sort((a, b) => a - b);
-    for (const [index, item] of items.entries()) {
-      counts.set(item, (counts.get(item) ?? 0) + 1);
-      for (const other of items.slice(index + 1)) {
-        const key = `${item}+${other}`;
-        combinations.set(key, (combinations.get(key) ?? 0) + 1);
-      }
-    }
   }
-  return { games, counts, combinations };
+  return games ? total / games : null;
 }
 
 function count(result: Tally, won: boolean) {
@@ -136,9 +129,11 @@ function pairStats() {
     lineups: new Map<string, { ids: string[]; result: Tally }>() };
 }
 
+export type GroupPairStats = ReturnType<typeof pairStats>;
+
 export function summarizeGroup(matches: readonly GroupMatch[]) {
   const players = new Map<string, ReturnType<typeof playerStats>>();
-  const pairs = new Map<string, ReturnType<typeof pairStats>>();
+  const pairs = new Map<string, GroupPairStats>();
   const sizes = new Map<number, Tally>();
   for (const { teams, rows, minutes } of matches) {
     for (const [teamId, team] of teams) {

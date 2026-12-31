@@ -1,0 +1,536 @@
+<div id="rift-role-explorer" class="viz-carousel" aria-label="职业分析设计方案" data-previous-label="上一种方案" data-next-label="下一种方案">
+  <section class="rl-screen" data-variant="排行榜与对比" aria-label="排行榜与对比">
+    <header class="rl-header">
+      <div><p class="rl-context">海克斯大乱斗 <span>·</span> 全部日期</p><h2>职业分析</h2></div>
+      <span class="rl-context rl-total">1,147 场对局</span>
+    </header>
+    <div class="rl-content rl-split">
+      <section class="rl-main" id="rl-ranking" aria-label="职业排行榜">
+        <div class="rl-heading">
+          <h3>职业排行榜</h3>
+          <label class="rl-field">指标 <select id="rl-metric" aria-label="排行指标"></select></label>
+        </div>
+        <div class="rl-rank" id="rl-rank-list" aria-label="职业指标排名"></div>
+        <div class="rl-rank-axis rl-numbers" id="rl-rank-axis" aria-hidden="true"></div>
+      </section>
+      <aside class="rl-side" aria-label="职业明细">
+        <div class="rl-heading"><h3>职业明细</h3><span class="rl-context">当前指标组</span></div>
+        <div class="rl-detail" id="rl-detail" aria-live="polite"></div>
+        <label class="rl-field rl-compare">对比职业 <select id="rl-peer" aria-label="对比职业"></select></label>
+      </aside>
+    </div>
+  </section>
+  <section class="rl-screen" data-variant="指标热力表" aria-label="指标热力表" hidden>
+    <header class="rl-header">
+      <div><p class="rl-context">海克斯大乱斗 <span>·</span> 全部日期</p><h2>职业分析</h2></div>
+      <span class="rl-context rl-total">1,147 场对局</span>
+    </header>
+    <div class="rl-content">
+      <section aria-label="职业指标热力表">
+        <div class="rl-heading rl-matrix-heading">
+          <h3>职业指标热力表</h3>
+          <label class="rl-field">指标组 <select id="rl-group" aria-label="热力表指标组"></select></label>
+        </div>
+        <table class="rl-matrix rl-numbers" id="rl-matrix" aria-label="六个职业的指标数值"></table>
+        <div class="rl-matrix-footer">
+          <p id="rl-cell-detail" aria-live="polite"></p>
+          <div class="rl-heat-legend rl-context"><span>本列数值低</span><i aria-hidden="true"></i><span>高</span></div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <section class="rl-screen" data-variant="场次与胜率" aria-label="场次与胜率" hidden>
+    <header class="rl-header">
+      <div><p class="rl-context">海克斯大乱斗 <span>·</span> 全部日期</p><h2>职业分析</h2></div>
+      <span class="rl-context rl-total">1,147 场对局</span>
+    </header>
+    <div class="rl-content rl-split">
+      <section class="rl-main" aria-label="职业场次和胜率散点图">
+        <div class="rl-heading"><h3>场次与胜率</h3><span class="rl-context">胜率</span></div>
+        <div class="rl-scatter rl-numbers">
+          <div class="rl-plot" id="rl-plot"></div>
+          <div class="rl-scatter-axis" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div>
+          <p class="rl-context rl-axis-caption">职业场次</p>
+        </div>
+      </section>
+      <aside class="rl-side" aria-label="职业胜负明细">
+        <div class="rl-heading"><h3>胜负明细</h3><span class="rl-context">按职业</span></div>
+        <div class="rl-result" id="rl-result" aria-live="polite"></div>
+        <label class="rl-field rl-compare">查看职业 <select id="rl-scatter-role" aria-label="查看职业"></select></label>
+      </aside>
+    </div>
+  </section>
+</div>
+<style>
+  #rift-role-explorer {
+    color-scheme: dark;
+    --rl-background: #101622;
+    --rl-header: #151d2b;
+    --rl-panel: #171f30;
+    --rl-control: #1e293d;
+    --rl-line: #2d3a50;
+    --rl-text: #f0f4fe;
+    --rl-muted: #a9b6cd;
+    --rl-accent: #a8b8ff;
+    --rl-bar: #7285d2;
+    --rl-soft: #23304c;
+    --rl-loss: #3d4d70;
+    --rl-radius: 20px;
+    --rl-gap: 20px;
+    font-family: Inter, "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  }
+  #rift-role-explorer, #rift-role-explorer * { box-sizing: border-box; }
+  #rift-role-explorer [hidden] { display: none !important; }
+  #rift-role-explorer .rl-screen {
+    min-height: 556px;
+    border: 1px solid var(--rl-line);
+    border-radius: var(--rl-radius);
+    background: var(--rl-background);
+    color: var(--rl-text);
+    text-align: left;
+    container-type: inline-size;
+  }
+  #rift-role-explorer .rl-screen :is(h2,h3,p) { margin: 0; }
+  #rift-role-explorer .rl-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 19px 24px 17px;
+    background: var(--rl-header);
+    border-radius: calc(var(--rl-radius) - 1px) calc(var(--rl-radius) - 1px) 0 0;
+    border-bottom: 1px solid var(--rl-line);
+  }
+  #rift-role-explorer .rl-header h2 {
+    margin-top: 6px;
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.045em;
+  }
+  #rift-role-explorer .rl-context { color: var(--rl-muted); font-size: 12px; line-height: 1.4; }
+  #rift-role-explorer .rl-header .rl-context span { margin-inline: 3px; }
+  #rift-role-explorer .rl-total { white-space: nowrap; padding-bottom: 3px; }
+  #rift-role-explorer .rl-content { padding: var(--rl-gap) 24px 24px; }
+  #rift-role-explorer .rl-split { display: grid; grid-template-columns: minmax(0, 1.67fr) minmax(0, 1fr); gap: var(--rl-gap); }
+  #rift-role-explorer .rl-main { min-width: 0; padding-top: 4px; }
+  #rift-role-explorer .rl-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    min-height: 36px;
+    margin-bottom: 12px;
+  }
+  #rift-role-explorer .rl-heading h3 { font-size: 17px; font-weight: 650; line-height: 1.4; }
+  #rift-role-explorer .rl-field { display: flex; align-items: center; gap: 8px; color: var(--rl-muted); font-size: 12px; }
+  #rift-role-explorer .rl-field select {
+    min-height: 34px;
+    max-width: 100%;
+    padding: 4px 7px;
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid var(--rl-line);
+    border-radius: 8px;
+    color: var(--rl-text);
+    background: var(--rl-control);
+  }
+  #rift-role-explorer .rl-field select:focus-visible,
+  #rift-role-explorer .rl-screen button:focus-visible { outline: 2px solid var(--rl-accent); outline-offset: 1px; }
+  #rift-role-explorer .rl-side {
+    min-width: 0;
+    align-self: start;
+    padding: 14px 15px 15px;
+    border-radius: calc(var(--rl-radius) * .75);
+    border: 1px solid var(--rl-line);
+    background: var(--rl-panel);
+  }
+  #rift-role-explorer .rl-side .rl-heading { min-height: 25px; }
+  #rift-role-explorer .rl-rank { display: grid; gap: 4px; }
+  #rift-role-explorer .rl-rank-row {
+    display: grid;
+    grid-template-columns: 3em minmax(0, 1fr) 5.6em;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    min-height: 43px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+  }
+  #rift-role-explorer .rl-rank-row:is(:hover,[aria-pressed="true"]) { background: var(--rl-soft); }
+  #rift-role-explorer .rl-name { font-weight: 650; white-space: nowrap; }
+  #rift-role-explorer .rl-numbers, #rift-role-explorer .rl-rank-value { font-variant-numeric: tabular-nums; }
+  #rift-role-explorer .rl-rank-value { text-align: right; white-space: nowrap; }
+  #rift-role-explorer .rl-track { position: relative; height: 12px; border-radius: 4px; background: var(--rl-background); }
+  #rift-role-explorer .rl-track::after {
+    content: "";
+    position: absolute;
+    top: -5px;
+    bottom: -5px;
+    left: 50%;
+    border-left: 1px dashed var(--rl-muted);
+    opacity: .66;
+    display: var(--rl-guide, none);
+  }
+  #rift-role-explorer .rl-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--rl-width);
+    border-radius: 4px;
+    background: var(--rl-bar);
+    transition: width 260ms cubic-bezier(.2,.7,.3,1);
+  }
+  #rift-role-explorer [aria-pressed="true"] .rl-fill { background: var(--rl-accent); }
+  #rift-role-explorer .rl-rank-axis {
+    position: relative;
+    height: 17px;
+    margin: 6px calc(5.6 * 13px + 16px) 0 calc(3 * 13px + 16px);
+    color: var(--rl-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  #rift-role-explorer .rl-rank-axis > span { position: absolute; }
+  #rift-role-explorer .rl-rank-axis > :nth-child(2) { left: 50%; transform: translateX(-50%); }
+  #rift-role-explorer .rl-rank-axis > :last-child { right: 0; }
+  #rift-role-explorer .rl-detail-head, #rift-role-explorer .rl-detail-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: baseline;
+    gap: 6px 10px;
+  }
+  #rift-role-explorer .rl-is-compare :is(.rl-detail-head,.rl-detail-row) {
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(4.3em, max-content));
+  }
+  #rift-role-explorer .rl-detail-head > :not(:first-child), #rift-role-explorer .rl-detail-row > :not(:first-child) { text-align: right; }
+  #rift-role-explorer .rl-detail-head { padding: 3px 0 8px; font-size: 13px; }
+  #rift-role-explorer .rl-detail-row { padding: 8px 0; border-top: 1px solid var(--rl-line); font-size: 12px; line-height: 1.35; }
+  #rift-role-explorer .rl-detail-row > :first-child { color: var(--rl-muted); }
+  #rift-role-explorer .rl-detail-row.rl-current > :first-child { color: var(--rl-text); font-weight: 650; }
+  #rift-role-explorer .rl-compare { justify-content: space-between; margin-top: 9px; }
+  #rift-role-explorer .rl-compare select { min-width: 95px; }
+  #rift-role-explorer .rl-matrix-heading { margin-bottom: 15px; }
+  #rift-role-explorer .rl-matrix { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+  #rift-role-explorer .rl-matrix :is(th,td) { padding: 0; border: 0; background: transparent; }
+  #rift-role-explorer .rl-matrix thead th { height: 43px; padding: 0 3px 4px; font-size: 12px; font-weight: 500; color: var(--rl-muted); text-align: center; overflow-wrap: anywhere; }
+  #rift-role-explorer .rl-matrix thead th:first-child { width: 55px; text-align: left; }
+  #rift-role-explorer .rl-matrix tbody th { font-size: 13px; font-weight: 650; text-align: left; }
+  #rift-role-explorer .rl-matrix button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 39px;
+    padding: 4px 2px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--rl-bar) var(--rl-heat), var(--rl-panel));
+    color: var(--rl-text);
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  #rift-role-explorer .rl-matrix button:is(:hover,[aria-pressed="true"]) { border-color: var(--rl-accent); }
+  #rift-role-explorer .rl-short { display: none; }
+  #rift-role-explorer .rl-matrix-footer { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; margin: 11px 4px 0; font-size: 13px; }
+  #rift-role-explorer .rl-heat-legend { display: flex; align-items: center; gap: 6px; }
+  #rift-role-explorer .rl-heat-legend i {
+    height: 7px;
+    width: 52px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--rl-bar) 9%, var(--rl-panel)), color-mix(in srgb, var(--rl-bar) 58%, var(--rl-panel)));
+  }
+  #rift-role-explorer .rl-scatter { margin: 9px 13px 0 39px; }
+  #rift-role-explorer .rl-plot { position: relative; height: 251px; border-left: 1px solid var(--rl-line); }
+  #rift-role-explorer .rl-gridline { position: absolute; inset: auto 0 var(--rl-position) 0; border-top: 1px solid var(--rl-line); }
+  #rift-role-explorer .rl-gridline.rl-reference { border-top: 1px dashed var(--rl-bar); }
+  #rift-role-explorer .rl-gridline > span { position: absolute; right: calc(100% + 8px); top: 0; transform: translateY(-50%); color: var(--rl-muted); font-size: 11px; }
+  #rift-role-explorer .rl-dot {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    transform: translate(-50%, 50%);
+    left: var(--rl-x);
+    bottom: var(--rl-y);
+    background: transparent;
+    color: var(--rl-text);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+  }
+  #rift-role-explorer .rl-dot::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--rl-bar); }
+  #rift-role-explorer .rl-dot[aria-pressed="true"] { z-index: 1; }
+  #rift-role-explorer .rl-dot[aria-pressed="true"]::before { width: 11px; height: 11px; background: var(--rl-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rl-bar) 33%, transparent); }
+  #rift-role-explorer .rl-dot-label { position: absolute; left: calc(50% + 9px); top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 12px; pointer-events: none; }
+  #rift-role-explorer .rl-label-left .rl-dot-label { left: auto; right: calc(50% + 9px); }
+  #rift-role-explorer .rl-label-below .rl-dot-label { top: calc(50% + 9px); transform: none; }
+  #rift-role-explorer .rl-scatter-axis { display: flex; justify-content: space-between; padding-top: 6px; color: var(--rl-muted); font-size: 11px; }
+  #rift-role-explorer .rl-axis-caption { text-align: center; padding-top: 5px; }
+  #rift-role-explorer .rl-result-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  #rift-role-explorer .rl-result-role { font-size: 19px; font-weight: 650; }
+  #rift-role-explorer .rl-win-rate { margin: 10px 0 13px; font-size: 32px; font-weight: 650; letter-spacing: -.045em; }
+  #rift-role-explorer .rl-win-rate span { font-size: 13px; font-weight: 500; letter-spacing: 0; margin-left: 8px; color: var(--rl-muted); }
+  #rift-role-explorer .rl-outcomes { display: flex; height: 9px; margin-bottom: 7px; overflow: hidden; border-radius: 3px; background: var(--rl-loss); }
+  #rift-role-explorer .rl-outcomes div { width: var(--rl-width); background: var(--rl-accent); transition: width 260ms ease; }
+  #rift-role-explorer .rl-outcome-values { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 12px; color: var(--rl-muted); }
+  @container (max-width: 680px) {
+    #rift-role-explorer .rl-content, #rift-role-explorer .rl-header { padding-inline: 15px; }
+    #rift-role-explorer .rl-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+    #rift-role-explorer .rl-side { padding-inline: 11px; }
+    #rift-role-explorer .rl-matrix button { font-size: 12px; }
+    #rift-role-explorer .rl-matrix thead th { font-size: 11px; }
+  }
+  @container (max-width: 580px) {
+    #rift-role-explorer .rl-split { grid-template-columns: minmax(0, 1fr); }
+    #rift-role-explorer .rl-matrix { border-spacing: 2px; }
+    #rift-role-explorer .rl-matrix thead th:first-child { width: 37px; }
+    #rift-role-explorer .rl-matrix :is(th,button) { font-size: 11px; }
+    #rift-role-explorer .rl-matrix button { padding-inline: 0; }
+    #rift-role-explorer .rl-matrix .rl-full { display: none; }
+    #rift-role-explorer .rl-matrix .rl-short { display: inline; }
+    #rift-role-explorer .rl-rank { gap: 2px; }
+    #rift-role-explorer .rl-detail-row { padding-block: 7px; }
+  }
+  @media (max-width: 612px) { #rift-role-explorer .rl-screen { min-height: 876px; } }
+  @container (max-width: 390px) {
+    #rift-role-explorer .rl-content, #rift-role-explorer .rl-header { padding-inline: 10px; }
+    #rift-role-explorer .rl-dot-label { font-size: 11px; }
+  }
+  @media (pointer: coarse) {
+    #rift-role-explorer :is(.rl-rank-row,.rl-field select,.rl-matrix button) { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rift-role-explorer :is(.rl-fill,.rl-outcomes div) { transition: none; }
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('rift-role-explorer');
+  const groups = [
+    { name: '场次与胜负', metrics: [
+      ['games', '场次', '场次'], ['wins', '胜场', '胜场'], ['losses', '负场', '负场'], ['rate', '胜率', '胜率', '%'],
+    ] },
+    { name: '输出与经济', metrics: [
+      ['damage', '场均英雄伤害', '英雄伤害'], ['damageShare', '场均伤害占比', '伤害占比', '%'],
+      ['conversion', '伤害转换率', '伤害转换', '%'], ['tower', '场均防御塔伤害', '塔伤'],
+      ['gold', '场均经济', '经济'], ['goldShare', '场均经济占比', '经济占比', '%'],
+    ] },
+    { name: '承伤与控制', metrics: [
+      ['taken', '场均承受伤害', '承受伤害'], ['takenShare', '场均承伤占比', '承伤占比', '%'],
+      ['mitigated', '场均自身减免伤害', '减免伤害'], ['control', '场均控制时长', '控制时长', '秒'],
+      ['immobilize', '场均定身次数', '定身次数'],
+    ] },
+    { name: '治疗与护盾', metrics: [
+      ['heal', '场均总治疗', '总治疗'], ['healShare', '场均总治疗占比', '总疗占比', '%'],
+      ['allyHeal', '场均队友治疗', '队友治疗'], ['allyHealShare', '场均队友治疗占比', '队友疗占比', '%'],
+      ['shield', '场均队友护盾吸收', '队友护盾'], ['shieldShare', '场均队友护盾占比', '护盾占比', '%'],
+    ] },
+  ];
+  const metricList = groups.flatMap((group, groupIndex) => group.metrics.map(([id, label, short, unit = ''], index) => ({id, label, short, unit, groupIndex, index})));
+  const metrics = Object.fromEntries(metricList.map((metric) => [metric.id, metric]));
+  const rows = [
+    ['射手', [328, 173, 155, 52.7], [44275.1, 29.2, 131.0, 3138.2, 16290.6, 22.2], [29121.6, 19.1, 18351.8, 11.9, 8.5], [5507.4, 17.1, 36.4, 2.5, 0, 0.0]],
+    ['法师', [386, 191, 195, 49.5], [42689.9, 27.6, 127.6, 2484.9, 16108.6, 21.5], [32296.7, 19.6, 22109.1, 23.4, 20.5], [7917.2, 21.4, 175.9, 13.3, 210.5, 10.6]],
+    ['战士', [407, 220, 187, 54.1], [42511.5, 28.4, 129.8, 2897.5, 15893.1, 21.7], [41485.6, 25.6, 52046.3, 22.4, 29], [11974.3, 31.4, 180.5, 9.7, 145.5, 11.4]],
+    ['坦克', [152, 79, 73, 52.0], [39300.6, 25.5, 119.5, 2823.5, 15705.8, 21.0], [49190.9, 28.0, 63874.3, 33.1, 45.8], [12195.6, 31.0, 51.6, 0.8, 160.2, 14.1]],
+    ['刺客', [443, 253, 190, 57.1], [43449, 29.1, 131.5, 2906.2, 15994.9, 22.0], [34349.7, 22.2, 37380.7, 16.3, 16.3], [8726.2, 25.5, 167.2, 11.1, 117.9, 9.5]],
+    ['辅助', [64, 23, 41, 35.9], [30369.2, 21.0, 105.6, 1372.6, 14493.3, 19.6], [38559.4, 21.5, 46121.2, 44, 42.8], [8748.2, 23.8, 889.1, 33.8, 1468.8, 52.9]],
+  ];
+  const roles = rows.map(([name, ...values]) => ({name, values}));
+  const get = (role, metric) => role.values[metric.groupIndex][metric.index];
+  const $ = (id) => root.querySelector(`#${id}`);
+  const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 1});
+  const full = (value, metric) => metric.unit === '%' ? `${value.toFixed(1)}%` : `${number.format(value)}${metric.unit}`;
+  const compact = (value, metric) => {
+    if (metric.unit === '%' && value >= 100) return `${Math.round(value)}%`;
+    return value < 1000 ? full(value, metric) : `${number.format(value / 1000)}k`;
+  };
+  const groupMetrics = (index) => metricList.filter((metric) => metric.groupIndex === index);
+  const metricSelect = $('rl-metric');
+  const peerSelect = $('rl-peer');
+  const groupSelect = $('rl-group');
+  const scatterSelect = $('rl-scatter-role');
+  const rankList = $('rl-rank-list');
+  const rankAxis = $('rl-rank-axis');
+  const detail = $('rl-detail');
+  const matrix = $('rl-matrix');
+  const matrixDetail = $('rl-cell-detail');
+  const plot = $('rl-plot');
+  const result = $('rl-result');
+  const state = {metric: 'rate', role: 4, peer: '', group: 1, cellRole: 0, cellMetric: 'damage', point: 4};
+  const rankedButtons = roles.map((role, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'rl-rank-row cursor-interaction';
+    button.innerHTML = `<span class="rl-name">${role.name}</span><span class="rl-track" aria-hidden="true"><span class="rl-fill"></span></span><span class="rl-rank-value"></span>`;
+    button.addEventListener('click', () => {
+      state.role = index;
+      renderRole();
+      save();
+    });
+    return button;
+  });
+
+  metricSelect.innerHTML = groups.map((group, index) => `<optgroup label="${group.name}">${groupMetrics(index).map((metric) => `<option value="${metric.id}">${metric.label}</option>`).join('')}</optgroup>`).join('');
+  groupSelect.innerHTML = groups.map((group, index) => `<option value="${index}">${group.name}</option>`).join('');
+  scatterSelect.innerHTML = roles.map((role, index) => `<option value="${index}">${role.name}</option>`).join('');
+
+  function renderRanking(animate = false) {
+    const metric = metrics[state.metric];
+    metricSelect.value = metric.id;
+    const peak = Math.max(...roles.map((role) => get(role, metric)));
+    const magnitude = 10 ** Math.floor(Math.log10(peak || 1));
+    const stop = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((step) => step * magnitude >= peak);
+    const max = metric.id === 'rate' ? 100 : stop * magnitude;
+    const previous = rankedButtons.map((button) => button.getBoundingClientRect().top);
+    const order = roles.map((role, index) => ({index, value: get(role, metric)})).sort((a, b) => b.value - a.value);
+    for (const {index, value} of order) {
+      const button = rankedButtons[index];
+      button.querySelector('.rl-rank-value').textContent = full(value, metric);
+      button.style.setProperty('--rl-width', `${(value / max) * 100}%`);
+      button.style.setProperty('--rl-guide', metric.id === 'rate' ? 'block' : 'none');
+      rankList.append(button);
+    }
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      rankedButtons.forEach((button, index) => {
+        const offset = previous[index] - button.getBoundingClientRect().top;
+        if (offset) button.animate([{transform: `translateY(${offset}px)`}, {transform: 'translateY(0)'}], {duration: 240, easing: 'ease-out'});
+      });
+    }
+    rankAxis.innerHTML = [0, max / 2, max].map((value) => `<span>${number.format(value)}${metric.unit}</span>`).join('');
+    renderRole();
+  }
+
+  function renderRole() {
+    rankedButtons.forEach((button, index) => button.setAttribute('aria-pressed', index === state.role));
+    if (state.peer === String(state.role)) state.peer = '';
+    peerSelect.innerHTML = '<option value="">无</option>' + roles.map((role, index) => index === state.role ? '' : `<option value="${index}">${role.name}</option>`).join('');
+    peerSelect.value = state.peer;
+    const selected = roles[state.role];
+    const peer = state.peer === '' ? null : roles[Number(state.peer)];
+    const metric = metrics[state.metric];
+    detail.classList.toggle('rl-is-compare', Boolean(peer));
+    const context = metric.groupIndex === 0 ? '指标' : `${number.format(get(selected, metrics.games))} 场`;
+    detail.innerHTML = `<div class="rl-detail-head"><span class="rl-context">${context}</span><strong>${selected.name}</strong>${peer ? `<strong>${peer.name}</strong>` : ''}</div>` + groupMetrics(metric.groupIndex).map((item) => `<div class="rl-detail-row rl-numbers${item.id === metric.id ? ' rl-current' : ''}"><span>${item.label}</span><span>${full(get(selected, item), item)}</span>${peer ? `<span>${full(get(peer, item), item)}</span>` : ''}</div>`).join('');
+  }
+
+  function renderMatrix() {
+    const columns = groupMetrics(state.group);
+    groupSelect.value = state.group;
+    if (!columns.some((metric) => metric.id === state.cellMetric)) state.cellMetric = columns[0].id;
+    const ranges = columns.map((metric) => roles.map((role) => get(role, metric)));
+    matrix.innerHTML = `<thead><tr><th scope="col">职业</th>${columns.map((metric) => `<th scope="col" aria-label="${metric.label}">${metric.short}</th>`).join('')}</tr></thead><tbody>` + roles.map((role, index) => `<tr><th scope="row">${role.name}</th>${columns.map((metric, column) => {
+      const value = get(role, metric);
+      const min = Math.min(...ranges[column]);
+      const max = Math.max(...ranges[column]);
+      const strength = min === max ? 9 : 9 + 49 * (value - min) / (max - min);
+      return `<td><button type="button" class="cursor-interaction" style="--rl-heat:${strength}%" data-role="${index}" data-metric="${metric.id}" aria-label="${role.name} ${metric.label} ${full(value, metric)}"><span class="rl-full">${full(value, metric)}</span><span class="rl-short">${compact(value, metric)}</span></button></td>`;
+    }).join('')}</tr>`).join('') + '</tbody>';
+    renderCell();
+  }
+
+  function renderCell() {
+    matrix.querySelectorAll('button').forEach((button) => button.setAttribute('aria-pressed', Number(button.dataset.role) === state.cellRole && button.dataset.metric === state.cellMetric));
+    const role = roles[state.cellRole];
+    const metric = metrics[state.cellMetric];
+    const value = get(role, metric);
+    const rank = roles.filter((peer) => get(peer, metric) > value).length + 1;
+    matrixDetail.innerHTML = `<strong>${role.name}</strong> · ${metric.label} <strong class="rl-numbers">${full(value, metric)}</strong> <span class="rl-context">· 第 ${rank} / ${roles.length}</span>`;
+  }
+
+  function renderScatter() {
+    const lineValues = [30, 40, 50, 60];
+    plot.innerHTML = lineValues.map((rate) => `<div class="rl-gridline${rate === 50 ? ' rl-reference' : ''}" style="--rl-position:${((rate - 30) / 30) * 100}%" aria-hidden="true"><span>${rate}%</span></div>`).join('') + roles.map((role, index) => {
+      const games = get(role, metrics.games);
+      const rate = get(role, metrics.rate);
+      const labelPosition = [0, 4].includes(index) ? ' rl-label-left' : index === 1 ? ' rl-label-below' : '';
+      return `<button type="button" class="rl-dot cursor-interaction${labelPosition}" data-role="${index}" style="--rl-x:${games / 5}%;--rl-y:${((rate - 30) / 30) * 100}%" aria-label="${role.name}，${games} 场，胜率 ${rate.toFixed(1)}%"><span class="rl-dot-label" aria-hidden="true">${role.name}</span></button>`;
+    }).join('');
+    result.innerHTML = '<div class="rl-result-top"><strong class="rl-result-role"></strong><span class="rl-context rl-numbers"></span></div><div class="rl-win-rate rl-numbers"><strong></strong><span>胜率</span></div><div class="rl-outcomes" aria-hidden="true"><div></div></div><div class="rl-outcome-values rl-numbers"><span></span><span></span></div>';
+    renderPoint();
+  }
+
+  function renderPoint() {
+    const role = roles[state.point];
+    const [games, wins, losses, rate] = role.values[0];
+    scatterSelect.value = String(state.point);
+    plot.querySelectorAll('button').forEach((button) => button.setAttribute('aria-pressed', Number(button.dataset.role) === state.point));
+    result.querySelector('.rl-result-role').textContent = role.name;
+    result.querySelector('.rl-result-top span').textContent = `${games} 场`;
+    result.querySelector('.rl-win-rate strong').textContent = `${rate.toFixed(1)}%`;
+    result.querySelector('.rl-outcomes').style.setProperty('--rl-width', `${(wins / games) * 100}%`);
+    result.querySelector('.rl-outcome-values span:first-child').textContent = `${wins} 胜`;
+    result.querySelector('.rl-outcome-values span:last-child').textContent = `${losses} 负`;
+  }
+
+  function save() {
+    window.openai?.setWidgetState?.({modelContent: {...state}})?.catch(() => {});
+  }
+
+  function restore(snapshot) {
+    const saved = snapshot?.modelContent;
+    if (!saved) return;
+    for (const key of ['role', 'cellRole', 'point']) {
+      if (Number.isInteger(saved[key]) && roles[saved[key]]) state[key] = saved[key];
+    }
+    if (typeof saved.peer === 'string' && (saved.peer === '' || roles[Number(saved.peer)])) state.peer = saved.peer;
+    if (Number.isInteger(saved.group) && groups[saved.group]) state.group = saved.group;
+    for (const key of ['metric', 'cellMetric']) {
+      if (typeof saved[key] === 'string' && Object.hasOwn(metrics, saved[key])) state[key] = saved[key];
+    }
+  }
+
+  metricSelect.addEventListener('change', () => { state.metric = metricSelect.value; renderRanking(true); save(); });
+  peerSelect.addEventListener('change', () => { state.peer = peerSelect.value; renderRole(); save(); });
+  groupSelect.addEventListener('change', () => { state.group = Number(groupSelect.value); renderMatrix(); save(); });
+  scatterSelect.addEventListener('change', () => { state.point = Number(scatterSelect.value); renderPoint(); save(); });
+  matrix.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-metric]');
+    if (!button) return;
+    state.cellRole = Number(button.dataset.role);
+    state.cellMetric = button.dataset.metric;
+    renderCell();
+    save();
+  });
+  plot.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-role]');
+    if (!button) return;
+    state.point = Number(button.dataset.role);
+    renderPoint();
+    save();
+  });
+  window.addEventListener('openai:set_globals', (event) => {
+    if (!event.detail?.globals?.widgetState) return;
+    restore(event.detail.globals.widgetState);
+    renderRanking();
+    renderMatrix();
+    renderPoint();
+  });
+
+  restore(window.openai?.widgetState);
+  renderRanking();
+  renderMatrix();
+  renderScatter();
+
+  if (globalThis.Tweak) {
+    for (const variant of root.querySelectorAll('[data-variant]')) {
+      const design = {radius: 20, accent: '#a8b8ff'};
+      const updateDesign = () => {
+        variant.style.setProperty('--rl-radius', `${design.radius}px`);
+        variant.style.setProperty('--rl-accent', design.accent);
+      };
+      const tweak = new Tweak({container: variant, onChange: updateDesign});
+      tweak.addSlider(design, 'radius', {label: '圆角', min: 4, max: 28, unit: 'px'});
+      tweak.addColorPicker(design, 'accent', {label: '强调色', reference: '--rl-accent'});
+    }
+  }
+})();
+</script>

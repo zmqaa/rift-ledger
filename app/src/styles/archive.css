@@ -1,0 +1,50 @@
+.query-home { max-width: 1220px; margin: auto; display: grid; gap: 16px; }
+.home-lead, .snapshot-heading, .snapshot-heading h2, .query-actions,
+.saved-record-row, .saved-record, .saved-record-link, .saved-record-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-lead, .snapshot-heading { flex-wrap: wrap; }
+.home-lead, .query-bar { border-bottom: 1px solid var(--color-line); padding: 4px 0 16px; }
+.home-lead { justify-content: space-between; }
+.query-title p, .home-lead p, .archive-note { color: var(--color-muted); margin-top: 4px; font-size: 12px; }
+.query-fields { display: grid; grid-template-columns: minmax(0, 420px) 100px auto; align-items: end; gap: 10px; margin-top: 12px; }
+.query-error { grid-column: 1 / -1; }
+.count-field { width: 100%; }
+.snapshot-heading h2 { margin-right: auto; }
+.snapshot-heading h2 svg { color: var(--accent); }
+.snapshot-heading h2 span { font-size: 12px; }
+.snapshot-heading .field-shell { width: min(236px, 100%); }
+.recent-snapshots ul { margin-top: 12px; border-top: 1px solid var(--color-line); }
+.saved-record-row { gap: 3px; border-bottom: 1px solid var(--color-line); padding-right: 6px; }
+.saved-record-row:hover { background: var(--sidebar-bg); }
+.saved-record-row[data-current="true"] { box-shadow: inset 2px 0 var(--accent); }
+.saved-record { flex: 1; padding: 12px; min-width: 0; text-align: left; }
+.saved-record-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.saved-record-title { color: var(--color-ink); flex-wrap: wrap; gap: 4px; }
+.saved-record-tag, .saved-record-link { color: var(--color-muted); font-size: 12px; }
+.saved-record:hover .saved-record-link { color: var(--accent); }
+.snapshot-feedback { padding-block: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+@container analysis-main (max-width: 585px) {
+  .snapshot-heading .field-shell { order: 3; width: 100%; }
+}
+@container analysis-main (max-width: 700px) {
+  .saved-record-main { grid-template-columns: repeat(3, auto); justify-content: start; font-size: 12px; gap: 3px 10px; }
+  .saved-record-title, .query-actions { grid-column: 1 / -1; }
+  .saved-record-link span { display: none; }
+  .query-fields { grid-template-columns: minmax(0, 1fr) 92px; }
+}
+@container analysis-main (max-width: 445px) {
+  .saved-record-main { grid-template-columns: auto auto; }
+  .saved-record { padding-inline: 6px; }
+}
