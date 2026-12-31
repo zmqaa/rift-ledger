@@ -1548,7 +1548,7 @@ function buildCoverSlides() {
           <div class="stat-tile">
             <div class="lbl">${ico("bolt", "sm cyan")} 十万伏特 (10w+伤)</div>
             <div class="val">${g.dmg100k} 场</div>
-            <div class="sub">3 彩+ 天胡神局 ${g.pris3} 场</div>
+            <div class="sub">全员 3 彩+ 狂欢局 ${g.pris3} 场</div>
           </div>
           <div class="stat-tile">
             <div class="lbl">${ico("swords", "sm gold")} 20+ 杀屠杀局</div>
@@ -1675,13 +1675,13 @@ function buildCoverSlides() {
             </div>
           </div>
         ` : ''}
-        ${gb.topPrisThrow ? `
-          <div class="reveal d3 glass" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(gb.topPrisThrow.player)}')">
-            ${avatarHtml(gb.topPrisThrow.champion, gb.topPrisThrow.portrait, "sm")}
+        ${gb.topDmgThrow ? `
+          <div class="reveal d3 glass" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(gb.topDmgThrow.player)}')">
+            ${avatarHtml(gb.topDmgThrow.champion, gb.topDmgThrow.portrait, "sm")}
             <div style="flex:1;min-width:0;">
-              <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("prism", "sm violet")} 豪华天胡翻车现场</div>
-              <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(gb.topPrisThrow.player)} · ${esc(gb.topPrisThrow.champion)} (${gb.topPrisThrow.prisCount} 彩照样输)</div>
-              <div style="font-size:10px;color:var(--muted);">${esc(gb.topPrisThrow.date)} · ${esc(gb.topPrisThrow.kda)} · 输出 ${gb.topPrisThrow.damage.toLocaleString()}</div>
+              <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("flame", "sm violet")} 核爆输出翻车现场</div>
+              <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(gb.topDmgThrow.player)} · ${esc(gb.topDmgThrow.champion)} (${gb.topDmgThrow.damage.toLocaleString()} 伤照样输)</div>
+              <div style="font-size:10px;color:var(--muted);">${esc(gb.topDmgThrow.date)} · ${esc(gb.topDmgThrow.kda)} · 尽力了但水晶炸了</div>
             </div>
           </div>
         ` : ''}
@@ -1951,28 +1951,28 @@ function buildPlayerSlides(p) {
       </section>`
     },
     {
-      title: "年度最天胡神局",
+      title: "年度巅峰统治局",
       html: `<section class="slide">
-        <div class="reveal d1 kicker">05 · GOD-ROLL MATCH · 天胡神局</div>
-        <h2 class="reveal d1 headline">那一局，发牌员把幸运全给了你</h2>
+        <div class="reveal d1 kicker">05 · PEAK DOMINATION · 巅峰统治局</div>
+        <h2 class="reveal d1 headline">那一局，你把这套海克斯玩到了极致</h2>
         <div class="hex-line"></div>
-        ${p.bestPrisGame ? `
+        ${p.bestPeakGame ? `
           <div class="reveal d2 glass prismatic-frame hex-corners" style="margin-bottom:11px;">
             <div style="display:flex;align-items:center;gap:11px;margin-bottom:10px;">
-              ${avatarHtml(p.bestPrisGame.champion, p.bestPrisGame.portrait)}
+              ${avatarHtml(p.bestPeakGame.champion, p.bestPeakGame.portrait)}
               <div style="flex:1;min-width:0;">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:15.5px;font-weight:800;color:var(--gold-bright);">${esc(p.bestPrisGame.champion)}</span>
-                  <span class="tier-pill tier-彩色" style="margin:0;">${p.bestPrisGame.prisCount} 彩天胡</span>
+                  <span style="font-size:15.5px;font-weight:800;color:var(--gold-bright);">${esc(p.bestPeakGame.champion)}</span>
+                  <span class="tier-pill tier-彩色" style="margin:0;">MVP 巅峰 · ${p.bestPeakGame.score} 分</span>
                 </div>
                 <div style="font-size:11px;color:#c9d6eb;margin-top:3px;">
-                  ${esc(p.bestPrisGame.date)} · 战绩 <strong>${esc(p.bestPrisGame.kda)}</strong> · 输出 <strong style="color:var(--gold-bright)">${p.bestPrisGame.damage.toLocaleString()}</strong>
+                  ${esc(p.bestPeakGame.date)} · 战绩 <strong>${esc(p.bestPeakGame.kda)}</strong> · 输出 <strong style="color:var(--gold-bright)">${p.bestPeakGame.damage.toLocaleString()}</strong> (${p.bestPeakGame.dmgShare}%)
                 </div>
               </div>
             </div>
-            <div class="section-label" style="color:#e0b6ff;margin-bottom:7px;">${ico("prism", "sm violet")} 当局 ${p.bestPrisGame.augments.length} 枚海克斯强化符文全览</div>
+            <div class="section-label" style="color:#e0b6ff;margin-bottom:7px;">${ico("prism", "sm violet")} 当局 ${p.bestPeakGame.augments.length} 枚海克斯符文搭配</div>
             <div class="grid-2">
-              ${p.bestPrisGame.augments.map(a => `
+              ${p.bestPeakGame.augments.map(a => `
                 <div class="aug-box tier-${esc(a.tier)}" style="padding:8px 10px;">
                   <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
                   <div class="aug-title" style="font-size:12px;">${esc(a.name)}</div>
@@ -1980,16 +1980,16 @@ function buildPlayerSlides(p) {
               `).join("")}
             </div>
             <div class="lbl-row" style="font-size:10.5px;color:var(--cyan-soft);margin-top:10px;">
-              ${ico("users", "sm cyan")} <span>${p.bestPrisGame.teammates.length ? `当时在车上见证欧气：${esc(p.bestPrisGame.teammates.join("、"))}` : "独自在嚎哭深渊享受神仙局"}</span>
+              ${ico("users", "sm cyan")} <span>${p.bestPeakGame.teammates.length ? `当时在车上一起见证：${esc(p.bestPeakGame.teammates.join("、"))}` : "独自在嚎哭深渊打出统治级表现"}</span>
             </div>
           </div>
         ` : ''}
         <div class="reveal d3 stat-tile" style="display:flex;justify-content:space-between;align-items:center;">
           <div>
-            <div class="lbl">${ico("prism", "sm violet")} 全年「3 彩及以上」天胡神局</div>
-            <div class="sub">每次刷出三彩都是快乐拉满的局</div>
+            <div class="lbl">${ico("bolt", "sm cyan")} 全年 10w+ 核爆输出局</div>
+            <div class="sub">另外遇过 ${p.milestones.pris3} 场全员 3 彩+ 棱彩狂欢局</div>
           </div>
-          <div class="val" style="font-size:25px;color:#e0b6ff;">${p.milestones.pris3} 场</div>
+          <div class="val" style="font-size:25px;color:var(--cyan-soft);">${p.milestones.dmg100k} 场</div>
         </div>
       </section>`
     },
@@ -2218,7 +2218,7 @@ function buildPlayerSlides(p) {
             <div class="val" style="font-size:18px;color:var(--cyan-soft);">${p.milestones.dmg100k} 场</div>
           </div>
           <div class="stat-tile" style="padding:8px 10px;">
-            <div class="lbl">${ico("prism", "sm violet")} 3 彩+ 天胡局</div>
+            <div class="lbl">${ico("prism", "sm violet")} 3 彩+ 棱彩狂欢局</div>
             <div class="val" style="font-size:18px;color:#e0b6ff;">${p.milestones.pris3} 场</div>
           </div>
         </div>
@@ -2350,13 +2350,13 @@ function buildPlayerSlides(p) {
               </div>
             </div>
           ` : ''}
-          ${bl.prisThrowGame ? `
+          ${bl.dmgThrowGame ? `
             <div class="reveal d5 glass" style="padding:9px 11px;display:flex;align-items:center;gap:10px;">
-              ${avatarHtml(bl.prisThrowGame.champion, bl.prisThrowGame.portrait, "sm")}
+              ${avatarHtml(bl.dmgThrowGame.champion, bl.dmgThrowGame.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("prism", "sm violet")} 豪华天胡翻车局（${bl.prisThrowGame.prisCount} 彩照样输）</div>
-                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(bl.prisThrowGame.champion)} · ${esc(bl.prisThrowGame.kda)} · ${esc(bl.prisThrowGame.date)}</div>
-                <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">符文：${bl.prisThrowGame.augments.map(a => esc(a.name)).join(" / ")}</div>
+                <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("flame", "sm violet")} 核爆输出翻车局（${bl.dmgThrowGame.damage.toLocaleString()} 伤照样输）</div>
+                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(bl.dmgThrowGame.champion)} · ${esc(bl.dmgThrowGame.kda)} · ${esc(bl.dmgThrowGame.date)}</div>
+                <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${bl.zeroKillWin ? `另外还有 0 杀纯享躺赢：${esc(bl.zeroKillWin.champion)} (${esc(bl.zeroKillWin.kda)})` : `符文：${bl.dmgThrowGame.augments.map(a => esc(a.name)).join(" / ")}`}</div>
               </div>
             </div>
           ` : (bl.zeroKillWin ? `
@@ -2802,12 +2802,12 @@ function generateQuizQuestions() {
       explain: `${bh.player} 的 ${bh.name} 战绩 ${bh.wins} 胜 / ${bh.games} 场，真爱无视胜率！`,
     });
   }
-  if (gb?.topPrisThrow) {
-    const pt = gb.topPrisThrow;
+  if (gb?.topDmgThrow) {
+    const dt = gb.topDmgThrow;
     pool.push({
-      prompt: `【黑历史】谁曾在 ${pt.date} 用「${pt.champion}」摇出 ${pt.prisCount} 彩天胡神局，结果水晶还是炸了？`,
-      answer: pt.player,
-      explain: `${pt.player} 当局打出 ${pt.damage.toLocaleString()} 伤害（${pt.kda}），豪华翻车名场面！`,
+      prompt: `【黑历史】谁曾在 ${dt.date} 用「${dt.champion}」狂轰 ${dt.damage.toLocaleString()} 伤害，结果水晶还是炸了？`,
+      answer: dt.player,
+      explain: `${dt.player} 当局战绩 ${dt.kda}，全群最扎心核爆翻车局！`,
     });
   }
 
@@ -3005,7 +3005,7 @@ function exportPosterPng(playerId) {
     ["海克斯场次", `${p.games} 场`, `总投入 ${p.hours} 小时 · 连续打卡 ${p.maxConsecDays.count} 天`],
     ["英雄图鉴", `${p.uniqueChamps} 位`, `累计总伤 ${fmtWan(p.totalDamage)}`],
     ["败方 SVP / 意难平", `${cs.svpCount} 次`, `占败局 ${cs.svpRate}% · 一拖四 ${cs.carry1Win}胜${cs.carry1Loss}负`],
-    ["高光里程碑", `${p.milestones.pris3} 场三彩`, `10w+伤 ${p.milestones.dmg100k} 场 · ${p.maxWinStreak.count} 连胜`],
+    ["高光里程碑", `${p.milestones.dmg100k} 场十万伤`, `20+杀 ${p.milestones.k20} 场 · ${p.maxWinStreak.count} 连胜`],
   ];
   const boxY = Math.max(y + 18, 468);
   kpis.forEach((k, i) => {
@@ -3033,7 +3033,7 @@ function exportPosterPng(playerId) {
     ["年度三本命", p.topChamps.map(c => `${c.name}(${c.games}场)`).join(" · ")],
     ["不败 / 王牌", p.unbeatenChamps[0] ? `${p.unbeatenChamps[0].name} ${p.unbeatenChamps[0].games}战全胜 (100%)` : p.aceChamps.map(c => `${c.name} ${c.winRate}%`).join(" · ")],
     ["独家偏爱符文", `${p.sigAugs[0]?.name || ''}（全群 ${p.sigAugs[0]?.ratio || 1}x 偏爱）`],
-    ["最天胡一局", p.bestPrisGame ? `${p.bestPrisGame.champion} ${p.bestPrisGame.prisCount}彩 (${p.bestPrisGame.kda})` : ""],
+    ["年度巅峰局", p.bestPeakGame ? `${p.bestPeakGame.champion} ${p.bestPeakGame.score}分 (${p.bestPeakGame.kda})` : ""],
     ["最意难平 SVP", cs.bestSvp ? `${cs.bestSvp.champion} ${cs.bestSvp.kda} · 队内${cs.bestSvp.dmgShare}%伤` : ""],
     ["拖车双子星", `一拖四 ${cs.carry1Win}胜${cs.carry1Loss}负 · 二拖三 ${cs.carry2Win}胜${cs.carry2Loss}负`],
     ["最常并肩伙伴", `${p.topBuddies[0]?.name || ''}（${p.topBuddies[0]?.games || 0} 场）`],

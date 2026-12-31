@@ -573,7 +573,7 @@ def build_report_data() -> dict[str, Any]:
     all_group_pentas: list[dict[str, Any]] = []
     all_group_deaths: list[dict[str, Any]] = []
     all_group_fast_losses: list[dict[str, Any]] = []
-    all_group_pris_throws: list[dict[str, Any]] = []
+    all_group_dmg_throws: list[dict[str, Any]] = []
     all_group_blackholes: list[dict[str, Any]] = []
 
     for rec in records:
@@ -610,8 +610,8 @@ def build_report_data() -> dict[str, Any]:
         item_counts: Counter[str] = Counter()
         item_wins: Counter[str] = Counter()
 
-        best_pris_game = None
-        pris_throw_game = None
+        best_peak_game = None
+        dmg_throw_game = None
         latest_night = None
         longest_game = None
         fastest_win = None
@@ -877,27 +877,12 @@ def build_report_data() -> dict[str, Any]:
 
             if pris_in_game >= 3:
                 pris3 += 1
-            if pris_in_game >= 2:
-                cand = (pris_in_game, int(won), dmg, k + a)
-                if best_pris_game is None or cand > best_pris_game["_rank"]:
-                    best_pris_game = {
-                        "_rank": cand,
-                        "prisCount": pris_in_game,
-                        "champion": champ,
-                        "portrait": get_portrait(champ),
-                        "kda": kda_str,
-                        "damage": dmg,
-                        "date": played_on,
-                        "won": won,
-                        "augments": game_augs,
-                        "teammates": sorted(teammate_names),
-                    }
-            if (not won) and pris_in_game >= 3:
-                tcand = (pris_in_game, dmg, k + a)
-                if pris_throw_game is None or tcand > pris_throw_game["_rank"]:
-                    pris_throw_game = {
+            if (not won) and (dmg >= 60_000 or k >= 18):
+                tcand = (dmg, k)
+                if dmg_throw_game is None or tcand > dmg_throw_game["_rank"]:
+                    dmg_throw_game = {
                         "_rank": tcand,
-                        "prisCount": pris_in_game,
+                        "kills": k,
                         "champion": champ,
                         "portrait": get_portrait(champ),
                         "kda": kda_str,
@@ -1032,6 +1017,23 @@ def build_report_data() -> dict[str, Any]:
                         "leadGap": gap12 if my_idx == 0 else gap23,
                     }
 
+                    if won:
+                        pcand = (my_score, dmg, k + a)
+                        if best_peak_game is None or pcand > best_peak_game["_rank"]:
+                            best_peak_game = {
+                                "_rank": pcand,
+                                "score": my_score,
+                                "dmgShare": round(my_dsh * 100, 1),
+                                "kp": round(my_kp * 100),
+                                "champion": champ,
+                                "portrait": get_portrait(champ),
+                                "kda": kda_str,
+                                "damage": dmg,
+                                "date": played_on,
+                                "augments": game_augs,
+                                "teammates": sorted(teammate_names),
+                            }
+
                     if not won and my_idx == 0:
                         svp_count += 1
                         if best_svp is None or my_score > best_svp["score"]:
@@ -1071,10 +1073,10 @@ def build_report_data() -> dict[str, Any]:
                             carry2_partners[partner_mem][0 if won else 1] += 1
 
         # Strip internal _rank keys
-        if best_pris_game:
-            best_pris_game.pop("_rank", None)
-        if pris_throw_game:
-            pris_throw_game.pop("_rank", None)
+        if best_peak_game:
+            best_peak_game.pop("_rank", None)
+        if dmg_throw_game:
+            dmg_throw_game.pop("_rank", None)
         if zero_kill_win:
             zero_kill_win.pop("_rank", None)
         if best_stealth_win:
@@ -1145,8 +1147,8 @@ def build_report_data() -> dict[str, Any]:
             all_group_deaths.append({"player": pname, **most_deaths_game})
         if fastest_loss:
             all_group_fast_losses.append({"player": pname, **fastest_loss})
-        if pris_throw_game:
-            all_group_pris_throws.append({"player": pname, **pris_throw_game})
+        if dmg_throw_game:
+            all_group_dmg_throws.append({"player": pname, **dmg_throw_game})
 
         unbeaten_candidates = [
             (c, cnt) for c, cnt in champs_counter.items() if cnt >= 2 and champ_wins[c] == cnt
@@ -1346,7 +1348,7 @@ def build_report_data() -> dict[str, Any]:
             "luckyAugs": lucky_augs,
             "topItems": top_items,
             "sigItems": sig_items,
-            "bestPrisGame": best_pris_game,
+            "bestPeakGame": best_peak_game,
             "milestones": {"dmg100k": dmg100k, "k20": k20, "a30": a30, "pris3": pris3},
             "hiddenDetails": hidden_details,
             "epicStats": epic_stats,
@@ -1381,7 +1383,7 @@ def build_report_data() -> dict[str, Any]:
                 "blackHoleChamps": black_hole_champs,
                 "mostDeathsGame": most_deaths_game,
                 "fastestLoss": fastest_loss,
-                "prisThrowGame": pris_throw_game,
+                "dmgThrowGame": dmg_throw_game,
                 "zeroKillWin": zero_kill_win,
             },
         })
@@ -1487,13 +1489,13 @@ def build_report_data() -> dict[str, Any]:
     # Group bloopers / comedy highlights
     all_group_deaths.sort(key=lambda x: (-x["deaths"], x["date"]))
     all_group_fast_losses.sort(key=lambda x: (x["sec"], x["date"]))
-    all_group_pris_throws.sort(key=lambda x: (-x["prisCount"], -x["damage"]))
+    all_group_dmg_throws.sort(key=lambda x: (-x["damage"], -x["kills"]))
     all_group_blackholes.sort(key=lambda x: (x["winRate"], -x["games"]))
     worst_lose_player = max(players_out, key=lambda p: p["bloopers"]["maxLoseStreak"]["count"])
     group_bloopers = {
         "topDeaths": all_group_deaths[:3],
         "fastestLoss": all_group_fast_losses[0] if all_group_fast_losses else None,
-        "topPrisThrow": all_group_pris_throws[0] if all_group_pris_throws else None,
+        "topDmgThrow": all_group_dmg_throws[0] if all_group_dmg_throws else None,
         "topBlackHole": all_group_blackholes[0] if all_group_blackholes else None,
         "longestLoseStreak": {
             "player": worst_lose_player["name"],
