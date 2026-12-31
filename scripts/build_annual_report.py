@@ -811,7 +811,7 @@ def build_report_data() -> dict[str, Any]:
                     "date": played_on,
                     "kda": kda_str,
                 }
-            if won and dur_sec >= 240:
+            if won and dur_sec >= 360:
                 if fastest_win is None or dur_sec < fastest_win["sec"]:
                     fastest_win = {
                         "sec": dur_sec,
@@ -821,7 +821,7 @@ def build_report_data() -> dict[str, Any]:
                         "kda": kda_str,
                         "date": played_on,
                     }
-            if (not won) and dur_sec >= 240:
+            if (not won) and dur_sec >= 360:
                 if fastest_loss is None or dur_sec < fastest_loss["sec"]:
                     fastest_loss = {
                         "sec": dur_sec,
@@ -1281,18 +1281,26 @@ def build_report_data() -> dict[str, Any]:
             for r, c, n in sig_item_list[:2]
         ]
 
-        # Buddies
-        buddy_rows = [
-            {
-                "name": bname,
-                "games": st[0],
-                "wins": st[1],
-                "hours": round(st[2] / 3600.0, 1),
-                "winRate": round(st[1] / st[0] * 100, 1),
-            }
-            for bname, st in buddy_stats.items()
-            if st[0] > 0
-        ]
+        # Buddies (derived from deduplicated group pair_stats so A<->B is always symmetric)
+        buddy_rows = []
+        for ps in pair_stats.values():
+            if ps["sameGames"] <= 0:
+                continue
+            if ps["a"] == pname:
+                bname = ps["b"]
+            elif ps["b"] == pname:
+                bname = ps["a"]
+            else:
+                continue
+            buddy_rows.append(
+                {
+                    "name": bname,
+                    "games": ps["sameGames"],
+                    "wins": ps["sameWins"],
+                    "hours": round(ps["sameSec"] / 3600.0, 1),
+                    "winRate": round(ps["sameWins"] / ps["sameGames"] * 100, 1),
+                }
+            )
         top_buddies = sorted(buddy_rows, key=lambda x: (-x["games"], -x["winRate"]))[:3]
         best_wr_buddies = sorted(
             [b for b in buddy_rows if b["games"] >= 20],
