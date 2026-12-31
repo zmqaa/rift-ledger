@@ -512,31 +512,24 @@ html, body {
 
 /* Charts */
 .mini-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 68px;
-  padding-top: 10px;
+  display:flex; gap:clamp(2px,.4vw,8px); height:96px; padding:22px 0 24px;
 }
 .mini-col {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 3px;
+  flex:1; min-width:0; position:relative; display:flex; align-items:end;
+  background:linear-gradient(to top,#a2c6ec0d,transparent);
 }
+.mini-col:hover { background:#ffffff12; }
+.mini-col .mini-lbl,.bar-value {
+  position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap;
+  font-size:var(--caption); line-height:1;
+}
+.mini-col .mini-lbl { top:calc(100% + 8px); }
+.bar-value { bottom:calc(var(--height) + 5px); color:#dceaf6; }
 .mini-fill {
-  width: 100%;
-  min-height: 2px;
-  border-radius: 3px 3px 1px 1px;
-  background: linear-gradient(180deg, #0ac8b9, rgba(10, 200, 185, 0.25));
+  width:100%; height:var(--height); border-radius:5px 5px 1px 1px;
+  background:linear-gradient(#5cd6c9,#348d9b);
 }
-.mini-fill.peak {
-  background: linear-gradient(180deg, #fff2d6, #c8aa6e);
-  box-shadow: 0 0 10px rgba(200, 170, 110, 0.55);
-}
+.mini-fill.peak { background:linear-gradient(#ffe2a1,#e5ab58); }
 .mini-fill.night {
   background: linear-gradient(180deg, #a992ff, rgba(142, 130, 255, 0.25));
 }
@@ -962,9 +955,9 @@ html, body {
 /* Use the available reading width and height for text, including generated details. */
 @media (min-width:960px) {
   .stage {
-    --caption: clamp(13px,min(.89vw,1.65vh),16px);
-    --label: clamp(14px,min(1vw,1.85vh),18px);
-    --copy: clamp(16px,min(1.15vw,2.1vh),21px);
+    --caption: clamp(12px,min(.8vw,1.55vh),14px);
+    --label: clamp(14px,min(.9vw,1.8vh),16px);
+    --copy: clamp(15px,min(1vw,2vh),18px);
     --emphasis: clamp(18px,min(1.4vw,2.45vh),25px);
   }
   .desktop-side {
@@ -996,7 +989,7 @@ html, body {
 .slide .subcopy { line-height:1.85; }
 .slide .headline { line-height:1.22; letter-spacing:-.035em; }
 .slide .kicker { letter-spacing:.13em; }
-.slide .big-stat { font-size:clamp(32px,4vw,68px); }
+.slide .big-stat { font-size:clamp(30px,2.7vw,46px); }
 .slide .stat-tile .lbl,.slide .stat-tile .sub { font-size:var(--label); }
 .slide .roster-mini { background:#ffffff05; border-color:#ffffff14; }
 .slide .roster-mini:hover { border-color:var(--cyan); }
@@ -1041,7 +1034,7 @@ html, body {
   .slide .chip-row { gap:10px; }
   .slide .chip { padding:7px 12px; font-size:var(--copy); }
   .slide .section-label { font-size:var(--emphasis); }
-  .slide .headline:not(.xl) { font-size:clamp(30px,2.6vw,48px); }
+  .slide .headline:not(.xl) { font-size:clamp(26px,1.85vw,36px); }
   .slide .title-ribbon { font-size:var(--emphasis); padding:10px 16px; }
   .slide .poster-actions { gap:16px; }
   .slide .action-btn { font-size:var(--copy); padding:13px; }
@@ -1106,6 +1099,65 @@ html, body {
   .slide .stack { gap:5px; }
   .slide .hex-line { margin:6px 0 9px; }
   .slide .story-links button { padding-block:8px; }
+}
+
+.memory,.svp { --breath:clamp(14px,3vh,36px); }
+.memory button,.svp button { font:inherit; cursor:pointer; color:inherit; background:none; border:0; }
+.attendance,.activity,.svp-list { margin-top:var(--breath); }
+.attendance { display:grid; gap:16px; font-size:var(--copy); }
+.attendance strong { display:block; font-size:clamp(23px,2vw,34px); margin-bottom:6px; }
+.attendees { display:flex; gap:6px 14px; flex-wrap:wrap; color:#bccce2; font-size:var(--label); }
+.attendees button:hover { color:var(--cyan-soft); }
+.activity { background:#a3cfff09; border-radius:16px; padding:16px; }
+.chart-heading { display:flex; justify-content:space-between; align-items:center; font-size:var(--copy); }
+.chart-heading button { font-size:var(--label); padding:6px 12px; border-radius:7px; color:var(--muted); }
+.chart-heading [aria-pressed=true] { color:#acfff1; background:#5decce20; }
+.chart-key { color:var(--muted); font-size:var(--caption); margin-top:10px; }
+.hour-plot .mini-bars { height:clamp(160px,26vh,340px); margin-top:14px; }
+.svp-list { display:grid; gap:12px; }
+.svp button.svp-match {
+  display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px 12px;
+  text-align:left; padding:12px; background:linear-gradient(115deg,#23344c99,#19283f66);
+  border:1px solid #9ebfe11a; border-radius:16px; color:var(--muted); font-size:var(--label);
+}
+.svp button.svp-match:hover { background:#1b3046; border-color:#68dfd9; }
+.svp-player strong { display:block; color:#f3f6fc; font-size:var(--emphasis); margin-bottom:4px; }
+.svp-score { color:#ffb9c5; font-weight:600; }
+.svp-data { grid-column:1/-1; display:flex; justify-content:space-between; gap:5px; font-size:var(--caption); }
+.svp-data b { color:#e4efff; font-weight:600; }
+.svp-date { grid-column:1/-1; font-size:var(--caption); }
+.svp-match .avatar { width:52px; height:52px; border:0; }
+@media(min-width:960px) {
+  .slide > .flow-gap { flex:1 1 0; max-height:4vh; }
+  .slide > .glass:has(.mini-bars) { display:flex; flex-direction:column; flex:1 0 auto; max-height:30vh; padding-block:12px; }
+  .slide:has(.mini-bars):not(.memory) .stat-tile { padding-block:10px; }
+  .slide:has(.mini-bars) > .flow-gap { display:none; }
+  .slide > .glass .mini-bars { flex:1 0 86px; margin-top:6px; }
+  .attendance { grid-template-columns:auto 1fr; align-items:center; gap:4vw; margin-block:4vh 1vh; }
+  .attendees { gap:12px 20px; border-left:1px solid #ffffff25; padding-left:3vw; }
+  .activity { padding:clamp(20px,2vw,36px); }
+  .hour-plot .mini-bars { height:clamp(200px,32vh,380px); gap:clamp(5px,.6vw,12px); }
+  .svp-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(14px,2.4vh,28px); }
+  .svp button.svp-match { padding:clamp(16px,2.5vh,32px); row-gap:clamp(14px,2.5vh,30px); }
+  .svp-match .avatar { width:clamp(64px,9vh,108px); height:auto; aspect-ratio:1; border-radius:16px; }
+  .svp-data { font-size:var(--label); padding-top:1.7vh; border-top:1px solid #ffffff1f; }
+  .svp-data b { display:block; font-size:clamp(19px,1.5vw,29px); margin-top:4px; }
+  .svp-player strong { font-size:clamp(18px,1.4vw,26px); }
+}
+@media(min-width:960px) and (max-width:1279px) {
+  .svp button.svp-match { grid-template-columns:auto 1fr; }
+  .svp-score { grid-column:1/-1; grid-row:3; }
+  .svp-date { grid-row:3; text-align:right; }
+}
+@media(max-width:959px) {
+  .mini-col .mini-lbl,.mini-col .bar-value { font-size:10px; }
+  .svp-match .avatar { grid-row:1/3; }
+  .svp-data,.svp-date { grid-column:2/-1; }
+  .svp-date { grid-column:1/-1; }
+  .svp button.svp-match { gap:6px; padding:10px; }
+  .svp-player strong { font-size:15px; }
+  .svp-data { font-size:11px; }
+  .svp-data b { display:block; }
 }
 </style>
 </head>
@@ -1337,17 +1389,24 @@ function avatarHtml(champion, portrait, sizeClass = "") {
   </div>`;
 }
 
+function showHours(button, daily) {
+  const panel = button.closest(".activity");
+  const g = REPORT_DATA.group;
+  panel.querySelector(".hour-plot").innerHTML = renderMiniHourly(daily ? g.busiestDay.hourly : g.hourly);
+  panel.querySelectorAll("button").forEach(btn => btn.setAttribute("aria-pressed",btn === button));
+}
+
 function renderMiniHourly(hourly, peakH = null) {
   const maxV = Math.max(...hourly, 1);
   return `<div class="mini-bars">
     ${hourly.map((v, h) => {
-      const pct = Math.max(5, Math.round((v / maxV) * 100));
+      const pct = v / maxV * 100;
       const isPeak = peakH !== null ? h === peakH : v === maxV;
       const isNight = h >= 0 && h <= 5;
       const cls = isPeak ? 'peak' : (isNight ? 'night' : '');
       const lbl = (h % 4 === 0) ? `${h}h` : '';
-      return `<div class="mini-col" title="${h}:00 · ${v}场">
-        <div class="mini-fill ${cls}" style="height:${pct}%"></div>
+      return `<div class="mini-col" style="--height:${pct}%" title="${h}:00 · ${v}场">
+        ${isPeak ? `<b class="bar-value">${v}</b>` : ""}<div class="mini-fill ${cls}"></div>
         <div class="mini-lbl">${lbl}</div>
       </div>`;
     }).join("")}
@@ -1358,11 +1417,11 @@ function renderMiniMonthly(monthly) {
   const maxV = Math.max(...monthly.map(m => m.games), 1);
   return `<div class="mini-bars">
     ${monthly.map(m => {
-      const pct = Math.max(8, Math.round((m.games / maxV) * 100));
+      const pct = m.games / maxV * 100;
       const isPeak = m.games === maxV;
-      return `<div class="mini-col" title="${m.month} · ${m.games}场">
-        <div style="font-size:var(--caption);color:var(--gold-bright)">${m.games}</div>
-        <div class="mini-fill ${isPeak ? 'peak' : ''}" style="height:${pct}%"></div>
+      return `<div class="mini-col" style="--height:${pct}%" title="${m.month} · ${m.games}场">
+        <div class="bar-value">${m.games}</div>
+        <div class="mini-fill ${isPeak ? 'peak' : ''}"></div>
         <div class="mini-lbl">${m.month.slice(5)}月</div>
       </div>`;
     }).join("")}
@@ -1705,21 +1764,20 @@ function buildCoverSlides() {
     },
     {
       title: "最热闹的一天",
-      html: `<section class="slide">
+      html: `<section class="slide memory">
         <div class="reveal d1 kicker">SHARED MEMORY · 共同记忆</div>
-        <h2 class="reveal d1 headline">还记得最热闹的那天吗？</h2>
-        <div class="hex-line"></div>
-        <div class="reveal d2 glass hex-corners" style="margin-bottom:12px;">
-          <div class="lbl-row" style="font-size:var(--label);color:var(--cyan);font-weight:700;">${ico("calendar", "sm cyan")} ${esc(g.busiestDay.date)}</div>
-          <div class="big-stat" style="margin:6px 0;">${g.busiestDay.playerCount} 人上线</div>
-          <div style="font-size:var(--copy);color:#c9d4e6;">那一天，大家在嚎哭深渊一共打了 <strong style="color:var(--gold-bright)">${g.busiestDay.games} 场</strong> 海克斯大乱斗。</div>
-          <div class="chip-row">
-            ${g.busiestDay.players.map(n => `<span class="chip gold" style="cursor:pointer" onclick="switchView('${esc(n)}')">${esc(n)}</span>`).join("")}
-          </div>
+        <h2 class="reveal d1 headline">最热闹的一天</h2>
+        <div class="reveal d2 attendance">
+          <div><strong>${esc(g.busiestDay.date)}</strong><span>${g.busiestDay.playerCount} 人上线　共打了 ${g.busiestDay.games} 场</span></div>
+          <div class="attendees">${g.busiestDay.players.map(n => `<button onclick="switchView('${esc(n)}')">${esc(n)}</button>`).join("")}</div>
         </div>
-        <div class="reveal d3 glass">
-          <div class="lbl-row" style="font-size:var(--label);color:var(--muted);margin-bottom:4px;">${ico("clock", "sm gold")} 全年开局时段 · 紫色代表凌晨</div>
-          ${renderMiniHourly(g.hourly)}
+        <div class="reveal d3 activity">
+          <div class="chart-heading">
+            <b>每小时开局数</b>
+            <div><button aria-pressed="true" onclick="showHours(this,true)">当天</button><button aria-pressed="false" onclick="showHours(this,false)">全年</button></div>
+          </div>
+          <div class="hour-plot">${renderMiniHourly(g.busiestDay.hourly)}</div>
+          <div class="chart-key">紫色为凌晨 0–5 点 · 金色为开局高峰</div>
         </div>
       </section>`
     },
@@ -1808,31 +1866,22 @@ function buildCoverSlides() {
     },
     {
       title: "意难平孤勇者",
-      html: `<section class="slide">
+      html: `<section class="slide svp">
         <div class="reveal d1 kicker">UNFORGETTABLE SVP · 意难平高光</div>
-        <h2 class="reveal d1 headline">虽败犹荣的孤勇者名场面</h2>
-        <div class="hex-line"></div>
-        <p class="reveal d2 subcopy" style="margin-bottom:10px;">
-          有些对局虽然水晶碎了，但你们的逆天操作值得被记进年度史册。点击卡片查看 TA 的完整报告：
-        </p>
-        <div class="reveal d3 stack">
+        <h2 class="reveal d1 headline">虽败犹荣的名场面</h2>
+        <div class="reveal d2 svp-list">
           ${g.topGroupSvp.map(item => `
-            <div class="glass svp-frame" style="padding:9px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(item.player)}')">
-              ${avatarHtml(item.champion, item.portrait)}
-              <div style="flex:1;min-width:0;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);">${esc(item.player)}</span>
-                  <span class="chip rose" style="margin:0;padding:1px 7px;font-size:var(--caption);">败方 SVP · ${item.score}分</span>
-                </div>
-                <div style="font-size:var(--label);color:#ffe2ec;font-weight:700;margin-top:2px;">
-                  ${esc(item.champion)} · ${esc(item.kda)} · 队内 ${item.dmgShare}% 输出
-                </div>
-                <div style="font-size:var(--caption);color:var(--muted);margin-top:1px;">
-                  ${esc(item.date)} · 输出 ${item.dmg.toLocaleString()} · 参团 ${item.kp}%${item.is1v9 ? ' · 一拖四尽力局' : ''}
-                </div>
-              </div>
-            </div>
-          `).join("")}
+            <button class="svp-match" onclick="switchView('${esc(item.player)}')">
+              ${avatarHtml(item.champion,item.portrait)}
+              <span class="svp-player"><strong>${esc(item.player)}</strong>${esc(item.champion)} · ${esc(item.kda)}</span>
+              <span class="svp-score">SVP ${item.score}</span>
+              <span class="svp-data">
+                <span>输出 <b>${item.dmg.toLocaleString()}</b></span>
+                <span>队内占比 <b>${item.dmgShare}%</b></span>
+                <span>参团 <b>${item.kp}%</b></span>
+              </span>
+              <span class="svp-date">${esc(item.date)}${item.is1v9 ? '　·　一拖四' : ''}　↗</span>
+            </button>`).join("")}
         </div>
       </section>`
     },
@@ -3536,6 +3585,14 @@ function switchView(viewId, updateHash = true) {
   const deck = document.getElementById("deck");
   deck.scrollTop = 0;
   deck.innerHTML = currentSlideMeta.map(s => s.html).join("");
+
+  // Let gaps absorb spare height without forcing short screens to scroll.
+  for (const block of deck.querySelectorAll(".slide:not(.memory,.svp) > :is(.d3,.d4,.stack):not(:first-child)")) {
+    if (block.previousElementSibling.matches(".section-label,.headline,.kicker")) continue;
+    const gap = document.createElement("div");
+    gap.className = "flow-gap";
+    block.before(gap);
+  }
 
   const track = document.getElementById("progressTrack");
   track.innerHTML = currentSlideMeta.map((_, i) =>

@@ -496,6 +496,7 @@ def build_report_data() -> dict[str, Any]:
 
     # Group-level aggregations over unique matches
     group_hourly = [0] * 24
+    hours_by_day = defaultdict(lambda: [0] * 24)
     day_players: dict[str, set[str]] = defaultdict(set)
     day_games: Counter[str] = Counter()
     squad_stats: dict[tuple[str, ...], dict[str, Any]] = defaultdict(
@@ -546,6 +547,7 @@ def build_report_data() -> dict[str, Any]:
 
         if dtime:
             group_hourly[dtime.hour] += 1
+            hours_by_day[played_on][dtime.hour] += 1
         if played_on:
             day_games[played_on] += 1
 
@@ -665,6 +667,7 @@ def build_report_data() -> dict[str, Any]:
         "playerCount": len(day_players[busiest_date]) if busiest_date else 0,
         "players": sorted(day_players[busiest_date]) if busiest_date else [],
         "games": day_games[busiest_date] if busiest_date else 0,
+        "hourly": hours_by_day[busiest_date],
     }
 
     # Build per-player stats
