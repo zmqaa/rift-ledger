@@ -1,5 +1,7 @@
+mod matches;
 mod merge;
 
+use matches::{hydrate_record, store_scoreboards};
 use merge::merge_record;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -14,7 +16,10 @@ use std::{
 const ARCHIVE: &str = "recent.json";
 const PREVIEW_SNAPSHOT: &str = "violetad-81583-offline.json";
 const PLAYERS: &str = "players";
+const MATCHES: &str = "matches";
 const INDEX: &str = "index.json";
+const INDEX_VERSION: u32 = 2;
+const SNAPSHOT_VERSION: u32 = 2;
 
 #[derive(Deserialize, Serialize)]
 struct IndexEntry {
@@ -130,10 +135,11 @@ fn read_index(directory: &Path) -> Result<Vec<IndexEntry>, String> {
         Ok(bytes) => {
             let index: ArchiveIndex =
                 serde_json::from_slice(&bytes).map_err(|_| "快照索引格式有误。")?;
-            if index.version != 1 {
-                return Err("此版本无法读取当前快照索引。".into());
+            match index.version {
+                INDEX_VERSION => Ok(index.entries),
+                1 => migrate_v1_to_v2(directory, index.entries),
+                _ => Err("此版本无法读取当前快照索引。".into()),
             }
-            Ok(index.entries)
         }
         Err(error) if error.kind() == ErrorKind::NotFound => migrate(directory),
         Err(_) => Err("无法读取快照索引。".into()),
@@ -144,18 +150,63 @@ fn write_index(players: &Path, entries: &[IndexEntry], stamp: u128) -> Result<()
     write_json(
         players,
         INDEX,
-        &json!({ "version": 1, "entries": entries }),
+        &json!({ "version": INDEX_VERSION, "entries": entries }),
         stamp,
     )
+}
+
+fn strip_scoreboards_for_disk(snapshot: &Value) -> Value {
+    let mut compact = snapshot.clone();
+    compact["version"] = json!(SNAPSHOT_VERSION);
+    if let Some(rec) = compact.get_mut("record").and_then(Value::as_object_mut) {
+        rec.insert("scoreboards".into(), json!({}));
+    }
+    compact
+}
+
+fn migrate_v1_to_v2(directory: &Path, v1_entries: Vec<IndexEntry>) -> Result<Vec<IndexEntry>, String> {
+    let players = directory.join(PLAYERS);
+    let matches_dir = directory.join(MATCHES);
+    let now = timestamp()?.as_nanos();
+    let mut new_entries = Vec::with_capacity(v1_entries.len());
+    let mut old_files = Vec::with_capacity(v1_entries.len());
+
+    for (position, entry) in v1_entries.iter().enumerate() {
+        let raw = read_player_raw(&players, entry)?;
+        store_scoreboards(
+            &matches_dir,
+            &raw["record"],
+            now.saturating_add((position as u128) * 1000),
+        )?;
+        let compact = strip_scoreboards_for_disk(&raw);
+        let new_entry = write_player(&players, &compact, now, position)?;
+        new_entries.push(new_entry);
+        old_files.push(entry.file.clone());
+    }
+
+    write_index(&players, &new_entries, now)?;
+    for file in old_files {
+        if let Ok(path) = player_path(&players, &file) {
+            let _ = fs::remove_file(path);
+        }
+    }
+    Ok(new_entries)
 }
 
 fn migrate(directory: &Path) -> Result<Vec<IndexEntry>, String> {
     let legacy = read_legacy(directory)?;
     let players = directory.join(PLAYERS);
+    let matches_dir = directory.join(MATCHES);
     let now = timestamp()?.as_nanos();
     let mut index = Vec::with_capacity(legacy.len());
     for (position, snapshot) in legacy.iter().enumerate() {
-        index.push(write_player(&players, snapshot, now, position)?);
+        store_scoreboards(
+            &matches_dir,
+            &snapshot["record"],
+            now.saturating_add((position as u128) * 1000),
+        )?;
+        let compact = strip_scoreboards_for_disk(snapshot);
+        index.push(write_player(&players, &compact, now, position)?);
     }
     // Publish the index only when every player file is complete.
     write_index(&players, &index, now)?;
@@ -175,11 +226,20 @@ fn player_path(players: &Path, file: &str) -> Result<PathBuf, String> {
     Ok(players.join(file))
 }
 
-fn read_player(players: &Path, entry: &IndexEntry) -> Result<Value, String> {
+fn read_player_raw(players: &Path, entry: &IndexEntry) -> Result<Value, String> {
     let bytes = fs::read(player_path(players, &entry.file)?).map_err(|_| "无法读取玩家快照。")?;
     let snapshot: Value = serde_json::from_slice(&bytes).map_err(|_| "玩家快照格式有误。")?;
     if key(&snapshot["record"]) != key(&entry.summary) {
         return Err("玩家快照与索引不一致。".into());
+    }
+    Ok(snapshot)
+}
+
+fn read_player(directory: &Path, entry: &IndexEntry) -> Result<Value, String> {
+    let players = directory.join(PLAYERS);
+    let mut snapshot = read_player_raw(&players, entry)?;
+    if snapshot["version"].as_u64() == Some(SNAPSHOT_VERSION as u64) {
+        hydrate_record(&directory.join(MATCHES), &mut snapshot["record"])?;
     }
     Ok(snapshot)
 }
@@ -191,7 +251,7 @@ fn read_one(directory: &Path, identity: &Value) -> Result<Value, String> {
         .iter()
         .find(|entry| key(&entry.summary) == key(identity))
         .ok_or("这份快照已不存在，请重新打开应用。")?;
-    read_player(&directory.join(PLAYERS), entry)
+    read_player(directory, entry)
 }
 
 fn write_player(
@@ -227,17 +287,20 @@ fn save(directory: &Path, mut record: Value) -> Result<Value, String> {
     }
     let _lock = lock_archive(directory)?;
     let players = directory.join(PLAYERS);
+    let matches_dir = directory.join(MATCHES);
     let mut entries = read_index(directory)?;
     let previous = entries
         .iter()
         .position(|entry| key(&entry.summary) == key(&record))
         .map(|position| entries.remove(position));
     if let Some(previous) = &previous {
-        merge_record(&mut record, &read_player(&players, previous)?["record"])?;
+        merge_record(&mut record, &read_player(directory, previous)?["record"])?;
     }
     let now = timestamp()?;
-    let mut snapshot = json!({ "version": 1, "record": record, "savedAt": now.as_millis() as u64 });
-    let entry = write_player(&players, &snapshot, now.as_nanos(), 0)?;
+    store_scoreboards(&matches_dir, &record, now.as_nanos())?;
+    let mut snapshot = json!({ "version": SNAPSHOT_VERSION, "record": record, "savedAt": now.as_millis() as u64 });
+    let compact = strip_scoreboards_for_disk(&snapshot);
+    let entry = write_player(&players, &compact, now.as_nanos(), 0)?;
     snapshot["summary"] = entry.summary.clone();
     entries.insert(0, entry);
     if let Err(error) = write_index(&players, &entries, now.as_nanos()) {
@@ -523,18 +586,158 @@ mod tests {
         assert_eq!(entries[0].file, other_file);
         assert_eq!(fs::read(players.join(&other_file)).unwrap(), other_bytes);
         assert_eq!(
-            read_player(&players, &entries[0]).unwrap()["record"],
+            read_player(&directory, &entries[0]).unwrap()["record"],
             other_region
         );
         assert!(!players.join(&legacy[0].file).exists());
         assert_eq!(fs::read_to_string(directory.join(ARCHIVE)).unwrap(), backup);
-        for entry in fs::read_dir(&players).unwrap() {
-            fs::remove_file(entry.unwrap().path()).unwrap();
+        fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
+    fn shares_match_scoreboards_across_players_and_hydrates_focus_by_identity() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory =
+            std::env::temp_dir().join(format!("rift-v2-shared-{}-{stamp}", std::process::id()));
+        fs::create_dir(&directory).unwrap();
+
+        let mut player_a = record("HN1", 101, 20, 900, 901);
+        player_a["name"] = json!("Alpha");
+        player_a["tag"] = json!("1001");
+        player_a["puuid"] = json!("puuid-a");
+        player_a["scoreboards"] = json!({
+            "900": [
+                { "slot": 1, "team": 100, "puuid": "puuid-a", "name": "Alpha#1001", "champion": "盖伦", "focus": true, "won": true, "kills": 3, "deaths": 1, "assists": 2, "damage": 12000, "damageTaken": null },
+                { "slot": 2, "team": 100, "puuid": "puuid-b", "name": "Beta#2002", "champion": "拉克丝", "focus": false, "won": true, "kills": 5, "deaths": 2, "assists": 9, "damage": 18000, "damageTaken": null }
+            ]
+        });
+
+        let mut player_b = record("HN1", 202, 20, 900, 901);
+        player_b["name"] = json!("Beta");
+        player_b["tag"] = json!("2002");
+        player_b["puuid"] = json!("puuid-b");
+        player_b["matches"][0]["champion"] = json!("拉克丝");
+        player_b["matches"][0]["kills"] = json!(5);
+        player_b["matches"][0]["deaths"] = json!(2);
+        player_b["matches"][0]["assists"] = json!(9);
+        player_b["scoreboards"] = json!({
+            "900": [
+                { "slot": 1, "team": 100, "puuid": "puuid-a", "name": "Alpha#1001", "champion": "盖伦", "focus": false, "won": true, "kills": 3, "deaths": 1, "assists": 2, "damage": 12000, "damageTaken": 25000 },
+                { "slot": 2, "team": 100, "puuid": "puuid-b", "name": "Beta#2002", "champion": "拉克丝", "focus": true, "won": true, "kills": 5, "deaths": 2, "assists": 9, "damage": 18000, "damageTaken": 9000 }
+            ]
+        });
+
+        save(&directory, player_a.clone()).unwrap();
+        save(&directory, player_b.clone()).unwrap();
+
+        // Shared shard must exist and contain no `focus` key
+        let shard_raw: Value = serde_json::from_slice(
+            &fs::read(directory.join(MATCHES).join("HN1-2026-12.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(shard_raw["scoreboards"]["900"][0].get("focus").is_none());
+        assert_eq!(shard_raw["scoreboards"]["900"][0]["damageTaken"], 25000);
+
+        // Reading player A dynamically hydrates focus=true ONLY on Alpha, AND inherits Beta's damageTaken!
+        let loaded_a = read_one(&directory, &player_a).unwrap()["record"].clone();
+        assert_eq!(loaded_a["scoreboards"]["900"][0]["focus"], true);
+        assert_eq!(loaded_a["scoreboards"]["900"][1]["focus"], false);
+        assert_eq!(loaded_a["scoreboards"]["900"][0]["damageTaken"], 25000);
+
+        // Reading player B dynamically hydrates focus=true ONLY on Beta!
+        let loaded_b = read_one(&directory, &player_b).unwrap()["record"].clone();
+        assert_eq!(loaded_b["scoreboards"]["900"][0]["focus"], false);
+        assert_eq!(loaded_b["scoreboards"]["900"][1]["focus"], true);
+
+        fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires an explicitly authorized, logged-in local League client"]
+    fn live_batch_refresh_all_snapshots() {
+        let dir = directory().expect("snapshots dir not found");
+        println!("Snapshots directory: {}", dir.display());
+        let entries = {
+            let _lock = lock_archive(&dir).expect("failed to lock archive");
+            read_index(&dir).expect("failed to read/migrate index")
+        };
+        println!("Index ready (v2 migrated if needed): {} entries.", entries.len());
+
+        let limit: usize = std::env::var("RIFT_LEDGER_BATCH_LIMIT")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(1000);
+
+        let mut seen = std::collections::HashSet::new();
+        let mut targets = Vec::new();
+        if let Ok(custom) = std::env::var("RIFT_LEDGER_BATCH_TARGETS") {
+            for item in custom.split(',') {
+                let riot_id = item.trim();
+                if !riot_id.is_empty() && seen.insert(riot_id.to_owned()) {
+                    targets.push(riot_id.to_owned());
+                }
+            }
+        } else {
+            for entry in &entries {
+                let name = entry.summary["name"].as_str().unwrap_or("").trim();
+                let tag = entry.summary["tag"].as_str().unwrap_or("").trim();
+                if !name.is_empty() && !tag.is_empty() {
+                    let riot_id = format!("{name}#{tag}");
+                    if seen.insert(riot_id.clone()) {
+                        targets.push(riot_id);
+                    }
+                }
+            }
         }
-        fs::remove_dir(players).unwrap();
-        for entry in fs::read_dir(&directory).unwrap() {
-            fs::remove_file(entry.unwrap().path()).unwrap();
+        println!("Refreshing {} players with limit={} each...", targets.len(), limit);
+
+        let mut ok_count = 0usize;
+        let mut fail_count = 0usize;
+        for (idx, riot_id) in targets.iter().enumerate() {
+            let t0 = std::time::Instant::now();
+            print!("[{}/{}] Querying {} ... ", idx + 1, targets.len(), riot_id);
+            let _ = std::io::stdout().flush();
+            let fetched = tauri::async_runtime::block_on(
+                crate::sources::local::query_record(Some(riot_id), limit, || false),
+            );
+            match fetched {
+                Ok(rec) => {
+                    let val = serde_json::to_value(&rec).expect("serialize record");
+                    let fetched_len = val["matches"].as_array().map_or(0, Vec::len);
+                    let partial = val["partial"].as_bool().unwrap_or(false);
+                    let has_puuid = val["puuid"].as_str().is_some_and(|s| !s.is_empty());
+                    match save(&dir, val) {
+                        Ok(saved) => {
+                            let total_len = saved["summary"]["matchCount"].as_u64().unwrap_or(0);
+                            println!(
+                                "OK in {:.1}s | fetched={} (partial={}) | total={} | puuid={}",
+                                t0.elapsed().as_secs_f64(),
+                                fetched_len,
+                                partial,
+                                total_len,
+                                has_puuid
+                            );
+                            ok_count += 1;
+                        }
+                        Err(e) => {
+                            println!("SAVE FAILED: {e}");
+                            fail_count += 1;
+                        }
+                    }
+                }
+                Err(e) => {
+                    println!("QUERY FAILED in {:.1}s: {:?}", t0.elapsed().as_secs_f64(), e);
+                    fail_count += 1;
+                }
+            }
+            if idx + 1 < targets.len() {
+                std::thread::sleep(std::time::Duration::from_millis(1200));
+            }
         }
-        fs::remove_dir(directory).unwrap();
+        println!("Batch refresh complete: {} succeeded, {} failed.", ok_count, fail_count);
+        assert_eq!(fail_count, 0, "Some players failed during batch refresh");
     }
 }

@@ -140,6 +140,17 @@ struct Stats {
     largest_critical_strike: Option<u64>,
     longest_time_spent_living: Option<u32>,
     enemy_missing_pings: Option<u32>,
+    first_blood_kill: Option<bool>,
+    double_kills: Option<u32>,
+    gold_spent: Option<u64>,
+    all_in_pings: Option<u32>,
+    assist_me_pings: Option<u32>,
+    get_back_pings: Option<u32>,
+    on_my_way_pings: Option<u32>,
+    spell1_casts: Option<u32>,
+    spell2_casts: Option<u32>,
+    spell3_casts: Option<u32>,
+    spell4_casts: Option<u32>,
     challenges: Option<Challenges>,
 }
 
@@ -157,6 +168,15 @@ struct Challenges {
     survived_three_immobilizes_in_fight: Option<f64>,
     outnumbered_kills: Option<f64>,
     solo_kills: Option<f64>,
+    ability_uses: Option<f64>,
+    effective_heal_and_shielding: Option<f64>,
+    flawless_aces: Option<f64>,
+    had_open_nexus: Option<f64>,
+    kills_near_enemy_turret: Option<f64>,
+    kills_under_own_turret: Option<f64>,
+    knock_enemy_into_team_and_kill: Option<f64>,
+    multikills_after_aggressive_flash: Option<f64>,
+    took_large_damage_survived: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -183,6 +203,46 @@ struct HextechPlayerStats {
     survived_three_immobilizes_in_fight: Option<f64>,
     outnumbered_kills: Option<f64>,
     solo_kills: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    first_blood_kill: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    double_kills: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gold_spent: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    all_in_pings: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assist_me_pings: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    get_back_pings: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    on_my_way_pings: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spell1_casts: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spell2_casts: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spell3_casts: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spell4_casts: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ability_uses: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    effective_heal_and_shielding: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    flawless_aces: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    had_open_nexus: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kills_near_enemy_turret: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kills_under_own_turret: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    knock_enemy_into_team_and_kill: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    multikills_after_aggressive_flash: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    took_large_damage_survived: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -190,6 +250,8 @@ struct HextechPlayerStats {
 struct ScoreboardRow {
     slot: u32,
     team: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    puuid: Option<String>,
     name: Option<String>,
     champion: String,
     focus: bool,
@@ -224,6 +286,8 @@ pub struct LocalRecord {
     source: &'static str,
     partial: bool,
     own: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    puuid: Option<String>,
     name: String,
     tag: String,
     number: String,
@@ -408,12 +472,15 @@ impl Game {
             .iter()
             .map(|player| {
                 let stats = &player.stats;
+                let identity = self.identity(player.participant_id);
                 ScoreboardRow {
                     slot: player.participant_id,
                     team: player.team_id,
-                    name: self
-                        .identity(player.participant_id)
-                        .and_then(IdentityPlayer::display_name),
+                    puuid: identity
+                        .map(|entry| entry.puuid.trim())
+                        .filter(|puuid| !puuid.is_empty())
+                        .map(str::to_owned),
+                    name: identity.and_then(IdentityPlayer::display_name),
                     champion: champion_name(names, player.champion_id),
                     focus: player.participant_id == focus,
                     won: stats.win,
@@ -461,6 +528,26 @@ impl Game {
                             survived_three_immobilizes_in_fight: challenges.and_then(|stats| stats.survived_three_immobilizes_in_fight),
                             outnumbered_kills: challenges.and_then(|stats| stats.outnumbered_kills),
                             solo_kills: challenges.and_then(|stats| stats.solo_kills),
+                            first_blood_kill: stats.first_blood_kill,
+                            double_kills: stats.double_kills,
+                            gold_spent: stats.gold_spent,
+                            all_in_pings: stats.all_in_pings,
+                            assist_me_pings: stats.assist_me_pings,
+                            get_back_pings: stats.get_back_pings,
+                            on_my_way_pings: stats.on_my_way_pings,
+                            spell1_casts: stats.spell1_casts,
+                            spell2_casts: stats.spell2_casts,
+                            spell3_casts: stats.spell3_casts,
+                            spell4_casts: stats.spell4_casts,
+                            ability_uses: challenges.and_then(|stats| stats.ability_uses),
+                            effective_heal_and_shielding: challenges.and_then(|stats| stats.effective_heal_and_shielding),
+                            flawless_aces: challenges.and_then(|stats| stats.flawless_aces),
+                            had_open_nexus: challenges.and_then(|stats| stats.had_open_nexus),
+                            kills_near_enemy_turret: challenges.and_then(|stats| stats.kills_near_enemy_turret),
+                            kills_under_own_turret: challenges.and_then(|stats| stats.kills_under_own_turret),
+                            knock_enemy_into_team_and_kill: challenges.and_then(|stats| stats.knock_enemy_into_team_and_kill),
+                            multikills_after_aggressive_flash: challenges.and_then(|stats| stats.multikills_after_aggressive_flash),
+                            took_large_damage_survived: challenges.and_then(|stats| stats.took_large_damage_survived),
                         }
                     }),
                 }
@@ -762,6 +849,7 @@ async fn read_record(
         source: if extended { "sgp" } else { "lcu" },
         partial,
         own,
+        puuid: (!summoner.puuid.trim().is_empty()).then(|| summoner.puuid.trim().to_owned()),
         name: summoner.game_name,
         tag: summoner.tag_line,
         number: summoner.summoner_id.to_string(),
@@ -1085,6 +1173,76 @@ mod tests {
         println!("Hextech: {games_with_version}/{hextech_games} games with a version, {} rows with time spent dead, {} with crowd control time.",
             enriched_rows.clone().filter(|row| row.total_time_spent_dead.is_some()).count(),
             enriched_rows.filter(|row| row.time_ccing_others.is_some()).count());
+    }
+
+    #[test]
+    #[ignore = "requires explicit live SGP authorization and a signed-in local client"]
+    fn live_probe_extended_fields() {
+        let target = std::env::var("RIFT_LEDGER_PROBE_RIOT_ID").ok();
+        let result = tauri::async_runtime::block_on(query_record(target.as_deref(), 30, || false));
+        let record = result.expect("failed to query live client");
+        let val = serde_json::to_value(&record).expect("serialize failed");
+        println!(
+            "Source: {} | Matches: {} | Record puuid present: {}",
+            record.source,
+            record.matches.len(),
+            record.puuid.as_ref().is_some_and(|p| !p.is_empty())
+        );
+        let hex_ids: std::collections::HashSet<&str> = record
+            .matches
+            .iter()
+            .filter(|m| m.mode == "海克斯大乱斗")
+            .map(|m| m.id.as_str())
+            .collect();
+        let all_rows: Vec<&serde_json::Value> = val["scoreboards"]
+            .as_object()
+            .into_iter()
+            .flat_map(|map| map.iter())
+            .filter(|(id, _)| hex_ids.is_empty() || hex_ids.contains(id.as_str()))
+            .flat_map(|(_, rows)| rows.as_array().into_iter().flatten())
+            .collect();
+        let total = all_rows.len();
+        let puuid_ok = all_rows
+            .iter()
+            .filter(|r| r["puuid"].as_str().is_some_and(|s| !s.is_empty()))
+            .count();
+        println!("Inspected {} Hextech matches ({} player rows) | puuid populated: {}/{}", hex_ids.len(), total, puuid_ok, total);
+
+        let fields = [
+            "pentaKills", "quadraKills", "tripleKills", "largestKillingSpree",
+            "largestCriticalStrike", "longestTimeSpentLiving", "enemyMissingPings",
+            "survivedSingleDigitHpCount", "saveAllyFromDeath", "dodgeSkillShotsSmallWindow",
+            "survivedThreeImmobilizesInFight", "outnumberedKills", "soloKills",
+            "firstBloodKill", "doubleKills", "goldSpent", "allInPings", "assistMePings",
+            "getBackPings", "onMyWayPings", "spell1Casts", "spell2Casts", "spell3Casts",
+            "spell4Casts", "abilityUses", "effectiveHealAndShielding", "flawlessAces",
+            "hadOpenNexus", "killsNearEnemyTurret", "killsUnderOwnTurret",
+            "knockEnemyIntoTeamAndKill", "multikillsAfterAggressiveFlash", "tookLargeDamageSurvived",
+        ];
+        for f in fields {
+            let mut present = 0usize;
+            let mut nonzero = 0usize;
+            let mut max_v: f64 = 0.0;
+            for r in &all_rows {
+                let v = &r[f];
+                if v.is_null() {
+                    continue;
+                }
+                present += 1;
+                let num = if let Some(b) = v.as_bool() {
+                    if b { 1.0 } else { 0.0 }
+                } else {
+                    v.as_f64().unwrap_or(0.0)
+                };
+                if num > 0.0 {
+                    nonzero += 1;
+                    if num > max_v {
+                        max_v = num;
+                    }
+                }
+            }
+            println!("  {f:<34} | present: {present:3}/{total} | nonzero: {nonzero:3} | max: {max_v:.1}");
+        }
     }
 
 }

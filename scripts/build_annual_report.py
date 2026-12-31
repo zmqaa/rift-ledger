@@ -125,6 +125,11 @@ PLAYER_PROFILES: dict[str, dict[str, Any]] = {
         "flavor": "五百多场就玩遍 152 位英雄，对「闪光弹」与「基石法师」有着惊人的独家偏爱——不求专精一角，只求把海克斯的快乐体验到极致！",
         "badge": "闪光弹艺术家",
     },
+    "白金之星": {
+        "title": "疾风爆发法师",
+        "flavor": "暗黑元首、凯隐与火男的常驻玩家，偏爱「超坚定风采」与「速度恶魔」，晚间黄金档一登场就是高爆发团战发动机。",
+        "badge": "爆发核心",
+    },
 }
 
 NEW_LCU_FIELDS = (
@@ -296,8 +301,24 @@ def calc_heatmap_2026(day_counts: Counter[str]) -> list[int]:
     return [day_counts.get((start + dt.timedelta(days=i)).isoformat(), 0) for i in range(365)]
 
 
+MATCHES_DIR = ROOT / "snapshots" / "matches"
+
+
+def load_shared_scoreboards() -> dict[str, list[dict[str, Any]]]:
+    shared: dict[str, list[dict[str, Any]]] = {}
+    if not MATCHES_DIR.is_dir():
+        return shared
+    for shard in sorted(MATCHES_DIR.glob("*.json")):
+        doc = load_json(shard)
+        for mid, rows in (doc.get("scoreboards") or {}).items():
+            if isinstance(rows, list) and rows:
+                shared[str(mid)] = rows
+    return shared
+
+
 def load_snapshots() -> list[dict[str, Any]]:
     index = load_json(SNAPSHOTS_DIR / "index.json")
+    shared_scoreboards = load_shared_scoreboards()
     by_player: dict[str, tuple[int, dict[str, Any]]] = {}
     for entry in index.get("entries", []):
         path = SNAPSHOTS_DIR / entry["file"]
@@ -308,6 +329,12 @@ def load_snapshots() -> list[dict[str, Any]]:
         name = rec.get("name") or entry.get("summary", {}).get("name")
         if not name:
             continue
+        if shared_scoreboards:
+            sbs = rec.setdefault("scoreboards", {})
+            for m in rec.get("matches") or []:
+                mid = str(m.get("id") or "")
+                if mid and not sbs.get(mid) and mid in shared_scoreboards:
+                    sbs[mid] = shared_scoreboards[mid]
         saved_at = blob.get("savedAt") or entry.get("summary", {}).get("savedAt") or 0
         if name not in by_player or saved_at > by_player[name][0]:
             by_player[name] = (saved_at, rec)
@@ -326,12 +353,21 @@ def build_report_data() -> dict[str, Any]:
     records = load_snapshots()
     roster_names = [r["name"] for r in records]
     roster_set = set(roster_names)
+    puuid_to_name = {
+        r["puuid"].strip(): r["name"]
+        for r in records
+        if isinstance(r.get("puuid"), str) and r["puuid"].strip()
+    }
     riot_to_name = {f"{r['name']}#{r['tag']}": r["name"] for r in records}
     # Also allow matching by prefix before #
     for r in records:
         riot_to_name[r["name"]] = r["name"]
 
-    def resolve_member(row_name: str | None) -> str | None:
+    def resolve_member(row_name: str | None, row_puuid: str | None = None) -> str | None:
+        if row_puuid:
+            hit = puuid_to_name.get(row_puuid.strip())
+            if hit:
+                return hit
         if not row_name:
             return None
         if row_name in riot_to_name:
@@ -376,7 +412,7 @@ def build_report_data() -> dict[str, Any]:
             # Find this player's row in scoreboard
             my_row = None
             for r in rows:
-                if r.get("focus") or resolve_member(r.get("name")) == pname:
+                if resolve_member(r.get("name"), r.get("puuid")) == pname or r.get("focus"):
                     my_row = r
                     break
 
@@ -388,13 +424,51 @@ def build_report_data() -> dict[str, Any]:
                 unique_matches[mid]["rows"] = rows
             elif len(rows) == 10 and len(unique_matches[mid]["rows"]) == 10:
                 # Merge any newly fetched fields into existing rows
-                existing_by_name = {r.get("name"): r for r in unique_matches[mid]["rows"]}
+                existing_by_slot = {r.get("slot"): r for r in unique_matches[mid]["rows"]}
                 for r in rows:
-                    ex = existing_by_name.get(r.get("name"))
-                    if ex:
-                        for f in NEW_LCU_FIELDS:
-                            if ex.get(f) is None and r.get(f) is not None:
-                                ex[f] = r[f]
+                    ex = existing_by_slot.get(r.get("slot"))
+                    if ex and ex.get("team") == r.get("team") and ex.get("champion") == r.get("champion"):
+                        for k_f, v_f in r.items():
+                            if k_f != "focus" and ex.get(k_f) is None and v_f is not None:
+                                ex[k_f] = v_f
+
+    # Cross-snapshot recovery: backfill any Hextech match from unique_matches
+    # where a roster member participated (matched by puuid or Name#Tag) but their
+    # own snapshot missed it due to SGP history limits.
+    player_seen_ids: dict[str, set[str]] = {
+        pname: {str(item["match"]["id"]) for item in mlist}
+        for pname, mlist in player_matches.items()
+    }
+    for mid, bundle in unique_matches.items():
+        m = bundle["match"]
+        rows = bundle["rows"]
+        for r in rows:
+            mem = resolve_member(r.get("name"), r.get("puuid"))
+            if not mem or mid in player_seen_ids[mem]:
+                continue
+            player_seen_ids[mem].add(mid)
+            synth_match = {
+                **m,
+                "champion": r.get("champion") or m.get("champion"),
+                "kills": r.get("kills") or 0,
+                "deaths": r.get("deaths") or 0,
+                "assists": r.get("assists") or 0,
+                "outcome": "win" if r.get("won") else "loss",
+            }
+            player_matches[mem].append({"match": synth_match, "rows": rows, "my_row": r})
+
+    # Refresh each player's rows reference to the most complete merged rows from unique_matches
+    for pname, mlist in player_matches.items():
+        for item in mlist:
+            mid = str(item["match"]["id"])
+            merged_rows = unique_matches.get(mid, {}).get("rows")
+            if merged_rows:
+                item["rows"] = merged_rows
+                for r in merged_rows:
+                    if resolve_member(r.get("name"), r.get("puuid")) == pname:
+                        item["my_row"] = r
+                        break
+        mlist.sort(key=lambda x: (x["match"].get("gameStartTimestamp") or 0, x["match"].get("playedOn") or "", str(x["match"]["id"])))
 
     # Global augment & item frequencies for signature ratio computation
     global_aug_counts: Counter[str] = Counter()
@@ -675,7 +749,7 @@ def build_report_data() -> dict[str, Any]:
         stealth_wins = 0
         best_stealth_win = None
 
-        # 13 new LCU fields
+        # 13+20 new LCU fields
         epic_valid = 0
         pentas = quadras = triples = 0
         max_spree = 0
@@ -688,6 +762,14 @@ def build_report_data() -> dict[str, Any]:
         survived_3cc = 0
         outnumbered_kills = 0
         solo_kills = 0
+        total_ability_uses = 0
+        max_ability_uses = 0
+        flash_multikills = 0
+        knock_into_team = 0
+        turret_kills = 0
+        flawless_aces = 0
+        first_bloods = 0
+        took_large_dmg_survived = 0
         best_crit_game = None
         best_living_game = None
 
@@ -1011,6 +1093,16 @@ def build_report_data() -> dict[str, Any]:
                 survived_3cc += int(row.get("survivedThreeImmobilizesInFight") or 0)
                 outnumbered_kills += int(row.get("outnumberedKills") or 0)
                 solo_kills += int(row.get("soloKills") or 0)
+                ab_u = int(row.get("abilityUses") or 0)
+                total_ability_uses += ab_u
+                if ab_u > max_ability_uses:
+                    max_ability_uses = ab_u
+                flash_multikills += int(row.get("multikillsAfterAggressiveFlash") or 0)
+                knock_into_team += int(row.get("knockEnemyIntoTeamAndKill") or 0)
+                turret_kills += int(row.get("killsNearEnemyTurret") or 0)
+                flawless_aces += int(row.get("flawlessAces") or 0)
+                first_bloods += 1 if row.get("firstBloodKill") else 0
+                took_large_dmg_survived += int(row.get("tookLargeDamageSurvived") or 0)
 
             # SVP / Carry1 / Carry2 / Stealth win
             t_scored = match_scores.get(mid, {}).get(my_team)
@@ -1361,6 +1453,14 @@ def build_report_data() -> dict[str, Any]:
             "survived3CC": survived_3cc,
             "outnumberedKills": outnumbered_kills,
             "soloKills": solo_kills,
+            "abilityUses": total_ability_uses,
+            "maxAbilityUses": max_ability_uses,
+            "flashMultikills": flash_multikills,
+            "knockIntoTeam": knock_into_team,
+            "turretKills": turret_kills,
+            "flawlessAces": flawless_aces,
+            "firstBloods": first_bloods,
+            "tookLargeDmgSurvived": took_large_dmg_survived,
         }
 
         players_out.append({
@@ -1582,6 +1682,8 @@ def build_report_data() -> dict[str, Any]:
         crit_king = max(players_out, key=lambda p: p["epicStats"]["maxCrit"])
         living_king = max(players_out, key=lambda p: p["epicStats"]["longestLivingSec"])
         outnum_king = max(players_out, key=lambda p: p["epicStats"]["outnumberedKills"])
+        ability_king = max(players_out, key=lambda p: p["epicStats"]["maxAbilityUses"])
+        flash_king = max(players_out, key=lambda p: p["epicStats"]["flashMultikills"])
         epic_moments = {
             "totalPentas": sum(p["epicStats"]["pentas"] for p in players_out),
             "totalQuadras": sum(p["epicStats"]["quadras"] for p in players_out),
@@ -1592,6 +1694,8 @@ def build_report_data() -> dict[str, Any]:
             "critKing": {"player": crit_king["name"], "value": crit_king["epicStats"]["maxCrit"], "game": crit_king["epicStats"]["bestCritGame"]},
             "livingKing": {"player": living_king["name"], "value": living_king["epicStats"]["longestLivingSec"], "game": living_king["epicStats"]["bestLivingGame"]},
             "outnumKing": {"player": outnum_king["name"], "value": outnum_king["epicStats"]["outnumberedKills"]},
+            "abilityKing": {"player": ability_king["name"], "value": ability_king["epicStats"]["maxAbilityUses"]},
+            "flashKing": {"player": flash_king["name"], "value": flash_king["epicStats"]["flashMultikills"]},
         }
 
     group_top_augs = [

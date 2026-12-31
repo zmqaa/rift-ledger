@@ -6,9 +6,13 @@ export const hextechPlayerFields = [
   "pentaKills", "quadraKills", "tripleKills", "largestKillingSpree", "largestCriticalStrike",
   "longestTimeSpentLiving", "enemyMissingPings", "survivedSingleDigitHpCount", "saveAllyFromDeath",
   "dodgeSkillShotsSmallWindow", "survivedThreeImmobilizesInFight", "outnumberedKills", "soloKills",
+  "firstBloodKill", "doubleKills", "goldSpent", "allInPings", "assistMePings", "getBackPings", "onMyWayPings",
+  "spell1Casts", "spell2Casts", "spell3Casts", "spell4Casts", "abilityUses", "effectiveHealAndShielding",
+  "flawlessAces", "hadOpenNexus", "killsNearEnemyTurret", "killsUnderOwnTurret", "knockEnemyIntoTeamAndKill",
+  "multikillsAfterAggressiveFlash", "tookLargeDamageSurvived",
 ] as const satisfies readonly (keyof ScoreboardRow)[];
 
-const scalarFields = ["name", "damage", "damageTaken", "gold", "minions", "healing", "teammateHealing",
+const scalarFields = ["puuid", "name", "damage", "damageTaken", "gold", "minions", "healing", "teammateHealing",
   ...hextechPlayerFields] as const satisfies readonly (keyof ScoreboardRow)[];
 
 function fillSlots(primary?: (number | null)[], fallback?: (number | null)[]) {

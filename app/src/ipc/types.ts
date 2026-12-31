@@ -55,6 +55,7 @@ export interface LocalRecord {
   source: "lcu" | "sgp";
   partial: boolean;
   own: boolean;
+  puuid?: string | null;
   name: string;
   tag: string;
   number: string;
@@ -90,6 +91,7 @@ export interface LocalAnalysisRequest {
 export interface ScoreboardRow {
   slot: number;
   team: number;
+  puuid?: string | null;
   name: string | null;
   champion: string;
   focus: boolean;
@@ -127,6 +129,26 @@ export interface ScoreboardRow {
   survivedThreeImmobilizesInFight?: number | null;
   outnumberedKills?: number | null;
   soloKills?: number | null;
+  firstBloodKill?: boolean | null;
+  doubleKills?: number | null;
+  goldSpent?: number | null;
+  allInPings?: number | null;
+  assistMePings?: number | null;
+  getBackPings?: number | null;
+  onMyWayPings?: number | null;
+  spell1Casts?: number | null;
+  spell2Casts?: number | null;
+  spell3Casts?: number | null;
+  spell4Casts?: number | null;
+  abilityUses?: number | null;
+  effectiveHealAndShielding?: number | null;
+  flawlessAces?: number | null;
+  hadOpenNexus?: number | null;
+  killsNearEnemyTurret?: number | null;
+  killsUnderOwnTurret?: number | null;
+  knockEnemyIntoTeamAndKill?: number | null;
+  multikillsAfterAggressiveFlash?: number | null;
+  tookLargeDamageSurvived?: number | null;
 }
 
 export interface Teammate {

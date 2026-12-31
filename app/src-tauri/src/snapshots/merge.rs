@@ -7,6 +7,11 @@ pub(super) fn merge_record(record: &mut Value, older: &Value) -> Result<(), Stri
     if record["region"].as_str().is_none_or(str::is_empty) {
         return Ok(());
     }
+    if record["puuid"].as_str().is_none_or(str::is_empty) {
+        if let Some(puuid) = older["puuid"].as_str().filter(|p| !p.is_empty()) {
+            record["puuid"] = json!(puuid);
+        }
+    }
     let invalid = || "无法合并格式无效的战绩。".to_owned();
     let Value::Object(mut scoreboards) = record["scoreboards"].take() else {
         return Err(invalid());
@@ -96,10 +101,16 @@ pub(super) fn merge_record(record: &mut Value, older: &Value) -> Result<(), Stri
                 rows.iter().filter_map(move |row| {
                     let row_team = row["team"].as_u64().filter(|team| *team != 0)?;
                     let name = row["name"].as_str()?.trim();
+                    let key = row["puuid"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|puuid| !puuid.is_empty())
+                        .map(|puuid| format!("p:{puuid}"))
+                        .unwrap_or_else(|| name.to_owned());
                     (row["focus"].as_bool() != Some(true)
                         && !name.is_empty()
                         && (row_team == team) == same_team)
-                        .then(|| (name.to_owned(), name.to_owned()))
+                        .then(|| (key, name.to_owned()))
                 })
             };
             teammates.record(game.outcome, players(true));
@@ -115,7 +126,7 @@ pub(super) fn merge_record(record: &mut Value, older: &Value) -> Result<(), Stri
     Ok(())
 }
 
-fn merge_scoreboard(newer: &[Value], older: &[Value]) -> Vec<Value> {
+pub(super) fn merge_scoreboard(newer: &[Value], older: &[Value]) -> Vec<Value> {
     let (primary, fallback) = if newer.len() >= older.len() {
         (newer, older)
     } else {
@@ -131,6 +142,7 @@ fn merge_scoreboard(newer: &[Value], older: &[Value]) -> Vec<Value> {
                     && row["champion"] == other["champion"]
             }) {
                 for field in [
+                    "puuid",
                     "name",
                     "damage",
                     "damageTaken",
@@ -162,6 +174,26 @@ fn merge_scoreboard(newer: &[Value], older: &[Value]) -> Vec<Value> {
                     "survivedThreeImmobilizesInFight",
                     "outnumberedKills",
                     "soloKills",
+                    "firstBloodKill",
+                    "doubleKills",
+                    "goldSpent",
+                    "allInPings",
+                    "assistMePings",
+                    "getBackPings",
+                    "onMyWayPings",
+                    "spell1Casts",
+                    "spell2Casts",
+                    "spell3Casts",
+                    "spell4Casts",
+                    "abilityUses",
+                    "effectiveHealAndShielding",
+                    "flawlessAces",
+                    "hadOpenNexus",
+                    "killsNearEnemyTurret",
+                    "killsUnderOwnTurret",
+                    "knockEnemyIntoTeamAndKill",
+                    "multikillsAfterAggressiveFlash",
+                    "tookLargeDamageSurvived",
                 ] {
                     if row[field].is_null() {
                         if let Some(value) = other.get(field) {

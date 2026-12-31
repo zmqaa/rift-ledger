@@ -923,6 +923,62 @@ html, body {
     margin: 4px 0;
   }
 }
+
+/* Desktop wide-card presentation (keeps mobile native below 1024px) */
+@media (min-width: 1024px) {
+  .shell {
+    padding: 24px 32px;
+    gap: 24px;
+  }
+  .stage {
+    max-width: 720px;
+    max-height: 880px;
+    border-radius: 26px;
+  }
+  .hud-top {
+    padding: 14px 24px 12px;
+  }
+  .hud-bottom {
+    padding: 10px 24px 14px;
+  }
+  .slide {
+    padding: 68px 34px 58px;
+  }
+  .headline {
+    font-size: 28px;
+  }
+  .headline.xl {
+    font-size: 38px;
+  }
+  .subcopy {
+    font-size: 14px;
+  }
+  .big-stat {
+    font-size: 40px;
+  }
+  .stat-tile {
+    padding: 13px 15px;
+  }
+  .stat-tile .val {
+    font-size: 23px;
+  }
+  .glass {
+    padding: 14px 16px;
+  }
+  .roster-mini-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+  }
+  .desktop-side {
+    margin-left: 0;
+    width: 228px;
+    max-height: 880px;
+  }
+  .side-btn {
+    padding: 9px 13px;
+    font-size: 12.5px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1738,7 +1794,9 @@ function buildCoverSlides() {
           <div style="font-size:12px;color:#dce5f4;line-height:1.65;">
             <div>一拳超人：<strong>${esc(em.critKing.player)}</strong> 单发暴击 <strong style="color:var(--cyan-soft)">${em.critKing.value.toLocaleString()}</strong></div>
             <div>最长不死：<strong>${esc(em.livingKing.player)}</strong> 连续存活 <strong style="color:var(--gold-bright)">${fmtSec(em.livingKing.value)}</strong></div>
-            <div>以少打多：<strong>${esc(em.outnumKing.player)}</strong> 触发 <strong style="color:#ff9ec0">${em.outnumKing.value} 次</strong> 反杀</div>
+            <div>以少打多：<strong>${esc(em.outnumKing.player)}</strong> 触发 <strong style="color:#ff9ec0">${em.outnumKing.value.toLocaleString()} 次</strong> 反杀</div>
+            ${em.abilityKing ? `<div>键盘终结者：<strong>${esc(em.abilityKing.player)}</strong> 单局狂按 <strong style="color:var(--cyan-soft)">${em.abilityKing.value.toLocaleString()} 次</strong> 技能</div>` : ''}
+            ${em.flashKing ? `<div>闪现收割王：<strong>${esc(em.flashKing.player)}</strong> 闪现进场多杀 <strong style="color:var(--gold-bright)">${em.flashKing.value.toLocaleString()} 次</strong></div>` : ''}
           </div>
         </div>
       </section>`
