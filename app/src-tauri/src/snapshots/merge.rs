@@ -149,6 +149,19 @@ fn merge_scoreboard(newer: &[Value], older: &[Value]) -> Vec<Value> {
                     "snowballsHit",
                     "skillshotsHit",
                     "skillshotsDodged",
+                    "pentaKills",
+                    "quadraKills",
+                    "tripleKills",
+                    "largestKillingSpree",
+                    "largestCriticalStrike",
+                    "longestTimeSpentLiving",
+                    "enemyMissingPings",
+                    "survivedSingleDigitHpCount",
+                    "saveAllyFromDeath",
+                    "dodgeSkillShotsSmallWindow",
+                    "survivedThreeImmobilizesInFight",
+                    "outnumberedKills",
+                    "soloKills",
                 ] {
                     if row[field].is_null() {
                         if let Some(value) = other.get(field) {

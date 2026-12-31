@@ -3,6 +3,9 @@ import type { LocalRecord, ScoreboardRow } from "../ipc/types";
 export const hextechPlayerFields = [
   "totalTimeSpentDead", "damageSelfMitigated", "totalDamageShieldedOnTeammates", "timeCCingOthers",
   "enemyChampionImmobilizations", "damageDealtToTurrets", "snowballsHit", "skillshotsHit", "skillshotsDodged",
+  "pentaKills", "quadraKills", "tripleKills", "largestKillingSpree", "largestCriticalStrike",
+  "longestTimeSpentLiving", "enemyMissingPings", "survivedSingleDigitHpCount", "saveAllyFromDeath",
+  "dodgeSkillShotsSmallWindow", "survivedThreeImmobilizesInFight", "outnumberedKills", "soloKills",
 ] as const satisfies readonly (keyof ScoreboardRow)[];
 
 const scalarFields = ["name", "damage", "damageTaken", "gold", "minions", "healing", "teammateHealing",

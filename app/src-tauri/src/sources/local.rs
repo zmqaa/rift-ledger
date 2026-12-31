@@ -133,6 +133,13 @@ struct Stats {
     #[serde(rename = "timeCCingOthers")]
     time_ccing_others: Option<u32>,
     damage_dealt_to_turrets: Option<u64>,
+    penta_kills: Option<u32>,
+    quadra_kills: Option<u32>,
+    triple_kills: Option<u32>,
+    largest_killing_spree: Option<u32>,
+    largest_critical_strike: Option<u64>,
+    longest_time_spent_living: Option<u32>,
+    enemy_missing_pings: Option<u32>,
     challenges: Option<Challenges>,
 }
 
@@ -144,6 +151,12 @@ struct Challenges {
     skillshots_hit: Option<f64>,
     skillshots_dodged: Option<f64>,
     first_turret_killed_time: Option<f64>,
+    survived_single_digit_hp_count: Option<f64>,
+    save_ally_from_death: Option<f64>,
+    dodge_skill_shots_small_window: Option<f64>,
+    survived_three_immobilizes_in_fight: Option<f64>,
+    outnumbered_kills: Option<f64>,
+    solo_kills: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -157,6 +170,19 @@ struct HextechPlayerStats {
     snowballs_hit: Option<f64>,
     skillshots_hit: Option<f64>,
     skillshots_dodged: Option<f64>,
+    penta_kills: Option<u32>,
+    quadra_kills: Option<u32>,
+    triple_kills: Option<u32>,
+    largest_killing_spree: Option<u32>,
+    largest_critical_strike: Option<u64>,
+    longest_time_spent_living: Option<u32>,
+    enemy_missing_pings: Option<u32>,
+    survived_single_digit_hp_count: Option<f64>,
+    save_ally_from_death: Option<f64>,
+    dodge_skill_shots_small_window: Option<f64>,
+    survived_three_immobilizes_in_fight: Option<f64>,
+    outnumbered_kills: Option<f64>,
+    solo_kills: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -422,6 +448,19 @@ impl Game {
                             snowballs_hit: challenges.and_then(|stats| stats.snowballs_hit),
                             skillshots_hit: challenges.and_then(|stats| stats.skillshots_hit),
                             skillshots_dodged: challenges.and_then(|stats| stats.skillshots_dodged),
+                            penta_kills: stats.penta_kills,
+                            quadra_kills: stats.quadra_kills,
+                            triple_kills: stats.triple_kills,
+                            largest_killing_spree: stats.largest_killing_spree,
+                            largest_critical_strike: stats.largest_critical_strike,
+                            longest_time_spent_living: stats.longest_time_spent_living,
+                            enemy_missing_pings: stats.enemy_missing_pings,
+                            survived_single_digit_hp_count: challenges.and_then(|stats| stats.survived_single_digit_hp_count),
+                            save_ally_from_death: challenges.and_then(|stats| stats.save_ally_from_death),
+                            dodge_skill_shots_small_window: challenges.and_then(|stats| stats.dodge_skill_shots_small_window),
+                            survived_three_immobilizes_in_fight: challenges.and_then(|stats| stats.survived_three_immobilizes_in_fight),
+                            outnumbered_kills: challenges.and_then(|stats| stats.outnumbered_kills),
+                            solo_kills: challenges.and_then(|stats| stats.solo_kills),
                         }
                     }),
                 }

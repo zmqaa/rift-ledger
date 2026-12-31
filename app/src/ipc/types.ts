@@ -114,6 +114,19 @@ export interface ScoreboardRow {
   snowballsHit?: number | null;
   skillshotsHit?: number | null;
   skillshotsDodged?: number | null;
+  pentaKills?: number | null;
+  quadraKills?: number | null;
+  tripleKills?: number | null;
+  largestKillingSpree?: number | null;
+  largestCriticalStrike?: number | null;
+  longestTimeSpentLiving?: number | null;
+  enemyMissingPings?: number | null;
+  survivedSingleDigitHpCount?: number | null;
+  saveAllyFromDeath?: number | null;
+  dodgeSkillShotsSmallWindow?: number | null;
+  survivedThreeImmobilizesInFight?: number | null;
+  outnumberedKills?: number | null;
+  soloKills?: number | null;
 }
 
 export interface Teammate {
