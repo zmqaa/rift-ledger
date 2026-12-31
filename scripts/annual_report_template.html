@@ -1712,6 +1712,46 @@ function rerollBlindbox(playerId) {
 // ============================================================
 // Cover Slides
 // ============================================================
+function civilWarSlide(player = null) {
+  const { civilWar, pairs } = REPORT_DATA.group;
+  const records = Object.entries(civilWar.records);
+  const record = player && civilWar.records[player.id];
+  const games = player ? record?.games || 0 : civilWar.games;
+  const duels = pairs.filter(pr => pr.oppGames && (!player || pr.a === player.id || pr.b === player.id));
+  const rows = player ? duels.map(pr => ({
+    name: pr.a === player.id ? pr.b : pr.a,
+    games: pr.oppGames,
+    wins: pr.a === player.id ? pr.aWinsVsB : pr.bWinsVsA
+  })) : records.map(([name, stats]) => ({ name, ...stats }));
+  rows.sort((a, b) => b.games - a.games || b.wins - a.wins);
+  const most = rows.filter(r => r.games === rows[0].games);
+  const summary = player
+    ? `${record?.wins || 0} 胜 ${games - (record?.wins || 0)} 负 · 遇到 ${rows.length} 位群友`
+    : `${records.length} 人参战 · ${duels.length} 组交手`;
+  return {
+    title: "群友内战",
+    html: `<section class="slide">
+      <div class="reveal d1 kicker">RIVALS · 群友内战</div>
+      <h2 class="reveal d1 headline">${games ? `${player ? "你参加了" : "全年"}${games} 场内战` : "今年还没在对面碰见群友"}</h2>
+      <div class="hex-line"></div>
+      ${games ? `<div class="reveal d2 glass">
+        <strong style="color:var(--cyan-soft)">${summary}${player ? ` · 胜率 ${(record.wins * 100 / games).toFixed(1)}%` : ""}</strong>
+        <div style="font-size:var(--label);margin-top:6px">${player ? "交手最多" : "参战最多"} · ${most.map(r => esc(r.name)).join("、")}（${most[0].games} 场）</div>
+      </div>
+      <div class="reveal d3 section-label">${player ? "对手 · 你的交手战绩" : "参战群友 · 内战战绩"} · 点击查看${player ? "双人" : "个人"}详情</div>
+      <div class="reveal d3 stack">
+        ${rows.map(({name, games, wins}) => `
+          <button class="buddy-item" data-member="${esc(name)}" ${player ? `data-self="${esc(player.id)}" onclick="openDuoModal(this.dataset.self,this.dataset.member)"` : 'onclick="switchView(this.dataset.member)"'}>
+            <span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>
+            <span>${games} 场</span>
+            <strong style="color:var(--cyan-soft)">${wins} 胜 ${games - wins} 负</strong>
+          </button>`).join("")}
+      </div>` : ""}
+      <p class="reveal d4" style="font-size:var(--caption);color:var(--muted)">双方都有群友才算内战，每局只计一次。${player && games ? "一局遇到多位群友时，每位对手各记一次交手。" : ""}</p>
+    </section>`
+  };
+}
+
 function buildCoverSlides() {
   const g = REPORT_DATA.group;
   const players = REPORT_DATA.players;
@@ -1864,6 +1904,7 @@ function buildCoverSlides() {
         <div class="reveal d2" id="constellationWrap">${renderConstellationSlideInner()}</div>
       </section>`
     },
+    civilWarSlide(),
     {
       title: "意难平孤勇者",
       html: `<section class="slide svp">
@@ -2725,6 +2766,7 @@ function buildPlayerSlides(p) {
   }
 
   slides.push(
+    civilWarSlide(p),
     {
       title: "深渊温暖羁绊",
       html: `<section class="slide">
@@ -3513,7 +3555,8 @@ function openChaptersModal() {
 
 const metrics = [
   ["场次", p => p.games, "场"], ["胜率", p => p.winRate, "%"],
-  ["连胜", p => p.maxWinStreak.count, "连胜"], ["英雄池", p => p.uniqueChamps, "位"]
+  ["连胜", p => p.maxWinStreak.count, "连胜"], ["连败", p => p.bloopers.maxLoseStreak.count, "连败"],
+  ["英雄池", p => p.uniqueChamps, "位"]
 ];
 let metricIndex = 0;
 function renderRanks(index) {

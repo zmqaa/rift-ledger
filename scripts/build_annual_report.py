@@ -535,6 +535,9 @@ def build_report_data() -> dict[str, Any]:
     group_champs_seen: set[str] = set()
     new_fields_ready = False
 
+    civil_games = 0
+    civil_records = defaultdict(lambda: {"games": 0, "wins": 0})
+
     # Pre-score every unique match once so carry1/carry2/SVP are consistent
     match_scores: dict[str, dict[int, list[tuple[dict[str, Any], float, float, float]]]] = {}
 
@@ -647,6 +650,11 @@ def build_report_data() -> dict[str, Any]:
         # Pairwise opposite-team (civil war!) stats
         tids = list(team_members.keys())
         if len(tids) == 2:
+            civil_games += 1
+            for members in team_members.values():
+                for member, row in members:
+                    civil_records[member]["games"] += 1
+                    civil_records[member]["wins"] += int(bool(row.get("won")))
             for m1, r1 in team_members[tids[0]]:
                 for m2, r2 in team_members[tids[1]]:
                     ps, flipped = get_pair(m1, m2)
@@ -1742,6 +1750,7 @@ def build_report_data() -> dict[str, Any]:
             "bloopers": group_bloopers,
             "newFieldsReady": new_fields_ready,
             "epicMoments": epic_moments,
+            "civilWar": {"games": civil_games, "records": civil_records},
             "pairs": pairs_out,
         },
         "players": players_out,
