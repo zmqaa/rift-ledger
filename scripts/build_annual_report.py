@@ -557,6 +557,8 @@ def build_report_data() -> dict[str, Any]:
     # Build per-player stats
     players_out = []
     group_total_damage = 0
+    group_total_heal = 0
+    group_total_shield = 0
     group_dmg100k = 0
     group_k20 = 0
     group_a30 = 0
@@ -1012,6 +1014,8 @@ def build_report_data() -> dict[str, Any]:
 
         # Accumulate group totals
         group_total_damage += total_dmg
+        group_total_heal += total_heal
+        group_total_shield += total_shield
         group_dmg100k += dmg100k
         group_k20 += k20
         group_a30 += a30
@@ -1385,6 +1389,8 @@ def build_report_data() -> dict[str, Any]:
             "hourly": group_hourly,
             "topAugs": group_top_augs,
             "totalDamage": group_total_damage,
+            "totalTeammateHeal": group_total_heal,
+            "totalTeammateShield": group_total_shield,
             "dmg100k": group_dmg100k,
             "k20": group_k20,
             "a30": group_a30,

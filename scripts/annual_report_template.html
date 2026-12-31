@@ -1210,7 +1210,7 @@ function renderRadarSvg(roleRadar) {
 // ============================================================
 // Constellation Graph (全群关系星图)
 // ============================================================
-let selectedConstNode = REPORT_DATA.players[0]?.id || null;
+let selectedConstNode = null;
 
 function renderConstellationSlideInner() {
   const players = REPORT_DATA.players;
@@ -1260,10 +1260,59 @@ function renderConstellationSlideInner() {
     </g>`;
   }).join("");
 
-  const selPairs = pairs
-    .filter(pr => (pr.a === activeId || pr.b === activeId) && pr.sameGames > 0)
-    .sort((a, b) => b.sameGames - a.sameGames)
-    .slice(0, 3);
+  const bottomCard = activeId ? (() => {
+    const selPairs = pairs
+      .filter(pr => (pr.a === activeId || pr.b === activeId) && pr.sameGames > 0)
+      .sort((a, b) => b.sameGames - a.sameGames)
+      .slice(0, 3);
+    return `
+      <div class="glass" style="padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px;">
+          <div class="lbl-row" style="font-size:12px;font-weight:800;color:var(--gold-bright);">
+            ${ico("constellation", "cyan")} <span>${esc(activeId)} 的核心开黑圈</span>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button class="mini-bond-btn" onclick="selectConstNode(null)">全群视图</button>
+            <button class="mini-bond-btn" onclick="switchView('${esc(activeId)}')">看 TA 报告</button>
+          </div>
+        </div>
+        <div class="stack" style="gap:6px;">
+          ${selPairs.map(pr => {
+            const other = pr.a === activeId ? pr.b : pr.a;
+            return `<div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(activeId)}','${esc(other)}')">
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(other)}</div>
+                <div style="font-size:10px;color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}%${pr.oppGames ? ` · 内战 ${pr.oppGames} 场` : ''}</div>
+              </div>
+              <span class="mini-bond-btn">测羁绊</span>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  })() : (() => {
+    const topPairs = [...pairs].sort((a, b) => b.sameGames - a.sameGames).slice(0, 3);
+    return `
+      <div class="glass" style="padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px;">
+          <div class="lbl-row" style="font-size:11.5px;font-weight:800;color:var(--gold-bright);">
+            ${ico("constellation", "cyan")} <span>全群年度黄金双人组（点击星盘查任意个人）</span>
+          </div>
+        </div>
+        <div class="stack" style="gap:6px;">
+          ${topPairs.map(pr => `
+            <div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(pr.a)}','${esc(pr.b)}')">
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(pr.a)} × ${esc(pr.b)}</div>
+                <div style="font-size:10px;color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}% · 并肩 ${pr.sameHours}h</div>
+              </div>
+              <span class="mini-bond-btn">测羁绊</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  })();
 
   return `
     <div class="glass hex-corners" style="padding:8px 8px 6px;margin-bottom:9px;">
@@ -1280,31 +1329,12 @@ function renderConstellationSlideInner() {
         <span>线粗 = 场次</span>
       </div>
     </div>
-    <div class="glass" style="padding:10px 12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-        <div class="lbl-row" style="font-size:12px;font-weight:800;color:var(--gold-bright);">
-          ${ico("constellation", "cyan")} <span>${esc(activeId)} 的核心开黑圈</span>
-        </div>
-        <button class="mini-bond-btn" onclick="switchView('${esc(activeId)}')">看 TA 报告</button>
-      </div>
-      <div class="stack" style="gap:6px;">
-        ${selPairs.map(pr => {
-          const other = pr.a === activeId ? pr.b : pr.a;
-          return `<div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(activeId)}','${esc(other)}')">
-            <div style="min-width:0;">
-              <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(other)}</div>
-              <div style="font-size:10px;color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}%${pr.oppGames ? ` · 内战 ${pr.oppGames} 场` : ''}</div>
-            </div>
-            <span class="mini-bond-btn">测羁绊</span>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
+    ${bottomCard}
   `;
 }
 
 function selectConstNode(id) {
-  selectedConstNode = id;
+  selectedConstNode = selectedConstNode === id ? null : id;
   const wrap = document.getElementById("constellationWrap");
   if (wrap) wrap.innerHTML = renderConstellationSlideInner();
 }
@@ -1485,9 +1515,9 @@ function buildCoverSlides() {
             <div class="sub">全群败方 SVP ${g.svpTotal.toLocaleString()} 次</div>
           </div>
           <div class="stat-tile">
-            <div class="lbl">${ico("heart", "sm rose")} 隐形守护者</div>
-            <div class="val" style="font-size:13.5px;margin-top:4px;">${esc(gd.healer?.player || "")}</div>
-            <div class="sub">累计奶队友 ${fmtWan(gd.healer?.value || 0)}</div>
+            <div class="lbl">${ico("heart", "sm rose")} 全群奶盾守护</div>
+            <div class="val" style="font-size:17px;">${fmtWan((g.totalTeammateHeal || 0) + (g.totalTeammateShield || 0))}</div>
+            <div class="sub">治疗 ${fmtWan(g.totalTeammateHeal || 0)} · 护盾 ${fmtWan(g.totalTeammateShield || 0)}</div>
           </div>
         </div>
         <div class="reveal d4 section-label" style="color:var(--muted);">${ico("prism", "sm violet")} 全群最爱海克斯 Top 4</div>
