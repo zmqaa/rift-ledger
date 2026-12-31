@@ -348,6 +348,52 @@ html, body {
     radial-gradient(circle at 100% 0%, rgba(255, 123, 169, 0.14), transparent 55%),
     rgba(16, 19, 38, 0.92);
 }
+.glass.comedy-frame {
+  border-color: rgba(245, 214, 133, 0.48);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(245, 214, 133, 0.12), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(255, 123, 169, 0.1), transparent 55%),
+    rgba(14, 19, 36, 0.92);
+}
+
+/* Combat Contribution Bars */
+.combat-row { margin-bottom: 11px; }
+.combat-row:last-child { margin-bottom: 0; }
+.combat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
+  margin-bottom: 5px;
+}
+.combat-track {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: visible;
+}
+.combat-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #0ac8b9, #7ff4eb);
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.combat-fill.below {
+  background: linear-gradient(90deg, rgba(200, 170, 110, 0.45), #c8aa6e);
+}
+.combat-fill.over {
+  background: var(--prismatic);
+}
+.combat-avg-line {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 55%;
+  width: 1.5px;
+  border-left: 1.5px dashed rgba(244, 234, 213, 0.65);
+  pointer-events: none;
+}
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
@@ -1596,6 +1642,66 @@ function buildCoverSlides() {
     },
   ];
 
+  // Cover Slide 7: Group Hall of Comedy / Bloopers
+  if (g.bloopers) {
+    const gb = g.bloopers;
+    slides.push({
+      title: "年度整活名场面",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">07 · HALL OF COMEDY · 年度整活档案</div>
+        <h2 class="reveal d1 headline">那些笑出眼泪的翻车名场面</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 grid-2" style="margin-bottom:8px;">
+          <div class="stat-tile" style="cursor:pointer;" onclick="switchView('${esc(gb.longestLoseStreak.player)}')">
+            <div class="lbl">${ico("flame", "sm rose")} 越输越上头 · 最长连败</div>
+            <div class="val" style="color:#ffb0cb;">${gb.longestLoseStreak.count} 连跪</div>
+            <div class="sub">${esc(gb.longestLoseStreak.player)} · ${esc(gb.longestLoseStreak.start.slice(5))}~${esc(gb.longestLoseStreak.end.slice(5))}</div>
+          </div>
+          ${gb.fastestLoss ? `
+            <div class="stat-tile" style="cursor:pointer;" onclick="switchView('${esc(gb.fastestLoss.player)}')">
+              <div class="lbl">${ico("bolt", "sm gold")} 最速下班 · 光速碎水晶</div>
+              <div class="val">${esc(gb.fastestLoss.text)}</div>
+              <div class="sub">${esc(gb.fastestLoss.player)} · ${esc(gb.fastestLoss.champion)}</div>
+            </div>
+          ` : ''}
+        </div>
+        ${gb.topBlackHole ? `
+          <div class="reveal d3 glass comedy-frame" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(gb.topBlackHole.player)}')">
+            ${avatarHtml(gb.topBlackHole.name, gb.topBlackHole.portrait, "sm")}
+            <div style="flex:1;min-width:0;">
+              <div class="lbl-row" style="font-size:10px;color:var(--gold);font-weight:700;">${ico("target", "sm gold")} 越菜越爱玩 · 全群胜率黑洞</div>
+              <div style="font-size:12.5px;font-weight:800;color:var(--gold-bright);">${esc(gb.topBlackHole.player)} 的 ${esc(gb.topBlackHole.name)}</div>
+              <div style="font-size:10.5px;color:#ffdce8;">坚持玩了 <strong>${gb.topBlackHole.games} 场</strong> · 胜率 <strong>${gb.topBlackHole.winRate}%</strong> · 依然真爱不放手</div>
+            </div>
+          </div>
+        ` : ''}
+        ${gb.topPrisThrow ? `
+          <div class="reveal d3 glass" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(gb.topPrisThrow.player)}')">
+            ${avatarHtml(gb.topPrisThrow.champion, gb.topPrisThrow.portrait, "sm")}
+            <div style="flex:1;min-width:0;">
+              <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("prism", "sm violet")} 豪华天胡翻车现场</div>
+              <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(gb.topPrisThrow.player)} · ${esc(gb.topPrisThrow.champion)} (${gb.topPrisThrow.prisCount} 彩照样输)</div>
+              <div style="font-size:10px;color:var(--muted);">${esc(gb.topPrisThrow.date)} · ${esc(gb.topPrisThrow.kda)} · 输出 ${gb.topPrisThrow.damage.toLocaleString()}</div>
+            </div>
+          </div>
+        ` : ''}
+        <div class="reveal d4 section-label" style="color:#ffb0cb;">${ico("clock", "sm rose")} 泉水常驻 VIP · 单场阵亡 Top 3</div>
+        <div class="reveal d4 stack" style="gap:6px;">
+          ${(gb.topDeaths || []).map(d => `
+            <div class="champ-row" style="padding:6px 10px;cursor:pointer;" onclick="switchView('${esc(d.player)}')">
+              ${avatarHtml(d.champion, d.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(d.player)} · ${esc(d.champion)}</div>
+                <div style="font-size:10px;color:var(--muted);">${esc(d.date)} · ${esc(d.kda)} · ${d.won ? '居然赢了' : '遗憾落败'}</div>
+              </div>
+              <div style="font-size:14px;font-weight:900;color:#ffb0cb;">${d.deaths} 死</div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    });
+  }
+
   // Auto-lighting slide when tonight's 13 new LCU fields are populated!
   if (g.newFieldsReady && g.epicMoments) {
     const em = g.epicMoments;
@@ -1931,6 +2037,50 @@ function buildPlayerSlides(p) {
       </section>`
     },
     {
+      title: "战斗贡献画像",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">07 · COMBAT PROFILE · 战斗贡献画像</div>
+        <h2 class="reveal d1 headline">进场之后，你到底干了什么？</h2>
+        <div class="reveal d1"><span class="title-ribbon" style="margin-top:8px;">${ico("diamond", "sm")} 打法画像 · ${esc(p.combatProfile?.styleLabel || '全能战士')}</span></div>
+        <div class="hex-line"></div>
+        <div class="reveal d2 glass hex-corners" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);margin-bottom:10px;">
+            <span class="lbl-row">${ico("target", "sm cyan")} 局内贡献四维对比</span>
+            <span>虚线 = 全群均值 (100%)</span>
+          </div>
+          ${(p.combatProfile?.metrics || []).map(m => {
+            const fillW = Math.min(100, Math.max(8, Math.round((m.pct / 180) * 100)));
+            const delta = m.pct - 100;
+            const deltaStr = delta >= 0 ? `+${delta}%` : `${delta}%`;
+            const barCls = m.pct >= 120 ? 'over' : (m.pct < 95 ? 'below' : '');
+            return `<div class="combat-row">
+              <div class="combat-head">
+                <span style="color:var(--gold-bright);font-weight:700;">${esc(m.label)} <span style="font-size:10px;color:var(--muted);font-weight:500;">(${esc(m.unit)})</span></span>
+                <span><strong style="color:var(--gold-bright);">${esc(m.value)}</strong> <span style="font-size:10.5px;font-weight:800;color:${delta >= 0 ? 'var(--cyan-soft)' : 'var(--gold)'};">${deltaStr}</span></span>
+              </div>
+              <div class="combat-track">
+                <div class="combat-fill ${barCls}" style="width:${fillW}%"></div>
+                <div class="combat-avg-line" title="全群均值：${esc(m.avg)}"></div>
+              </div>
+              <div style="font-size:9.5px;color:var(--muted);margin-top:3px;">全群场均基准：${esc(m.avg)}</div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="reveal d3 grid-2">
+          <div class="stat-tile">
+            <div class="lbl">${ico("shield", "sm gold")} 全年总承伤 + 免伤</div>
+            <div class="val" style="font-size:17px;">${fmtWan((p.totalTaken || 0) + (p.totalSelfMitigated || 0))}</div>
+            <div class="sub">自免伤 ${fmtWan(p.totalSelfMitigated || 0)}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("heart", "sm rose")} 全年奶盾守护队友</div>
+            <div class="val" style="font-size:17px;color:var(--cyan-soft);">${fmtWan((p.totalTeammateHeal || 0) + (p.totalTeammateShield || 0))}</div>
+            <div class="sub">治疗 ${fmtWan(p.totalTeammateHeal || 0)} · 护盾 ${fmtWan(p.totalTeammateShield || 0)}</div>
+          </div>
+        </div>
+      </section>`
+    },
+    {
       title: "不败神迹与宿敌",
       html: `<section class="slide">
         <div class="reveal d1 kicker">07 · LEGENDS & NEMESIS · 不败与宿敌</div>
@@ -2153,6 +2303,75 @@ function buildPlayerSlides(p) {
         </div>
       </section>`
     },
+    {
+      title: "年度整活与翻车",
+      html: (() => {
+        const bl = p.bloopers || {};
+        const ls = bl.maxLoseStreak || { count: 0, start: "", end: "" };
+        return `<section class="slide">
+          <div class="reveal d1 kicker">HALL OF COMEDY · 整活与翻车档案</div>
+          <h2 class="reveal d1 headline">那些让人笑出声的名场面</h2>
+          <div class="hex-line"></div>
+          <div class="reveal d2 grid-2" style="margin-bottom:8px;">
+            <div class="stat-tile">
+              <div class="lbl">${ico("flame", "sm rose")} 越输越上头 · 最长连败</div>
+              <div class="val" style="color:#ffb0cb;">${ls.count} 连跪</div>
+              <div class="sub">${ls.start ? `${esc(ls.start.slice(5))} ~ ${esc(ls.end.slice(5))}` : '心态稳如老狗'}</div>
+            </div>
+            ${bl.fastestLoss ? `
+              <div class="stat-tile">
+                <div class="lbl">${ico("bolt", "sm gold")} 最速下班局</div>
+                <div class="val">${esc(bl.fastestLoss.text)}</div>
+                <div class="sub">${esc(bl.fastestLoss.champion)} · ${esc(bl.fastestLoss.kda)}</div>
+              </div>
+            ` : ''}
+          </div>
+          ${bl.blackHoleChamps && bl.blackHoleChamps.length ? `
+            <div class="reveal d3 section-label" style="color:var(--gold);">${ico("target", "sm gold")} 越菜越爱玩 · 胜率黑洞英雄（≥10场）</div>
+            <div class="reveal d3 grid-2" style="margin-bottom:8px;">
+              ${bl.blackHoleChamps.map(c => `
+                <div class="champ-row" style="padding:7px 9px;border-color:rgba(255,123,169,0.35);">
+                  ${avatarHtml(c.name, c.portrait, "sm")}
+                  <div style="min-width:0;">
+                    <div style="font-size:12px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+                    <div style="font-size:10.5px;color:#ffb0cb;font-weight:700;">${c.winRate}% (${c.games}场)</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ''}
+          ${bl.mostDeathsGame ? `
+            <div class="reveal d4 glass comedy-frame" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;">
+              ${avatarHtml(bl.mostDeathsGame.champion, bl.mostDeathsGame.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div class="lbl-row" style="font-size:10px;color:#ffb0cb;font-weight:700;">${ico("clock", "sm rose")} 泉水常驻 VIP · 单场阵亡之最</div>
+                <div style="font-size:13px;font-weight:800;color:var(--gold-bright);">${esc(bl.mostDeathsGame.champion)} · 单场 ${bl.mostDeathsGame.deaths} 死 (${esc(bl.mostDeathsGame.kda)})</div>
+                <div style="font-size:10px;color:var(--muted);">${esc(bl.mostDeathsGame.date)} · ${bl.mostDeathsGame.won ? '居然躺赢了' : '遗憾落败'}${bl.mostDeathsGame.teammates.length ? ` · 见证人：${esc(bl.mostDeathsGame.teammates.slice(0,3).join('、'))}` : ''}</div>
+              </div>
+            </div>
+          ` : ''}
+          ${bl.prisThrowGame ? `
+            <div class="reveal d5 glass" style="padding:9px 11px;display:flex;align-items:center;gap:10px;">
+              ${avatarHtml(bl.prisThrowGame.champion, bl.prisThrowGame.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("prism", "sm violet")} 豪华天胡翻车局（${bl.prisThrowGame.prisCount} 彩照样输）</div>
+                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(bl.prisThrowGame.champion)} · ${esc(bl.prisThrowGame.kda)} · ${esc(bl.prisThrowGame.date)}</div>
+                <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">符文：${bl.prisThrowGame.augments.map(a => esc(a.name)).join(" / ")}</div>
+              </div>
+            </div>
+          ` : (bl.zeroKillWin ? `
+            <div class="reveal d5 glass" style="padding:9px 11px;display:flex;align-items:center;gap:10px;">
+              ${avatarHtml(bl.zeroKillWin.champion, bl.zeroKillWin.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div class="lbl-row" style="font-size:10px;color:var(--cyan-soft);font-weight:700;">${ico("ghost", "sm cyan")} 0 杀纯享躺赢局</div>
+                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(bl.zeroKillWin.champion)} · ${esc(bl.zeroKillWin.kda)} · ${esc(bl.zeroKillWin.date)}</div>
+                <div style="font-size:10px;color:var(--muted);">一个头不拿照样推平水晶，佛系赢家。</div>
+              </div>
+            </div>
+          ` : '')}
+        </section>`;
+      })()
+    },
   ];
 
   // Auto-lighting per-player slide when tonight's 13 new LCU fields are fetched!
@@ -2225,15 +2444,24 @@ function buildPlayerSlides(p) {
           `).join("")}
         </div>
         <div class="reveal d3 section-label" style="color:var(--gold);">${ico("star", "sm gold")} 年度最佳默契拍档（同队 ≥20 场）</div>
-        <div class="reveal d3 grid-2" style="margin-bottom:9px;">
+        <div class="reveal d3 grid-2" style="margin-bottom:8px;">
           ${p.bestWrBuddies.map(b => `
             <div class="buddy-item" style="flex-direction:column;align-items:flex-start;gap:3px;" onclick="openDuoModal('${esc(p.id)}','${esc(b.name)}')">
               <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
-              <div style="font-size:17px;font-weight:900;color:var(--gold);">${b.winRate}%</div>
-              <div style="font-size:10px;color:var(--muted);">${b.wins}胜 / ${b.games}场 · 点击测羁绊</div>
+              <div style="font-size:16.5px;font-weight:900;color:var(--gold);">${b.winRate}%</div>
+              <div style="font-size:10px;color:var(--muted);">${b.wins}胜 / ${b.games}场 · 测羁绊</div>
             </div>
           `).join("")}
         </div>
+        ${p.worstWrBuddy ? `
+          <div class="reveal d3 buddy-item" style="margin-bottom:8px;padding:7px 11px;border-color:rgba(255,123,169,0.34);" onclick="openDuoModal('${esc(p.id)}','${esc(p.worstWrBuddy.name)}')">
+            <div>
+              <div class="lbl-row" style="font-size:10px;color:#ffb0cb;font-weight:700;">${ico("heart", "sm rose")} 快乐大于胜负拍档（同队 ≥20 场）</div>
+              <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);margin-top:1px;">${esc(p.worstWrBuddy.name)} · ${p.worstWrBuddy.games} 场 (${p.worstWrBuddy.winRate}% 胜率)</div>
+            </div>
+            <span class="mini-bond-btn">测羁绊</span>
+          </div>
+        ` : ''}
         <div class="reveal d4 glass" style="padding:10px 12px;">
           <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">开黑方式分布</div>
           <div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,0.08);margin-bottom:6px;">
@@ -2545,6 +2773,41 @@ function generateQuizQuestions() {
       prompt: `年度第一本命英雄是「${rcP.topChamps[0].name}」（${rcP.topChamps[0].games} 场，${rcP.topChamps[0].winRate}% 胜率），这是谁？`,
       answer: rcP.name,
       explain: `${rcP.name} 的年度三本命：${rcP.topChamps.map(c => c.name).join(" / ")}。`,
+    });
+  }
+
+  // 9–12. Roast / Blooper Quiz Questions (黑历史趣味题)
+  const gb = REPORT_DATA.group.bloopers;
+  if (gb?.topDeaths?.[0]) {
+    const td = gb.topDeaths[0];
+    pool.push({
+      prompt: `【黑历史】谁在 ${td.date} 用「${td.champion}」创下了单场阵亡 ${td.deaths} 次的「泉水常驻 VIP」纪录？`,
+      answer: td.player,
+      explain: `${td.player} 当局战绩 ${td.kda}，${td.won ? '离谱的是这局居然还赢了！' : '把泉水逛了个遍。'}`,
+    });
+  }
+  if (gb?.longestLoseStreak?.count) {
+    const ls = gb.longestLoseStreak;
+    pool.push({
+      prompt: `【黑历史】谁今年创下了全群最惨烈的「${ls.count} 连跪」纪录，越输越上头绝不退缩？`,
+      answer: ls.player,
+      explain: `${ls.player} 在 ${ls.start} ~ ${ls.end} 经历了 ${ls.count} 连败，堪称全群最倔强战士。`,
+    });
+  }
+  if (gb?.topBlackHole) {
+    const bh = gb.topBlackHole;
+    pool.push({
+      prompt: `【黑历史】谁坚持玩了 ${bh.games} 场「${bh.name}」，胜率却只有 ${bh.winRate}%，堪称「越菜越爱玩」代表？`,
+      answer: bh.player,
+      explain: `${bh.player} 的 ${bh.name} 战绩 ${bh.wins} 胜 / ${bh.games} 场，真爱无视胜率！`,
+    });
+  }
+  if (gb?.topPrisThrow) {
+    const pt = gb.topPrisThrow;
+    pool.push({
+      prompt: `【黑历史】谁曾在 ${pt.date} 用「${pt.champion}」摇出 ${pt.prisCount} 彩天胡神局，结果水晶还是炸了？`,
+      answer: pt.player,
+      explain: `${pt.player} 当局打出 ${pt.damage.toLocaleString()} 伤害（${pt.kda}），豪华翻车名场面！`,
     });
   }
 

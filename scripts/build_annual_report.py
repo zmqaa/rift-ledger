@@ -571,6 +571,10 @@ def build_report_data() -> dict[str, Any]:
     group_cc_sec = 0
     all_group_svps: list[dict[str, Any]] = []
     all_group_pentas: list[dict[str, Any]] = []
+    all_group_deaths: list[dict[str, Any]] = []
+    all_group_fast_losses: list[dict[str, Any]] = []
+    all_group_pris_throws: list[dict[str, Any]] = []
+    all_group_blackholes: list[dict[str, Any]] = []
 
     for rec in records:
         pname = rec["name"]
@@ -607,13 +611,20 @@ def build_report_data() -> dict[str, Any]:
         item_wins: Counter[str] = Counter()
 
         best_pris_game = None
+        pris_throw_game = None
         latest_night = None
         longest_game = None
         fastest_win = None
+        fastest_loss = None
+        most_deaths_game = None
+        zero_kill_win = None
 
         cur_streak = 0
         cur_streak_start = ""
         max_streak = {"count": 0, "start": "", "end": ""}
+        cur_lose = 0
+        cur_lose_start = ""
+        max_lose_streak = {"count": 0, "start": "", "end": ""}
 
         dmg100k = k20 = a30 = pris3 = 0
 
@@ -681,15 +692,21 @@ def build_report_data() -> dict[str, Any]:
             if dtime:
                 hourly[dtime.hour] += 1
 
-            # Win streak
+            # Win & Lose streaks
             if won:
                 if cur_streak == 0:
                     cur_streak_start = played_on
                 cur_streak += 1
                 if cur_streak > max_streak["count"]:
                     max_streak = {"count": cur_streak, "start": cur_streak_start, "end": played_on}
+                cur_lose = 0
             else:
                 cur_streak = 0
+                if cur_lose == 0:
+                    cur_lose_start = played_on
+                cur_lose += 1
+                if cur_lose > max_lose_streak["count"]:
+                    max_lose_streak = {"count": cur_lose, "start": cur_lose_start, "end": played_on}
 
             champ = (row.get("champion") if row else None) or m.get("champion") or ""
             k = (row.get("kills") if row else m.get("kills")) or 0
@@ -765,6 +782,28 @@ def build_report_data() -> dict[str, Any]:
                         "kda": kda_str,
                         "date": played_on,
                     }
+            if (not won) and dur_sec >= 240:
+                if fastest_loss is None or dur_sec < fastest_loss["sec"]:
+                    fastest_loss = {
+                        "sec": dur_sec,
+                        "text": f"{dur_sec // 60}分{dur_sec % 60:02d}秒",
+                        "champion": champ,
+                        "portrait": get_portrait(champ),
+                        "kda": kda_str,
+                        "date": played_on,
+                        "teammates": sorted(teammate_names),
+                    }
+            if most_deaths_game is None or d > most_deaths_game["deaths"]:
+                most_deaths_game = {
+                    "deaths": d,
+                    "champion": champ,
+                    "portrait": get_portrait(champ),
+                    "kda": kda_str,
+                    "date": played_on,
+                    "won": won,
+                    "minutes": dur_sec // 60,
+                    "teammates": sorted(teammate_names),
+                }
 
             if dtime and 0 <= dtime.hour < 6:
                 score_min = dtime.hour * 60 + dtime.minute
@@ -852,6 +891,31 @@ def build_report_data() -> dict[str, Any]:
                         "won": won,
                         "augments": game_augs,
                         "teammates": sorted(teammate_names),
+                    }
+            if (not won) and pris_in_game >= 3:
+                tcand = (pris_in_game, dmg, k + a)
+                if pris_throw_game is None or tcand > pris_throw_game["_rank"]:
+                    pris_throw_game = {
+                        "_rank": tcand,
+                        "prisCount": pris_in_game,
+                        "champion": champ,
+                        "portrait": get_portrait(champ),
+                        "kda": kda_str,
+                        "damage": dmg,
+                        "date": played_on,
+                        "augments": game_augs,
+                        "teammates": sorted(teammate_names),
+                    }
+            if won and k == 0 and dur_sec >= 360:
+                zcand = (a, dmg)
+                if zero_kill_win is None or zcand < zero_kill_win["_rank"]:
+                    zero_kill_win = {
+                        "_rank": zcand,
+                        "champion": champ,
+                        "portrait": get_portrait(champ),
+                        "kda": kda_str,
+                        "damage": dmg,
+                        "date": played_on,
                     }
 
             # Core Items
@@ -1009,6 +1073,10 @@ def build_report_data() -> dict[str, Any]:
         # Strip internal _rank keys
         if best_pris_game:
             best_pris_game.pop("_rank", None)
+        if pris_throw_game:
+            pris_throw_game.pop("_rank", None)
+        if zero_kill_win:
+            zero_kill_win.pop("_rank", None)
         if best_stealth_win:
             best_stealth_win.pop("_rank", None)
 
@@ -1056,6 +1124,29 @@ def build_report_data() -> dict[str, Any]:
             {"name": c, "portrait": get_portrait(c), "games": cnt, "wins": w, "winRate": round(wr, 1)}
             for c, cnt, w, wr in ace_candidates[:2]
         ]
+
+        bh_candidates = sorted(ace_candidates, key=lambda x: (x[3], -x[1]))
+        black_hole_champs = [
+            {
+                "name": c,
+                "portrait": get_portrait(c),
+                "games": cnt,
+                "wins": w,
+                "winRate": round(wr, 1),
+                "kda": f"{champ_kda[c][0]/cnt:.1f}/{champ_kda[c][1]/cnt:.1f}/{champ_kda[c][2]/cnt:.1f}",
+            }
+            for c, cnt, w, wr in bh_candidates[:2]
+        ]
+        for bh in black_hole_champs:
+            if bh["games"] >= 15 and bh["winRate"] < 46:
+                all_group_blackholes.append({"player": pname, **bh})
+
+        if most_deaths_game:
+            all_group_deaths.append({"player": pname, **most_deaths_game})
+        if fastest_loss:
+            all_group_fast_losses.append({"player": pname, **fastest_loss})
+        if pris_throw_game:
+            all_group_pris_throws.append({"player": pname, **pris_throw_game})
 
         unbeaten_candidates = [
             (c, cnt) for c, cnt in champs_counter.items() if cnt >= 2 and champ_wins[c] == cnt
@@ -1155,6 +1246,11 @@ def build_report_data() -> dict[str, Any]:
             [b for b in buddy_rows if b["games"] >= 20],
             key=lambda x: (-x["winRate"], -x["games"]),
         )[:2]
+        worst_wr_candidates = sorted(
+            [b for b in buddy_rows if b["games"] >= 20],
+            key=lambda x: (x["winRate"], -x["games"]),
+        )
+        worst_wr_buddy = worst_wr_candidates[0] if worst_wr_candidates else None
 
         c2_list = [
             {"name": n, "wins": wl[0], "losses": wl[1], "total": wl[0] + wl[1]}
@@ -1272,7 +1368,22 @@ def build_report_data() -> dict[str, Any]:
             "highlights": [h for h in (best_kills_g, best_dmg_g, best_taken_g, best_assists_g) if h],
             "topBuddies": top_buddies,
             "bestWrBuddies": best_wr_buddies,
+            "worstWrBuddy": worst_wr_buddy,
             "partyDist": party_dist,
+            "combatRaw": {
+                "dmgPer1kGold": round(total_dmg / max(total_gold / 1000.0, 1.0)),
+                "tankPerGame": round((total_taken + total_mitigated) / max(games, 1)),
+                "supportPerGame": round((total_heal + total_shield) / max(games, 1)),
+                "ccPerGame": round(hd_cc_sec / max(hd_valid, 1), 1),
+            },
+            "bloopers": {
+                "maxLoseStreak": max_lose_streak,
+                "blackHoleChamps": black_hole_champs,
+                "mostDeathsGame": most_deaths_game,
+                "fastestLoss": fastest_loss,
+                "prisThrowGame": pris_throw_game,
+                "zeroKillWin": zero_kill_win,
+            },
         })
 
     # Classic squads (pick top 2 of 5-stack, 4-stack, 3-stack)
@@ -1335,6 +1446,60 @@ def build_report_data() -> dict[str, Any]:
                 for (ca, cb), gw in duo_top
             ],
         })
+
+    # Compute group combat averages & per-player relative combat profile
+    n_pl = max(len(players_out), 1)
+    group_combat_avg = {
+        "dmgPer1kGold": round(sum(p["combatRaw"]["dmgPer1kGold"] for p in players_out) / n_pl),
+        "tankPerGame": round(sum(p["combatRaw"]["tankPerGame"] for p in players_out) / n_pl),
+        "supportPerGame": round(sum(p["combatRaw"]["supportPerGame"] for p in players_out) / n_pl),
+        "ccPerGame": round(sum(p["combatRaw"]["ccPerGame"] for p in players_out) / n_pl, 1),
+    }
+    for p in players_out:
+        raw = p.pop("combatRaw")
+        ratios = {
+            "econ": round(raw["dmgPer1kGold"] / max(group_combat_avg["dmgPer1kGold"], 1) * 100),
+            "tank": round(raw["tankPerGame"] / max(group_combat_avg["tankPerGame"], 1) * 100),
+            "support": round(raw["supportPerGame"] / max(group_combat_avg["supportPerGame"], 1) * 100),
+            "cc": round(raw["ccPerGame"] / max(group_combat_avg["ccPerGame"], 0.1) * 100),
+        }
+        best_dim = max(ratios.items(), key=lambda kv: kv[1])
+        if best_dim[1] < 108:
+            style_label = "全能六边形战士"
+        elif best_dim[0] == "econ":
+            style_label = "极致伤转炮台"
+        elif best_dim[0] == "tank":
+            style_label = "钢铁前排堡垒"
+        elif best_dim[0] == "support":
+            style_label = "圣光奶盾核心"
+        else:
+            style_label = "铁血控场大师"
+        p["combatProfile"] = {
+            "styleLabel": style_label,
+            "metrics": [
+                {"key": "econ", "label": "经济伤转", "value": f"{raw['dmgPer1kGold']:,}", "unit": "伤/千金", "avg": f"{group_combat_avg['dmgPer1kGold']:,}", "pct": ratios["econ"]},
+                {"key": "tank", "label": "前排坦度", "value": f"{raw['tankPerGame']:,}", "unit": "承伤+免伤/场", "avg": f"{group_combat_avg['tankPerGame']:,}", "pct": ratios["tank"]},
+                {"key": "support", "label": "奶盾守护", "value": f"{raw['supportPerGame']:,}", "unit": "奶+盾队友/场", "avg": f"{group_combat_avg['supportPerGame']:,}", "pct": ratios["support"]},
+                {"key": "cc", "label": "团战控场", "value": f"{raw['ccPerGame']}s", "unit": "控场时长/场", "avg": f"{group_combat_avg['ccPerGame']}s", "pct": ratios["cc"]},
+            ],
+        }
+
+    # Group bloopers / comedy highlights
+    all_group_deaths.sort(key=lambda x: (-x["deaths"], x["date"]))
+    all_group_fast_losses.sort(key=lambda x: (x["sec"], x["date"]))
+    all_group_pris_throws.sort(key=lambda x: (-x["prisCount"], -x["damage"]))
+    all_group_blackholes.sort(key=lambda x: (x["winRate"], -x["games"]))
+    worst_lose_player = max(players_out, key=lambda p: p["bloopers"]["maxLoseStreak"]["count"])
+    group_bloopers = {
+        "topDeaths": all_group_deaths[:3],
+        "fastestLoss": all_group_fast_losses[0] if all_group_fast_losses else None,
+        "topPrisThrow": all_group_pris_throws[0] if all_group_pris_throws else None,
+        "topBlackHole": all_group_blackholes[0] if all_group_blackholes else None,
+        "longestLoseStreak": {
+            "player": worst_lose_player["name"],
+            **worst_lose_player["bloopers"]["maxLoseStreak"],
+        },
+    }
 
     # Group warm guardians
     top_healer = max(players_out, key=lambda p: p["totalTeammateHeal"])
@@ -1404,6 +1569,8 @@ def build_report_data() -> dict[str, Any]:
             "classicSquads": classic_squads,
             "topGroupSvp": top_group_svp,
             "guardians": guardians,
+            "combatAvg": group_combat_avg,
+            "bloopers": group_bloopers,
             "newFieldsReady": new_fields_ready,
             "epicMoments": epic_moments,
             "pairs": pairs_out,
