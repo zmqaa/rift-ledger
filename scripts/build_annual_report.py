@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -185,37 +186,80 @@ def match_duration_sec(match: dict[str, Any]) -> int:
     return int(mins) * 60
 
 
-def score_team_rows(team_rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], float, float, float]]:
-    """Compute composite ARAM performance score for a 5-player team."""
-    team_kills = sum(r.get("kills") or 0 for r in team_rows)
-    team_dmg = sum(r.get("damage") or 0 for r in team_rows)
-    team_taken = sum(r.get("damageTaken") or 0 for r in team_rows)
-    scored = []
-    for r in team_rows:
-        k = r.get("kills") or 0
-        d = r.get("deaths") or 0
-        a = r.get("assists") or 0
-        dmg = r.get("damage") or 0
-        taken = r.get("damageTaken") or 0
-        heal = r.get("teammateHealing") or 0
-        shield = r.get("totalDamageShieldedOnTeammates") or 0
-        kp = (k + a) / max(team_kills, 1)
-        dmg_share = dmg / max(team_dmg, 1)
-        taken_share = taken / max(team_taken, 1)
-        kda_ratio = (k + a * 0.7) / max(d, 1)
-        support_bonus = (heal + shield) / max(team_dmg, 1) * 6.0
-        score = round(
-            4.5
-            + min(kda_ratio, 6.0) * 1.15
-            + dmg_share * 11.0
-            + kp * 3.8
-            + min(taken_share, 0.35) * 3.5
-            + min(support_bonus, 2.5),
-            1,
-        )
-        scored.append((r, score, dmg_share, kp))
-    scored.sort(key=lambda x: (-x[1], -(x[0].get("damage") or 0)))
-    return scored
+CARRY1_GAP_THRESHOLD = 3.8
+CARRY2_GAP_THRESHOLD = 3.0
+MIN_SCORE_DURATION_SEC = 300
+
+
+def _sigmoid(z: float) -> float:
+    if z >= 0:
+        return 1.0 / (1.0 + math.exp(-z))
+    ez = math.exp(z)
+    return ez / (1.0 + ez)
+
+
+def score_match_rows(all_rows: list[dict[str, Any]]) -> dict[int, list[tuple[dict[str, Any], float, float, float]]]:
+    """Compute 3.0-18.0 bounded ZhangMeng-calibrated ARAM score with support/CC balance.
+
+    Uses 10-player match shares (from match-rating-research.md bounded logistic model)
+    plus teammate shielding and CC balance so frontliners and enchanters are scored fairly.
+    Returns {team_id: [(row, score, team_dmg_share, kp), ...]} sorted descending by score.
+    """
+    match_dmg = sum(r.get("damage") or 0 for r in all_rows)
+    match_deaths = sum(r.get("deaths") or 0 for r in all_rows)
+    match_taken = sum(r.get("damageTaken") or 0 for r in all_rows)
+    match_heal_shield = sum(
+        (r.get("healing") or 0) + (r.get("totalDamageShieldedOnTeammates") or 0)
+        for r in all_rows
+    )
+    match_cc = sum(r.get("timeCCingOthers") or 0 for r in all_rows)
+
+    by_team: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for r in all_rows:
+        by_team[r.get("team", 100)].append(r)
+
+    result: dict[int, list[tuple[dict[str, Any], float, float, float]]] = {}
+    for tid, trows in by_team.items():
+        if len(trows) != 5:
+            continue
+        team_kills = sum(r.get("kills") or 0 for r in trows)
+        team_dmg = sum(r.get("damage") or 0 for r in trows)
+        scored = []
+        for r in trows:
+            k = r.get("kills") or 0
+            d = r.get("deaths") or 0
+            a = r.get("assists") or 0
+            dmg = r.get("damage") or 0
+            taken = r.get("damageTaken") or 0
+            heal = r.get("healing") or 0
+            theal = r.get("teammateHealing") or 0
+            shield = r.get("totalDamageShieldedOnTeammates") or 0
+            cc = r.get("timeCCingOthers") or 0
+
+            kp = (k + a) / max(team_kills, 1)
+            team_dmg_share = dmg / max(team_dmg, 1)
+            match_dmg_share = dmg / max(match_dmg, 1)
+            death_share = d / max(match_deaths, 1)
+            taken_share = taken / max(match_taken, 1)
+            heal_shield_share = (heal + shield) / max(match_heal_shield, 1)
+            ally_protect = min((theal + shield) / max(team_dmg, 1), 0.35)
+            cc_share = cc / max(match_cc, 1)
+
+            z = (
+                -4.2184650373
+                + 4.1983662148 * kp
+                + 12.4990508845 * match_dmg_share
+                - 7.5796462337 * death_share
+                + 3.7424896775 * taken_share
+                + 2.4330521416 * heal_shield_share
+                + 1.8 * ally_protect
+                + 0.6 * (cc_share - 0.10)
+            )
+            score = round(3.0 + 15.0 * _sigmoid(z), 1)
+            scored.append((r, score, team_dmg_share, kp))
+        scored.sort(key=lambda x: (-x[1], -(x[0].get("damage") or 0)))
+        result[tid] = scored
+    return result
 
 
 def time_style_from_peak(peak_hour: int) -> str:
@@ -452,15 +496,10 @@ def build_report_data() -> dict[str, Any]:
                             group_prismatic_augments += 1
                         group_aug_counter[info] += 1
 
-        # Score both teams if full 10-player scoreboard
+        # Score both teams if full 10-player scoreboard (skip <5m remakes)
         team_scored_map: dict[int, list[tuple[dict[str, Any], float, float, float]]] = {}
-        if len(rows) == 10:
-            by_team: dict[int, list[dict[str, Any]]] = defaultdict(list)
-            for r in rows:
-                by_team[r.get("team", 100)].append(r)
-            for tid, trows in by_team.items():
-                if len(trows) == 5:
-                    team_scored_map[tid] = score_team_rows(trows)
+        if len(rows) == 10 and dur_sec >= MIN_SCORE_DURATION_SEC:
+            team_scored_map = score_match_rows(rows)
         match_scores[mid] = team_scored_map
 
         # Party / squad stats
@@ -484,7 +523,7 @@ def build_report_data() -> dict[str, Any]:
                 if ts and len(ts) == 5:
                     gap12 = ts[0][1] - ts[1][1]
                     gap23 = ts[1][1] - ts[2][1]
-                    if gap12 < 2.2 and gap23 >= 2.0:
+                    if gap12 < CARRY1_GAP_THRESHOLD and gap23 >= CARRY2_GAP_THRESHOLD:
                         m1 = resolve_member(ts[0][0].get("name"))
                         m2 = resolve_member(ts[1][0].get("name"))
                         if m1 and m2:
@@ -978,7 +1017,18 @@ def build_report_data() -> dict[str, Any]:
             if t_scored and len(t_scored) == 5:
                 my_idx = None
                 for idx, (sr, sc, dsh, kp_v) in enumerate(t_scored):
-                    if sr.get("name") == row.get("name") or (sr.get("focus") and row.get("focus")):
+                    sr_name = sr.get("name")
+                    if (
+                        (sr_name and sr_name == row.get("name"))
+                        or resolve_member(sr_name) == pname
+                        or (
+                            not sr_name
+                            and sr.get("champion") == champ
+                            and sr.get("kills") == k
+                            and sr.get("deaths") == d
+                            and sr.get("assists") == a
+                        )
+                    ):
                         my_idx = idx
                         my_score, my_dsh, my_kp = sc, dsh, kp_v
                         break
@@ -1000,8 +1050,8 @@ def build_report_data() -> dict[str, Any]:
 
                     gap12 = round(t_scored[0][1] - t_scored[1][1], 1)
                     gap23 = round(t_scored[1][1] - t_scored[2][1], 1)
-                    is_1v9 = my_idx == 0 and gap12 >= 2.2
-                    is_2v8 = my_idx in (0, 1) and gap12 < 2.2 and gap23 >= 2.0
+                    is_1v9 = my_idx == 0 and gap12 >= CARRY1_GAP_THRESHOLD
+                    is_2v8 = my_idx in (0, 1) and gap12 < CARRY1_GAP_THRESHOLD and gap23 >= CARRY2_GAP_THRESHOLD
 
                     entry_obj = {
                         "score": my_score,
@@ -1017,7 +1067,7 @@ def build_report_data() -> dict[str, Any]:
                         "leadGap": gap12 if my_idx == 0 else gap23,
                     }
 
-                    if won:
+                    if won and my_idx == 0:
                         pcand = (my_score, dmg, k + a)
                         if best_peak_game is None or pcand > best_peak_game["_rank"]:
                             best_peak_game = {
