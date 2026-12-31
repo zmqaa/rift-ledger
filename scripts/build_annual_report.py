@@ -974,7 +974,8 @@ def build_report_data() -> dict[str, Any]:
             if best_dmg_g is None or dmg > best_dmg_g["value"]:
                 best_dmg_g = {**hl_base, "tag": "最高单场输出", "icon": "flame", "metric": f"{dmg:,}", "value": dmg}
             if best_taken_g is None or taken > best_taken_g["value"]:
-                best_taken_g = {**hl_base, "tag": "最高单场承伤", "icon": "shield", "metric": f"{taken:,}", "value": taken}
+                best_taken_g = {**hl_base, "tag": "最高单场承伤", "icon": "shield", "metric": f"{taken:,}", "value": taken,
+                                "mitigated": row.get("damageSelfMitigated")}
             if best_assists_g is None or a > best_assists_g["value"]:
                 best_assists_g = {**hl_base, "tag": "最高单场助攻", "icon": "spark", "metric": f"{a} 助", "value": a}
 
@@ -1475,6 +1476,7 @@ def build_report_data() -> dict[str, Any]:
             "hours": hours,
             "uniqueChamps": len(champs_counter),
             "totalTakedowns": total_k + total_a,
+            "deaths": total_d,
             "totalDamage": total_dmg,
             "totalTaken": total_taken,
             "totalTeammateHeal": total_heal,
