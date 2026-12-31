@@ -1,0 +1,3104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>2026年海克斯大乱斗年度报告 · 现代海克斯典藏版</title>
+<style>
+:root {
+  --bg: #030812;
+  --stage-bg: #071122;
+  --card: rgba(11, 22, 41, 0.84);
+  --card-solid: #0a162b;
+  --gold: #c8aa6e;
+  --gold-bright: #f4ead5;
+  --gold-dim: rgba(200, 170, 110, 0.28);
+  --cyan: #0ac8b9;
+  --cyan-soft: #7ff4eb;
+  --violet: #a792ff;
+  --rose: #ff7ba9;
+  --text: #eae3d5;
+  --muted: #8b9ab5;
+  --prismatic: linear-gradient(135deg, #ff7de8 0%, #8e82ff 34%, #0ac8b9 68%, #f5d685 100%);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Inline Hextech SVG Icons */
+.hx-ico {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: -2px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hx-ico.sm { width: 12px; height: 12px; vertical-align: -1.5px; }
+.hx-ico.lg { width: 17px; height: 17px; vertical-align: -3px; }
+.hx-ico.gold { color: var(--gold); filter: drop-shadow(0 0 5px rgba(200,170,110,0.35)); }
+.hx-ico.cyan { color: var(--cyan-soft); filter: drop-shadow(0 0 5px rgba(10,200,185,0.4)); }
+.hx-ico.violet { color: #d8beff; filter: drop-shadow(0 0 5px rgba(167,146,255,0.4)); }
+.hx-ico.rose { color: #ff9ec0; filter: drop-shadow(0 0 5px rgba(255,123,169,0.38)); }
+
+.lbl-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 14px;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 456px;
+  height: 100%;
+  max-height: 868px;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 95% 42% at 50% 0%, rgba(10, 200, 185, 0.15), transparent 60%),
+    radial-gradient(ellipse 80% 42% at 100% 100%, rgba(142, 130, 255, 0.13), transparent 55%),
+    linear-gradient(180deg, #091529 0%, #050b17 100%);
+  border: 1px solid rgba(200, 170, 110, 0.36);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(10, 200, 185, 0.12),
+    inset 0 1px 0 rgba(244, 234, 213, 0.14);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 520px) {
+  .shell { padding: 0; }
+  .stage { max-width: 100%; max-height: 100%; border-radius: 0; border: none; }
+}
+
+.hud-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 30;
+  padding: 11px 14px 10px;
+  background: linear-gradient(180deg, rgba(5, 11, 23, 0.96) 0%, rgba(5, 11, 23, 0.5) 78%, transparent 100%);
+}
+.progress-track {
+  display: flex;
+  gap: 3.5px;
+  margin-bottom: 9px;
+}
+.progress-seg {
+  flex: 1;
+  height: 2.5px;
+  border-radius: 99px;
+  background: rgba(244, 234, 213, 0.15);
+  overflow: hidden;
+  cursor: pointer;
+}
+.progress-seg-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0ac8b9, #f4ead5);
+  transition: width 0.35s ease;
+}
+.progress-seg.done .progress-seg-fill { width: 100%; background: rgba(200, 170, 110, 0.6); }
+.progress-seg.active .progress-seg-fill { width: 100%; background: var(--prismatic); }
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(10, 21, 40, 0.86);
+  border: 1px solid rgba(200, 170, 110, 0.36);
+  color: var(--gold-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.hud-pill:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(10, 200, 185, 0.26);
+}
+.hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(10, 21, 40, 0.82);
+  border: 1px solid rgba(10, 200, 185, 0.32);
+  color: var(--cyan-soft);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.hud-icon-btn:hover {
+  background: rgba(10, 200, 185, 0.16);
+  border-color: var(--cyan);
+}
+.hud-page-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(10, 21, 40, 0.72);
+  border: 1px solid rgba(200, 170, 110, 0.24);
+  font-size: 10.5px;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.hud-page-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.deck {
+  flex: 1;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.deck::-webkit-scrollbar { display: none; }
+
+.slide {
+  position: relative;
+  height: 100%;
+  min-height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 62px 17px 54px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.slide::-webkit-scrollbar { display: none; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(15px);
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.slide.in-view .reveal { opacity: 1; transform: translateY(0); }
+.slide.in-view .d1 { transition-delay: 0.04s; }
+.slide.in-view .d2 { transition-delay: 0.12s; }
+.slide.in-view .d3 { transition-delay: 0.2s; }
+.slide.in-view .d4 { transition-delay: 0.28s; }
+.slide.in-view .d5 { transition-delay: 0.36s; }
+
+.hex-line {
+  height: 2px;
+  width: 0;
+  background: var(--prismatic);
+  border-radius: 99px;
+  margin: 9px 0 13px;
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+.slide.in-view .hex-line { width: 72px; }
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 1.9px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  font-weight: 700;
+}
+.kicker::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--cyan);
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px var(--cyan);
+  flex-shrink: 0;
+}
+.headline {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--gold-bright);
+  margin-top: 5px;
+  letter-spacing: 0.3px;
+}
+.headline.xl { font-size: 31px; }
+.subcopy {
+  font-size: 12.5px;
+  color: #bcc7dc;
+  line-height: 1.6;
+  margin-top: 6px;
+}
+.big-stat {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.06;
+  background: linear-gradient(135deg, #fff6e2 0%, #c8aa6e 58%, #7ff4eb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.title-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--prismatic);
+  color: #050b17;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 6px 22px rgba(142, 130, 255, 0.32);
+}
+
+.glass {
+  position: relative;
+  background: var(--card);
+  border: 1px solid rgba(200, 170, 110, 0.24);
+  border-radius: 14px;
+  padding: 12px 13px;
+  backdrop-filter: blur(10px);
+}
+.glass.hex-corners::before,
+.glass.hex-corners::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: rgba(200, 170, 110, 0.65);
+  border-style: solid;
+  pointer-events: none;
+}
+.glass.hex-corners::before {
+  top: -1px; left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+  border-top-left-radius: 4px;
+}
+.glass.hex-corners::after {
+  bottom: -1px; right: -1px;
+  border-width: 0 1.5px 1.5px 0;
+  border-bottom-right-radius: 4px;
+}
+.glass.prismatic-frame {
+  border-color: rgba(196, 136, 255, 0.52);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 125, 232, 0.13), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(10, 200, 185, 0.13), transparent 55%),
+    rgba(11, 20, 42, 0.92);
+}
+.glass.svp-frame {
+  border-color: rgba(255, 123, 169, 0.48);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 123, 169, 0.14), transparent 55%),
+    rgba(16, 19, 38, 0.92);
+}
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  margin-bottom: 5px;
+}
+
+.stat-tile {
+  background: rgba(6, 13, 27, 0.78);
+  border: 1px solid rgba(200, 170, 110, 0.22);
+  border-radius: 12px;
+  padding: 9px 11px;
+}
+.stat-tile .lbl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.stat-tile .val { font-size: 19px; font-weight: 800; color: var(--gold-bright); margin-top: 2px; }
+.stat-tile .sub { font-size: 10px; color: var(--cyan-soft); margin-top: 2px; }
+
+/* Prismatic Shimmer Augment Cards */
+.aug-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 9px 10px;
+  background: rgba(7, 16, 32, 0.88);
+  border: 1px solid rgba(200, 170, 110, 0.28);
+}
+.aug-box.tier-彩色 {
+  border-color: rgba(196, 136, 255, 0.7);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 125, 232, 0.18), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(10, 200, 185, 0.18), transparent 55%),
+    rgba(13, 20, 44, 0.94);
+}
+.aug-box.tier-彩色::before {
+  content: "";
+  position: absolute;
+  top: -50%; left: -75%;
+  width: 50%; height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+  transform: rotate(25deg);
+  animation: sheen 4.2s infinite;
+}
+@keyframes sheen {
+  0% { left: -75%; }
+  45%, 100% { left: 140%; }
+}
+.aug-box.tier-金色 {
+  border-color: rgba(200, 170, 110, 0.5);
+  background: linear-gradient(135deg, rgba(200, 170, 110, 0.12), rgba(9, 18, 35, 0.92));
+}
+.tier-pill {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 99px;
+  margin-bottom: 4px;
+}
+.tier-pill.tier-彩色 { background: var(--prismatic); color: #050b17; }
+.tier-pill.tier-金色 { background: rgba(200, 170, 110, 0.24); color: #f6dc9c; }
+.tier-pill.tier-银色 { background: rgba(168, 185, 204, 0.22); color: #d5e2ee; }
+.aug-title { font-size: 12.5px; font-weight: 700; color: var(--gold-bright); line-height: 1.25; }
+.aug-sub { font-size: 10px; color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; }
+
+/* Avatar */
+.avatar {
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(200, 170, 110, 0.6);
+  background: linear-gradient(135deg, #162b4a, #0a1528);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--gold-bright);
+  font-size: 14px;
+}
+.avatar.sm { width: 32px; height: 32px; border-radius: 8px; font-size: 11.5px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.champ-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(7, 15, 30, 0.82);
+  border: 1px solid rgba(200, 170, 110, 0.22);
+}
+.champ-row.ace {
+  border-color: rgba(200, 170, 110, 0.56);
+  background: linear-gradient(135deg, rgba(200, 170, 110, 0.13), rgba(8, 17, 34, 0.9));
+}
+.champ-row.unbeaten {
+  border-color: rgba(10, 200, 185, 0.58);
+  background: linear-gradient(135deg, rgba(10, 200, 185, 0.14), rgba(8, 17, 34, 0.92));
+}
+
+/* Charts */
+.mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 68px;
+  padding-top: 10px;
+}
+.mini-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+.mini-fill {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, #0ac8b9, rgba(10, 200, 185, 0.25));
+}
+.mini-fill.peak {
+  background: linear-gradient(180deg, #fff2d6, #c8aa6e);
+  box-shadow: 0 0 10px rgba(200, 170, 110, 0.55);
+}
+.mini-fill.night {
+  background: linear-gradient(180deg, #a992ff, rgba(142, 130, 255, 0.25));
+}
+.mini-lbl { font-size: 9px; color: var(--muted); }
+
+/* Heatmap */
+.hm-wrap { width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+.hm-wrap::-webkit-scrollbar { display: none; }
+.hm-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.hm-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+/* Chips */
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(10, 200, 185, 0.12);
+  border: 1px solid rgba(10, 200, 185, 0.34);
+  color: var(--cyan-soft);
+}
+.chip.gold {
+  background: rgba(200, 170, 110, 0.15);
+  border-color: rgba(200, 170, 110, 0.45);
+  color: var(--gold-bright);
+}
+.chip.rose {
+  background: rgba(255, 123, 169, 0.14);
+  border-color: rgba(255, 123, 169, 0.44);
+  color: #ffb0cb;
+}
+
+/* Buddy Interactive Item */
+.buddy-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(7, 15, 30, 0.86);
+  border: 1px solid rgba(200, 170, 110, 0.25);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.buddy-item:hover {
+  border-color: var(--cyan);
+  transform: translateX(2px);
+}
+.mini-bond-btn {
+  padding: 3px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(10, 200, 185, 0.42);
+  background: rgba(10, 200, 185, 0.12);
+  color: var(--cyan-soft);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.mini-bond-btn:hover { background: rgba(10, 200, 185, 0.25); }
+
+/* Roster Selector Grid */
+.roster-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-top: 9px;
+}
+.roster-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: rgba(9, 19, 36, 0.88);
+  border: 1px solid rgba(200, 170, 110, 0.24);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  font-family: inherit;
+}
+.roster-mini:hover {
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+  background: rgba(15, 31, 56, 0.96);
+}
+
+/* Constellation Graph */
+.constellation-svg {
+  width: 100%;
+  max-width: 340px;
+  display: block;
+  margin: 0 auto;
+  user-select: none;
+}
+.const-node { cursor: pointer; transition: opacity 0.2s; }
+.const-node circle { transition: all 0.2s; }
+.const-node:hover circle { stroke: #f5d685; stroke-width: 2.2; }
+
+/* 2027 Interactive Blindbox Cards */
+.blindbox-grid { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+.blindbox-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 13px 14px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 125, 232, 0.15), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(10, 200, 185, 0.15), transparent 55%),
+    rgba(12, 22, 46, 0.94);
+  border: 1.5px solid rgba(196, 136, 255, 0.52);
+  cursor: pointer;
+  transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  color: inherit;
+}
+.blindbox-card:hover {
+  transform: translateY(-2px);
+  border-color: #f5d685;
+  box-shadow: 0 10px 26px rgba(142, 130, 255, 0.26);
+}
+.blindbox-card.picked {
+  border-color: #f5d685;
+  box-shadow: 0 0 24px rgba(245, 214, 133, 0.4), inset 0 0 16px rgba(10, 200, 185, 0.2);
+}
+.blindbox-card.dimmed { opacity: 0.4; filter: grayscale(0.35); transform: scale(0.985); }
+.blindbox-card::before {
+  content: "";
+  position: absolute;
+  top: -50%; left: -75%;
+  width: 45%; height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent);
+  transform: rotate(25deg);
+  animation: sheen 3.8s infinite;
+}
+
+/* Share Poster Card */
+.poster-card {
+  position: relative;
+  border-radius: 16px;
+  padding: 16px 15px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(10, 200, 185, 0.2), transparent 50%),
+    radial-gradient(circle at 10% 95%, rgba(142, 130, 255, 0.18), transparent 50%),
+    linear-gradient(155deg, #10203d 0%, #071022 100%);
+  border: 1.5px solid rgba(200, 170, 110, 0.62);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(10, 200, 185, 0.08);
+  overflow: hidden;
+}
+.poster-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--prismatic);
+}
+.poster-actions { display: flex; gap: 8px; margin-top: 10px; }
+.action-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid rgba(200, 170, 110, 0.44);
+  background: rgba(10, 21, 40, 0.92);
+  color: var(--gold-bright);
+  padding: 9px 11px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.action-btn.primary {
+  background: var(--prismatic);
+  color: #050b17;
+  border: none;
+  box-shadow: 0 6px 20px rgba(10, 200, 185, 0.28);
+}
+.action-btn:hover { transform: translateY(-1px); }
+.action-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+/* Select & Quiz UI */
+.hx-select {
+  flex: 1;
+  min-width: 0;
+  background: rgba(7, 15, 30, 0.95);
+  border: 1px solid rgba(200, 170, 110, 0.45);
+  color: var(--gold-bright);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: inherit;
+  outline: none;
+}
+.hx-select:focus { border-color: var(--cyan); }
+
+.quiz-opt {
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(200, 170, 110, 0.3);
+  background: rgba(8, 17, 34, 0.88);
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--cyan); background: rgba(13, 28, 52, 0.95); }
+.quiz-opt.correct { border-color: #0ac8b9; background: rgba(10, 200, 185, 0.2); color: #9efffa; }
+.quiz-opt.wrong { border-color: #ff7ba9; background: rgba(255, 123, 169, 0.16); color: #ffc1d7; }
+
+/* Bottom HUD */
+.hud-bottom {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 25;
+  padding: 8px 16px calc(11px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, rgba(5, 11, 23, 0.95) 0%, rgba(5, 11, 23, 0.45) 75%, transparent 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-arrow {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 170, 110, 0.35);
+  background: rgba(10, 20, 38, 0.82);
+  color: var(--gold-bright);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s;
+}
+.nav-arrow:hover { border-color: var(--cyan); color: var(--cyan); }
+.nav-arrow:disabled { opacity: 0.24; cursor: default; }
+.swipe-hint {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  animation: floatY 2.2s ease-in-out infinite;
+}
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2.5px); }
+}
+
+/* Modals */
+.drawer-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(2, 6, 15, 0.8);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.drawer-mask.open { display: flex; }
+.drawer {
+  width: 100%;
+  max-width: 446px;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #0d1b34 0%, #071020 100%);
+  border: 1px solid rgba(200, 170, 110, 0.45);
+  padding: 17px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.chapter-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(200, 170, 110, 0.2);
+  background: rgba(8, 17, 34, 0.84);
+  color: var(--gold-bright);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: all 0.16s;
+}
+.chapter-item:hover, .chapter-item.active {
+  border-color: var(--cyan);
+  background: rgba(10, 200, 185, 0.14);
+}
+.chapter-num {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--cyan-soft);
+  width: 22px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 200;
+  background: rgba(10, 200, 185, 0.96);
+  color: #040914;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 9px 18px;
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.desktop-side { display: none; }
+@media (min-width: 960px) {
+  .desktop-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-left: 20px;
+    width: 198px;
+    max-height: 868px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .desktop-side::-webkit-scrollbar { display: none; }
+  .side-btn {
+    text-align: left;
+    padding: 8px 11px;
+    border-radius: 11px;
+    border: 1px solid rgba(200, 170, 110, 0.2);
+    background: rgba(9, 18, 34, 0.78);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .side-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .side-btn.active {
+    background: linear-gradient(135deg, rgba(200, 170, 110, 0.22), rgba(10, 200, 185, 0.14));
+    border-color: var(--cyan);
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+  .side-divider {
+    height: 1px;
+    background: rgba(200, 170, 110, 0.18);
+    margin: 4px 0;
+  }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="shell">
+  <div class="stage">
+    <div class="hud-top">
+      <div class="progress-track" id="progressTrack"></div>
+      <div class="hud-row">
+        <button class="hud-pill" id="openDrawerBtn" title="切换群友或总览">
+          <span id="hudHexIcon"></span>
+          <span id="currentLabel">群友总览</span>
+          <span style="opacity:0.65;font-size:10px;">▾</span>
+        </button>
+        <div class="hud-right">
+          <button class="hud-icon-btn" id="openDuoBtn" title="双人羁绊检测器"></button>
+          <button class="hud-icon-btn" id="openQuizBtn" title="群友默契小测验"></button>
+          <button class="hud-page-btn" id="openChaptersBtn" title="点击打开章节目录">
+            <span id="pageNum">01 / 07</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck" id="deck"></div>
+
+    <div class="hud-bottom">
+      <button class="nav-arrow" id="prevSlideBtn" title="上一页"></button>
+      <div class="swipe-hint" id="swipeHint">上滑或点击箭头翻页</div>
+      <button class="nav-arrow" id="nextSlideBtn" title="下一页"></button>
+    </div>
+  </div>
+
+  <aside class="desktop-side" id="desktopSide"></aside>
+</div>
+
+<!-- Switch Player Drawer -->
+<div class="drawer-mask" id="drawerMask">
+  <div class="drawer">
+    <div class="drawer-head">
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14.5px;" id="drawerTitle"></div>
+      <button class="nav-arrow" id="closeDrawerBtn" style="width:28px;height:28px;"></button>
+    </div>
+    <button class="buddy-item" style="width:100%;margin-bottom:9px;border-color:var(--cyan);" onclick="switchView('cover')">
+      <div>
+        <div style="font-weight:700;color:var(--cyan-soft);font-size:13.5px;">2026 群友总览封面</div>
+        <div style="font-size:11px;color:var(--muted);">13 人共同记忆、关系星图与意难平高光</div>
+      </div>
+      <span style="color:var(--cyan);font-size:12px;font-weight:700;">进入</span>
+    </button>
+    <div class="roster-mini-grid" id="drawerGrid"></div>
+  </div>
+</div>
+
+<!-- Chapter Quick-Jump Drawer -->
+<div class="drawer-mask" id="chaptersMask">
+  <div class="drawer" style="max-width:380px;">
+    <div class="drawer-head">
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14px;" id="chaptersTitle"></div>
+      <button class="nav-arrow" id="closeChaptersBtn" style="width:28px;height:28px;"></button>
+    </div>
+    <div class="stack" id="chaptersList"></div>
+  </div>
+</div>
+
+<!-- Duo Bond Detector Modal -->
+<div class="drawer-mask" id="duoMask">
+  <div class="drawer">
+    <div class="drawer-head">
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14.5px;" id="duoModalTitle"></div>
+      <button class="nav-arrow" id="closeDuoBtn" style="width:28px;height:28px;"></button>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:12px;">
+      <select class="hx-select" id="duoSelA"></select>
+      <button class="nav-arrow" id="duoSwapBtn" title="交换两人" style="width:30px;height:30px;flex-shrink:0;"></button>
+      <select class="hx-select" id="duoSelB"></select>
+    </div>
+    <div id="duoBody"></div>
+  </div>
+</div>
+
+<!-- Group Quiz Modal -->
+<div class="drawer-mask" id="quizMask">
+  <div class="drawer">
+    <div class="drawer-head">
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14.5px;" id="quizModalTitle"></div>
+      <button class="nav-arrow" id="closeQuizBtn" style="width:28px;height:28px;"></button>
+    </div>
+    <div id="quizBody"></div>
+  </div>
+</div>
+
+<!-- Poster Preview Modal -->
+<div class="drawer-mask" id="posterMask">
+  <div class="drawer" style="max-width:410px;text-align:center;">
+    <div class="drawer-head">
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14px;" id="posterModalTitle"></div>
+      <button class="nav-arrow" id="closePosterBtn" style="width:28px;height:28px;"></button>
+    </div>
+    <div style="font-size:11.5px;color:var(--cyan-soft);margin-bottom:10px;">
+      手机微信 / QQ 内请<strong>长按下方图片</strong>保存相册或直接转发群聊
+    </div>
+    <img id="posterPreviewImg" alt="年度纪念海报" style="width:100%;border-radius:12px;border:1px solid rgba(200,170,110,0.45);display:block;box-shadow:0 12px 32px rgba(0,0,0,0.5);" />
+    <div class="poster-actions" style="margin-top:12px;">
+      <a id="posterDownloadLink" class="action-btn primary" style="text-decoration:none;" download="2026海克斯年度报告.png">下载高清 PNG</a>
+      <button class="action-btn" id="closePosterBtn2" style="flex:0 0 84px;">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const REPORT_DATA = __REPORT_DATA_JSON__;
+const DDRAGON_BASE = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/";
+
+const NEWYEAR_AUGMENTS = [
+  { name: "质变：2027 暴富阶", icon: "prism", desc: "新年财运直接升阶，工资奖金像棱彩符文一样闪耀翻倍。" },
+  { name: "尤里卡：灵感无限", icon: "bolt", desc: "大脑技能急速 +100%，工作学习与游戏操作全线拉满。" },
+  { name: "珠光护手：暴击好运", icon: "diamond", desc: "生活中的每一次小努力都能触发 100% 好运暴击。" },
+  { name: "双刀流：双倍快乐", icon: "swords", desc: "吃好睡好还能天天连胜，2027 快乐攻速直接翻倍。" },
+  { name: "罪恶快感：爽局不断", icon: "flame", desc: "开黑把把天胡、烦恼一键清空，越打越顺手。" },
+  { name: "迷人蝴蝶：人缘爆棚", icon: "spark", desc: "身边全是靠谱好搭档，群里一喊开黑秒齐五黑。" },
+  { name: "唯快不破：一路绿灯", icon: "wind", desc: "通勤一路绿灯、需求一次通过，烦恼根本追不上你。" },
+  { name: "当心小蛋糕：吃不胖Buff", icon: "heart", desc: "全年美食随便炫，快乐拉满且体力续航永远满格。" },
+  { name: "物法皆修：全能开花", icon: "star", desc: "事业生活两手抓、两手硬，2027 处处都是你的主场。" },
+  { name: "濒死悟道：绝境翻盘", icon: "shield", desc: "遇到任何小波折都能瞬间逆转，越到关键时刻越稳。" },
+  { name: "红包雨：惊喜连连", icon: "crown", desc: "2027 意外之喜接踵而至，手气旺到连刷三彩。" },
+  { name: "夜狩：早睡精神好", icon: "moon", desc: "熬夜不掉头发、早睡秒入梦乡，每天醒来都是满血状态。" },
+];
+
+// Unified Hextech Geometric SVG Icon Library (1.5px sharp linework, zero emojis)
+const SVG_PATHS = {
+  hex: '<polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><polygon points="12 7 16 9.5 16 14.5 12 17 8 14.5 8 9.5"/>',
+  diamond: '<polygon points="12 2 21 12 12 22 3 12"/><line x1="12" y1="6" x2="12" y2="18"/>',
+  prism: '<polygon points="12 2 20 8.5 16 21 8 21 4 8.5"/><line x1="12" y1="2" x2="12" y2="21"/><line x1="4" y1="8.5" x2="20" y2="8.5"/>',
+  crown: '<path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8z"/><line x1="4" y1="21" x2="20" y2="21"/>',
+  sword: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/>',
+  swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M16 16l4 4"/><path d="M8 16l-4 4"/>',
+  shield: '<path d="M12 2l8 3.5v6.5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5.5z"/>',
+  flame: '<path d="M12 2c2.5 3.5 6 6.2 6 10.5a6 6 0 1 1-12 0c0-2.4 1.2-4.6 3-6.2-.2 1.8.8 3.2 2 3.7C10.5 7.5 11 4.5 12 2z"/>',
+  bolt: '<polygon points="13 2 4 14 11 14 10 22 20 10 13 10"/>',
+  snowflake: '<line x1="12" y1="2" x2="12" y2="22"/><line x1="3.5" y1="7" x2="20.5" y2="17"/><line x1="20.5" y1="7" x2="3.5" y2="17"/><polygon points="12 8 15.5 10 15.5 14 12 16 8.5 14 8.5 10"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>',
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h8a2.5 2.5 0 1 1-2.5 2.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  tower: '<path d="M7 21h10"/><path d="M8 21l1-11h6l1 11"/><path d="M7 10h10V5h-2.5v2h-5V5H7z"/>',
+  ghost: '<path d="M5 20V10a7 7 0 0 1 14 0v10l-2.5-2-2.2 2-2.3-2-2.3 2-2.2-2z"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/>',
+  heart: '<path d="M12 20.5L4.5 13a5.2 5.2 0 0 1 7.5-7.2A5.2 5.2 0 0 1 19.5 13z"/>',
+  heartBreak: '<path d="M12 20.5L4.5 13a5.2 5.2 0 0 1 7.5-7.2A5.2 5.2 0 0 1 19.5 13z"/><polyline points="12 6 10.5 10.5 13.5 12.5 11.5 17"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.2 0 4 1.5 4 4.5"/>',
+  spark: '<path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3"/><path d="M17 6h3v2a3 3 0 0 1-3 3"/><line x1="12" y1="14" x2="12" y2="19"/><line x1="8" y1="20" x2="16" y2="20"/>',
+  refresh: '<polyline points="20 4 20 10 14 10"/><path d="M19.5 14a8 8 0 1 1-2.2-7.5L20 10"/>',
+  download: '<path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.5-1.5"/>',
+  constellation: '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="16" r="1.5"/><line x1="7.8" y1="6.3" x2="16" y2="6.8"/><line x1="6.8" y1="7.8" x2="11" y2="16.2"/><line x1="17" y1="8.7" x2="13" y2="16.3"/><line x1="14" y1="17.5" x2="16.6" y2="16.5"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 4"/><line x1="12" y1="17.2" x2="12.01" y2="17.2"/>',
+  star: '<polygon points="12 2 15 8.5 22 9.5 17 14.2 18.2 21 12 17.6 5.8 21 7 14.2 2 9.5 9 8.5"/>',
+  anvil: '<path d="M4 7h16l-2 5H6z"/><path d="M9 12v6h6v-6"/><line x1="6" y1="20" x2="18" y2="20"/>',
+  eye: '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  arrowUp: '<polyline points="6 15 12 9 18 15"/>',
+  arrowDown: '<polyline points="6 9 12 15 18 9"/>',
+  close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+  swap: '<polyline points="7 8 3 12 7 16"/><line x1="3" y1="12" x2="21" y2="12"/><polyline points="17 8 21 12 17 16"/>',
+  list: '<line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  check: '<polyline points="5 12.5 10 17.5 19 7"/>',
+  hourglass: '<path d="M6 3h12"/><path d="M6 21h12"/><path d="M7 3v4l5 5 5-5V3"/><path d="M7 21v-4l5-5 5 5v4"/>',
+};
+
+function ico(name, cls = "") {
+  const path = SVG_PATHS[name] || SVG_PATHS.diamond;
+  return `<svg class="hx-ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+}
+
+// Persistent 2027 blindbox picks in localStorage
+const STORAGE_KEY = "hextech_2027_blindbox_v1";
+const blindboxState = {};
+function loadSavedPick(playerId) {
+  try {
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return all[playerId] || null;
+  } catch { return null; }
+}
+function savePick(playerId, optName) {
+  try {
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    all[playerId] = optName;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fmtWan(num) {
+  if (num >= 100000000) return (num / 100000000).toFixed(2) + " 亿";
+  if (num >= 10000) return (num / 10000).toFixed(1) + " 万";
+  return Number(num || 0).toLocaleString();
+}
+
+function fmtSec(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}分${String(s).padStart(2, "0")}秒`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function avatarHtml(champion, portrait, sizeClass = "") {
+  const initial = esc((champion || "?").slice(0, 1));
+  if (!portrait) return `<div class="avatar ${sizeClass}">${initial}</div>`;
+  return `<div class="avatar ${sizeClass}">
+    <img src="${DDRAGON_BASE}${esc(portrait)}" alt="${esc(champion)}" loading="lazy"
+         onerror="this.style.display='none';this.parentElement.textContent='${initial}'" />
+  </div>`;
+}
+
+function renderMiniHourly(hourly, peakH = null) {
+  const maxV = Math.max(...hourly, 1);
+  return `<div class="mini-bars">
+    ${hourly.map((v, h) => {
+      const pct = Math.max(5, Math.round((v / maxV) * 100));
+      const isPeak = peakH !== null ? h === peakH : v === maxV;
+      const isNight = h >= 0 && h <= 5;
+      const cls = isPeak ? 'peak' : (isNight ? 'night' : '');
+      const lbl = (h % 4 === 0) ? `${h}h` : '';
+      return `<div class="mini-col" title="${h}:00 · ${v}场">
+        <div class="mini-fill ${cls}" style="height:${pct}%"></div>
+        <div class="mini-lbl">${lbl}</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderMiniMonthly(monthly) {
+  const maxV = Math.max(...monthly.map(m => m.games), 1);
+  return `<div class="mini-bars">
+    ${monthly.map(m => {
+      const pct = Math.max(8, Math.round((m.games / maxV) * 100));
+      const isPeak = m.games === maxV;
+      return `<div class="mini-col" title="${m.month} · ${m.games}场">
+        <div style="font-size:9px;color:var(--gold-bright)">${m.games}</div>
+        <div class="mini-fill ${isPeak ? 'peak' : ''}" style="height:${pct}%"></div>
+        <div class="mini-lbl">${m.month.slice(5)}月</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderHeatmapSvg(counts) {
+  const startDow = 4;
+  const cols = 53;
+  const cell = 6.2;
+  const gap = 1.4;
+  const step = cell + gap;
+  const W = cols * step + 4;
+  const H = 7 * step + 18;
+  const maxC = Math.max(...counts, 1);
+  function cellColor(c) {
+    if (!c) return "rgba(255,255,255,0.06)";
+    const r = c / maxC;
+    if (r < 0.25) return "rgba(10, 200, 185, 0.32)";
+    if (r < 0.5) return "rgba(10, 200, 185, 0.62)";
+    if (r < 0.78) return "#0ac8b9";
+    return "#f5d685";
+  }
+  let rects = "";
+  for (let i = 0; i < counts.length; i++) {
+    const pos = i + startDow;
+    const col = Math.floor(pos / 7);
+    const row = pos % 7;
+    rects += `<rect x="${(col * step + 2).toFixed(1)}" y="${(row * step + 14).toFixed(1)}" width="${cell}" height="${cell}" rx="1.5" fill="${cellColor(counts[i])}"/>`;
+  }
+  const monthStarts = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  let labels = "";
+  monthStarts.forEach((d, idx) => {
+    const col = Math.floor((d + startDow) / 7);
+    if (idx % 2 === 0 || idx === 11) {
+      labels += `<text x="${(col * step + 2).toFixed(1)}" y="9" fill="#8b9ab5" font-size="8.5" font-weight="600">${idx + 1}月</text>`;
+    }
+  });
+  return `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" style="width:100%;height:auto;display:block;">${labels}${rects}</svg>`;
+}
+
+function renderRadarSvg(roleRadar) {
+  const cx = 110, cy = 92, R = 58;
+  const maxPct = Math.max(...roleRadar.map(r => r.pct), 30);
+  const angles = roleRadar.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / roleRadar.length);
+  const ringPolys = [0.33, 0.66, 1].map(scale => {
+    const pts = angles.map(a => `${(cx + R * scale * Math.cos(a)).toFixed(1)},${(cy + R * scale * Math.sin(a)).toFixed(1)}`).join(" ");
+    return `<polygon points="${pts}" fill="none" stroke="rgba(200,170,110,0.22)" stroke-width="1"/>`;
+  }).join("");
+  const axes = angles.map(a =>
+    `<line x1="${cx}" y1="${cy}" x2="${(cx + R * Math.cos(a)).toFixed(1)}" y2="${(cy + R * Math.sin(a)).toFixed(1)}" stroke="rgba(200,170,110,0.18)" stroke-width="1"/>`
+  ).join("");
+  const dataPts = roleRadar.map((r, i) => {
+    const norm = Math.max(0.14, r.pct / maxPct);
+    return `${(cx + R * norm * Math.cos(angles[i])).toFixed(1)},${(cy + R * norm * Math.sin(angles[i])).toFixed(1)}`;
+  }).join(" ");
+  const labels = roleRadar.map((r, i) => {
+    const lx = cx + (R + 21) * Math.cos(angles[i]);
+    const ly = cy + (R + 16) * Math.sin(angles[i]) + 4;
+    return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="#e6dfd3" font-size="10.5" font-weight="600">${esc(r.role)} ${Math.round(r.pct)}%</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 220 184" style="width:100%;max-width:210px;display:block;margin:0 auto;">
+    <defs>
+      <linearGradient id="radarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0ac8b9" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#c8aa6e" stop-opacity="0.38"/>
+      </linearGradient>
+    </defs>
+    ${ringPolys}${axes}
+    <polygon points="${dataPts}" fill="url(#radarGrad)" stroke="#0ac8b9" stroke-width="2"/>
+    ${labels}
+  </svg>`;
+}
+
+// ============================================================
+// Constellation Graph (全群关系星图)
+// ============================================================
+let selectedConstNode = REPORT_DATA.players[0]?.id || null;
+
+function renderConstellationSlideInner() {
+  const players = REPORT_DATA.players;
+  const pairs = REPORT_DATA.group.pairs || [];
+  const N = players.length;
+  const cx = 170, cy = 152, R = 112;
+  const pos = {};
+  players.forEach((p, i) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+    pos[p.id] = {
+      x: cx + R * Math.cos(ang),
+      y: cy + R * Math.sin(ang),
+      lx: cx + (R + 25) * Math.cos(ang),
+      ly: cy + (R + 22) * Math.sin(ang),
+      p,
+    };
+  });
+
+  const maxGames = Math.max(...pairs.map(x => x.sameGames), 1);
+  const activeId = selectedConstNode;
+
+  const edgesHtml = pairs
+    .filter(pr => pr.sameGames >= 25)
+    .map(pr => {
+      const pa = pos[pr.a], pb = pos[pr.b];
+      if (!pa || !pb) return "";
+      const isRel = !activeId || pr.a === activeId || pr.b === activeId;
+      const w = (0.7 + (pr.sameGames / maxGames) * 2.8).toFixed(2);
+      const color = pr.sameWinRate >= 54 ? "#0ac8b9" : (pr.sameWinRate >= 48 ? "#c8aa6e" : "#a792ff");
+      const op = isRel ? (0.35 + (pr.sameGames / maxGames) * 0.55).toFixed(2) : "0.06";
+      return `<line x1="${pa.x.toFixed(1)}" y1="${pa.y.toFixed(1)}" x2="${pb.x.toFixed(1)}" y2="${pb.y.toFixed(1)}"
+        stroke="${color}" stroke-width="${w}" stroke-opacity="${op}" />`;
+    }).join("");
+
+  const nodesHtml = players.map(p => {
+    const pt = pos[p.id];
+    const isSel = p.id === activeId;
+    const r = isSel ? 9.5 : 6.5;
+    const shortName = p.name.length > 5 ? p.name.slice(0, 4) + "…" : p.name;
+    return `<g class="const-node" onclick="selectConstNode('${esc(p.id)}')">
+      <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}"
+        fill="${isSel ? '#0ac8b9' : '#0b1830'}"
+        stroke="${isSel ? '#f5d685' : '#c8aa6e'}"
+        stroke-width="${isSel ? 2.4 : 1.3}" />
+      <text x="${pt.lx.toFixed(1)}" y="${(pt.ly + 3).toFixed(1)}" text-anchor="middle"
+        fill="${isSel ? '#f4ead5' : '#9fb0cc'}" font-size="${isSel ? 9.5 : 8.2}" font-weight="${isSel ? 800 : 600}">${esc(shortName)}</text>
+    </g>`;
+  }).join("");
+
+  const selPairs = pairs
+    .filter(pr => (pr.a === activeId || pr.b === activeId) && pr.sameGames > 0)
+    .sort((a, b) => b.sameGames - a.sameGames)
+    .slice(0, 3);
+
+  return `
+    <div class="glass hex-corners" style="padding:8px 8px 6px;margin-bottom:9px;">
+      <svg class="constellation-svg" viewBox="0 0 340 304">
+        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(200,170,110,0.12)" stroke-dasharray="3 4"/>
+        <circle cx="${cx}" cy="${cy}" r="${R * 0.55}" fill="none" stroke="rgba(10,200,185,0.08)"/>
+        ${edgesHtml}
+        ${nodesHtml}
+      </svg>
+      <div style="display:flex;justify-content:center;gap:12px;font-size:9.5px;color:var(--muted);margin-top:2px;">
+        <span><b style="color:#0ac8b9">●</b> 胜率≥54%</span>
+        <span><b style="color:#c8aa6e">●</b> 48–54%</span>
+        <span><b style="color:#a792ff">●</b> &lt;48%</span>
+        <span>线粗 = 场次</span>
+      </div>
+    </div>
+    <div class="glass" style="padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+        <div class="lbl-row" style="font-size:12px;font-weight:800;color:var(--gold-bright);">
+          ${ico("constellation", "cyan")} <span>${esc(activeId)} 的核心开黑圈</span>
+        </div>
+        <button class="mini-bond-btn" onclick="switchView('${esc(activeId)}')">看 TA 报告</button>
+      </div>
+      <div class="stack" style="gap:6px;">
+        ${selPairs.map(pr => {
+          const other = pr.a === activeId ? pr.b : pr.a;
+          return `<div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(activeId)}','${esc(other)}')">
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(other)}</div>
+              <div style="font-size:10px;color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}%${pr.oppGames ? ` · 内战 ${pr.oppGames} 场` : ''}</div>
+            </div>
+            <span class="mini-bond-btn">测羁绊</span>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function selectConstNode(id) {
+  selectedConstNode = id;
+  const wrap = document.getElementById("constellationWrap");
+  if (wrap) wrap.innerHTML = renderConstellationSlideInner();
+}
+
+// ============================================================
+// Blindbox 2027
+// ============================================================
+function getBlindboxFor(playerId) {
+  if (!blindboxState[playerId]) {
+    let h = 0;
+    for (let i = 0; i < playerId.length; i++) h = (h * 31 + playerId.charCodeAt(i)) >>> 0;
+    const pool = [...NEWYEAR_AUGMENTS];
+    const picks = [];
+    for (let i = 0; i < 3; i++) {
+      const idx = (h + i * 5) % pool.length;
+      picks.push(pool.splice(idx, 1)[0]);
+    }
+    const saved = loadSavedPick(playerId);
+    let pickedIdx = null;
+    if (saved) {
+      const found = picks.findIndex(o => o.name === saved);
+      if (found >= 0) pickedIdx = found;
+      else {
+        const opt = NEWYEAR_AUGMENTS.find(o => o.name === saved);
+        if (opt) { picks[0] = opt; pickedIdx = 0; }
+      }
+    }
+    blindboxState[playerId] = { options: picks, pickedIdx, rerolled: false };
+  }
+  return blindboxState[playerId];
+}
+
+function renderBlindboxInner(playerId) {
+  const st = getBlindboxFor(playerId);
+  return `
+    <div class="blindbox-grid">
+      ${st.options.map((opt, idx) => {
+        const isPicked = st.pickedIdx === idx;
+        const isDim = st.pickedIdx !== null && !isPicked;
+        return `<button class="blindbox-card ${isPicked ? 'picked' : ''} ${isDim ? 'dimmed' : ''}" onclick="pickBlindbox('${esc(playerId)}', ${idx})">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+            <span class="tier-pill tier-彩色">${isPicked ? '已锁定 2027 幸运符文' : '棱彩祈福 · 点击选择'}</span>
+            ${ico(opt.icon, "lg gold")}
+          </div>
+          <div style="font-size:14.5px;font-weight:800;color:var(--gold-bright);">${esc(opt.name)}</div>
+          <div style="font-size:11.5px;color:#c9d6eb;margin-top:4px;line-height:1.45;">${esc(opt.desc)}</div>
+        </button>`;
+      }).join("")}
+    </div>
+    <div class="poster-actions" style="margin-top:12px;">
+      <button class="action-btn" ${st.rerolled ? 'disabled' : ''} onclick="rerollBlindbox('${esc(playerId)}')">
+        ${ico("refresh", "sm")} <span>${st.rerolled ? '已使用刷新机会' : '海克斯刷新一次 (1/1)'}</span>
+      </button>
+      ${st.pickedIdx !== null ? `<button class="action-btn primary" onclick="goToSlide(totalSlides - 1)">查看写入海报</button>` : ''}
+    </div>
+  `;
+}
+
+function pickBlindbox(playerId, idx) {
+  const st = getBlindboxFor(playerId);
+  st.pickedIdx = idx;
+  savePick(playerId, st.options[idx].name);
+  const wrap = document.getElementById("blindboxWrap");
+  if (wrap) wrap.innerHTML = renderBlindboxInner(playerId);
+  const badge = document.getElementById("posterLucky2027");
+  if (badge) {
+    badge.innerHTML = `${ico("prism", "sm violet")} <span>2027 祈福：<strong style="color:#ff9ef0">${esc(st.options[idx].name)}</strong></span>`;
+  }
+  showToast(`已锁定 2027 幸运符文：${st.options[idx].name}`);
+}
+
+function rerollBlindbox(playerId) {
+  const st = getBlindboxFor(playerId);
+  if (st.rerolled) return;
+  const currentNames = new Set(st.options.map(o => o.name));
+  const rest = NEWYEAR_AUGMENTS.filter(o => !currentNames.has(o.name));
+  rest.sort(() => Math.random() - 0.5);
+  st.options = rest.slice(0, 3);
+  st.pickedIdx = null;
+  st.rerolled = true;
+  const wrap = document.getElementById("blindboxWrap");
+  if (wrap) wrap.innerHTML = renderBlindboxInner(playerId);
+  showToast("已为你刷新 3 张全新 2027 棱彩符文");
+}
+
+// ============================================================
+// Cover Slides
+// ============================================================
+function buildCoverSlides() {
+  const g = REPORT_DATA.group;
+  const players = REPORT_DATA.players;
+  const barons = Math.round(g.totalDamage / 11400).toLocaleString();
+  const gd = g.guardians || {};
+
+  const slides = [
+    {
+      title: "年度总览开篇",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">01 · HEXTECH ARAM · 2026 CHRONICLE</div>
+        <h1 class="reveal d1 headline xl">2026年<br/>海克斯大乱斗<br/>群友年度报告</h1>
+        <div class="hex-line"></div>
+        <p class="reveal d2 subcopy">
+          这一年，我们 ${g.playerCount} 个人在嚎哭深渊一起摇过无数次棱彩符文、熬过无数个欢声笑语的夜晚。这里没有排名与拉踩，只有属于每个人的高光、意难平与温暖羁绊。
+        </p>
+        <div class="reveal d3 grid-2" style="margin-top:16px;">
+          <div class="stat-tile">
+            <div class="lbl">${ico("hex", "sm cyan")} 共同见证有效对局</div>
+            <div class="val count-up" data-target="${g.uniqueGames}">${g.uniqueGames.toLocaleString()}</div>
+            <div class="sub">全部为海克斯大乱斗</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("clock", "sm gold")} ${g.playerCount} 人累计深渊时长</div>
+            <div class="val"><span class="count-up" data-target="${g.totalHours}">${g.totalHours}</span>h</div>
+            <div class="sub">约合 ${Math.round(g.totalHours / 24)} 个日夜</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("users", "sm cyan")} 好友组队开黑场次</div>
+            <div class="val count-up" data-target="${g.groupPartyGames}">${g.groupPartyGames.toLocaleString()}</div>
+            <div class="sub">其中五黑满编 ${g.fiveStackGames} 场</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("prism", "sm violet")} 触发海克斯符文</div>
+            <div class="val count-up" data-target="${g.totalAugments}">${g.totalAugments.toLocaleString()}</div>
+            <div class="sub">彩色棱彩 ${g.prismaticAugments.toLocaleString()} 次</div>
+          </div>
+        </div>
+        <div class="reveal d4 poster-actions" style="margin-top:12px;">
+          <button class="action-btn" onclick="openDuoModal()">${ico("constellation", "sm cyan")} 双人羁绊检测</button>
+          <button class="action-btn" onclick="openQuizModal()">${ico("quiz", "sm gold")} 猜猜这是谁</button>
+        </div>
+      </section>`
+    },
+    {
+      title: "最热闹的一天",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">02 · SHARED MEMORY · 共同记忆</div>
+        <h2 class="reveal d1 headline">还记得最热闹的那天吗？</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 glass hex-corners" style="margin-bottom:12px;">
+          <div class="lbl-row" style="font-size:12px;color:var(--cyan);font-weight:700;">${ico("calendar", "sm cyan")} ${esc(g.busiestDay.date)}</div>
+          <div class="big-stat" style="margin:6px 0;">${g.busiestDay.playerCount} 人全员上线</div>
+          <div style="font-size:12.5px;color:#c9d4e6;">那一天，大家在嚎哭深渊一共打了 <strong style="color:var(--gold-bright)">${g.busiestDay.games} 场</strong> 海克斯大乱斗。</div>
+          <div class="chip-row">
+            ${g.busiestDay.players.map(n => `<span class="chip gold" style="cursor:pointer" onclick="switchView('${esc(n)}')">${esc(n)}</span>`).join("")}
+          </div>
+        </div>
+        <div class="reveal d3 glass">
+          <div class="lbl-row" style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">${ico("clock", "sm gold")} 全群 24 小时活跃时钟（紫色为凌晨修仙时段）</div>
+          ${renderMiniHourly(g.hourly)}
+        </div>
+      </section>`
+    },
+    {
+      title: "全群彩蛋大数据",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">03 · GROUP MEGA STATS · 全群大数据</div>
+        <h2 class="reveal d1 headline">全群一起轰出的史诗级数据</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 glass prismatic-frame hex-corners" style="margin-bottom:8px;">
+          <div class="lbl-row" style="font-size:11px;color:var(--cyan-soft);font-weight:700;">${ico("flame", "sm cyan")} 全群全年累计对英雄总输出</div>
+          <div class="big-stat" style="margin:3px 0;">${fmtWan(g.totalDamage)}</div>
+          <div style="font-size:11px;color:#cdd8ea;line-height:1.5;">相当于联手打爆 <strong style="color:var(--gold-bright)">${barons} 条</strong> 大龙 · 砸中 <strong>${fmtWan(g.totalSnowballs)}</strong> 颗雪球 · 扭掉 <strong>${fmtWan(g.totalDodged)}</strong> 个技能 · 让对面原地罚站 <strong>${g.totalCcHours}h</strong></div>
+        </div>
+        <div class="reveal d3 grid-2" style="margin-bottom:8px;">
+          <div class="stat-tile">
+            <div class="lbl">${ico("bolt", "sm cyan")} 十万伏特 (10w+伤)</div>
+            <div class="val">${g.dmg100k} 场</div>
+            <div class="sub">3 彩+ 天胡神局 ${g.pris3} 场</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("swords", "sm gold")} 20+ 杀屠杀局</div>
+            <div class="val">${g.k20.toLocaleString()} 场</div>
+            <div class="sub">30+ 助神辅 ${g.a30.toLocaleString()} 场</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("shield", "sm gold")} 一拖四 / 二拖三</div>
+            <div class="val">${g.carry1Total} / ${g.carry2Total}</div>
+            <div class="sub">全群败方 SVP ${g.svpTotal.toLocaleString()} 次</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("heart", "sm rose")} 隐形守护者</div>
+            <div class="val" style="font-size:13.5px;margin-top:4px;">${esc(gd.healer?.player || "")}</div>
+            <div class="sub">累计奶队友 ${fmtWan(gd.healer?.value || 0)}</div>
+          </div>
+        </div>
+        <div class="reveal d4 section-label" style="color:var(--muted);">${ico("prism", "sm violet")} 全群最爱海克斯 Top 4</div>
+        <div class="reveal d4 grid-2">
+          ${g.topAugs.slice(0, 4).map(a => `
+            <div class="aug-box tier-${esc(a.tier)}" style="padding:7px 10px;">
+              <div class="aug-title" style="font-size:12px;">${esc(a.name)}</div>
+              <div class="aug-sub"><span>${esc(a.tier)}</span><strong style="color:var(--gold-bright)">${a.count} 次</strong></div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    },
+    {
+      title: "全群经典车队",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">04 · CLASSIC SQUADS · 经典车队</div>
+        <h2 class="reveal d1 headline">那些默契十足的固定车队</h2>
+        <div class="hex-line"></div>
+        <p class="reveal d2 subcopy" style="margin-bottom:10px;">
+          只要这几位同时出现在语音里，就知道今晚一定有欢声笑语和精彩配合：
+        </p>
+        <div class="reveal d3 stack">
+          ${g.classicSquads.slice(0, 5).map(sq => `
+            <div class="glass" style="padding:9px 12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                <span class="chip ${sq.size === 5 ? 'gold' : ''}" style="margin:0;">${ico("users", "sm")} ${sq.size} 人固定车队</span>
+                <span style="font-size:12px;color:var(--gold-bright);font-weight:800;">${sq.games} 场 · <span style="color:var(--cyan-soft)">${sq.winRate}% 胜率</span></span>
+              </div>
+              <div style="font-size:12px;color:#dce5f4;line-height:1.45;">
+                ${sq.members.map(m => `<span style="cursor:pointer;text-decoration:underline;text-decoration-color:rgba(200,170,110,0.4);" onclick="switchView('${esc(m)}')">${esc(m)}</span>`).join(" · ")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    },
+    {
+      title: "全群关系星图",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">05 · BOND CONSTELLATION · 关系星图</div>
+        <h2 class="reveal d1 headline" style="font-size:21px;">13 人海克斯开黑星盘</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2" id="constellationWrap">${renderConstellationSlideInner()}</div>
+      </section>`
+    },
+    {
+      title: "意难平孤勇者",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">06 · UNFORGETTABLE SVP · 意难平高光</div>
+        <h2 class="reveal d1 headline">虽败犹荣的孤勇者名场面</h2>
+        <div class="hex-line"></div>
+        <p class="reveal d2 subcopy" style="margin-bottom:10px;">
+          有些对局虽然水晶碎了，但你们的逆天操作值得被记进年度史册。点击卡片查看 TA 的完整报告：
+        </p>
+        <div class="reveal d3 stack">
+          ${g.topGroupSvp.map(item => `
+            <div class="glass svp-frame" style="padding:9px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(item.player)}')">
+              ${avatarHtml(item.champion, item.portrait)}
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span style="font-size:13px;font-weight:800;color:var(--gold-bright);">${esc(item.player)}</span>
+                  <span class="chip rose" style="margin:0;padding:1px 7px;font-size:10px;">败方 SVP · ${item.score}分</span>
+                </div>
+                <div style="font-size:12px;color:#ffe2ec;font-weight:700;margin-top:2px;">
+                  ${esc(item.champion)} · ${esc(item.kda)} · 队内 ${item.dmgShare}% 输出
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin-top:1px;">
+                  ${esc(item.date)} · 输出 ${item.dmg.toLocaleString()} · 参团 ${item.kp}%${item.is1v9 ? ' · 一拖四尽力局' : ''}
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    },
+  ];
+
+  // Auto-lighting slide when tonight's 13 new LCU fields are populated!
+  if (g.newFieldsReady && g.epicMoments) {
+    const em = g.epicMoments;
+    slides.push({
+      title: "极限微操档案",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">EPIC ARCHIVE · 全群极限微操名场面</div>
+        <h2 class="reveal d1 headline">高能微操与名场面殿堂</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 grid-2" style="margin-bottom:9px;">
+          <div class="stat-tile">
+            <div class="lbl">${ico("crown", "sm gold")} 全群五杀 / 四杀</div>
+            <div class="val">${em.totalPentas} / ${em.totalQuadras}</div>
+            <div class="sub">史诗团灭收割</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("quiz", "sm cyan")} 全群问号气氛组</div>
+            <div class="val" style="font-size:15px;margin-top:4px;">${esc(em.pingKing.player)}</div>
+            <div class="sub">狂点 ${em.pingKing.value.toLocaleString()} 次问号</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("heart", "sm rose")} 锁血逃生大师</div>
+            <div class="val" style="font-size:15px;margin-top:4px;">${esc(em.clutchKing.player)}</div>
+            <div class="sub">个位数血逃生 ${em.clutchKing.value} 次</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("shield", "sm cyan")} 救死扶伤神队友</div>
+            <div class="val" style="font-size:15px;margin-top:4px;">${esc(em.lifesaver.player)}</div>
+            <div class="sub">绝境捞人 ${em.lifesaver.value} 次</div>
+          </div>
+        </div>
+        <div class="reveal d3 glass prismatic-frame">
+          <div class="section-label" style="color:var(--gold);">${ico("bolt", "sm gold")} 单场极限纪录</div>
+          <div style="font-size:12px;color:#dce5f4;line-height:1.65;">
+            <div>一拳超人：<strong>${esc(em.critKing.player)}</strong> 单发暴击 <strong style="color:var(--cyan-soft)">${em.critKing.value.toLocaleString()}</strong></div>
+            <div>最长不死：<strong>${esc(em.livingKing.player)}</strong> 连续存活 <strong style="color:var(--gold-bright)">${fmtSec(em.livingKing.value)}</strong></div>
+            <div>以少打多：<strong>${esc(em.outnumKing.player)}</strong> 触发 <strong style="color:#ff9ec0">${em.outnumKing.value} 次</strong> 反杀</div>
+          </div>
+        </div>
+      </section>`
+    });
+  }
+
+  slides.push({
+    title: "选择专属报告",
+    html: `<section class="slide">
+      <div class="reveal d1 kicker">PERSONAL STORIES · 一人一页</div>
+      <h2 class="reveal d1 headline">开启你的专属年度报告</h2>
+      <div class="hex-line"></div>
+      <p class="reveal d2 subcopy">点击任意一位群友，进入 TA 的专属故事、隐藏操作显微镜与 2027 棱彩祈福盲盒：</p>
+      <div class="reveal d3 roster-mini-grid">
+        ${players.map(p => {
+          const c0 = p.topChamps[0] || {};
+          return `<button class="roster-mini" onclick="switchView('${esc(p.id)}')">
+            ${avatarHtml(c0.name, c0.portrait, "sm")}
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+              <div style="font-size:10px;color:var(--cyan-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
+            </div>
+          </button>`;
+        }).join("")}
+      </div>
+    </section>`
+  });
+
+  return slides;
+}
+
+// ============================================================
+// Player Slides
+// ============================================================
+function buildPlayerSlides(p) {
+  const totParty = (p.partyDist.solo + p.partyDist.small + p.partyDist.big) || 1;
+  const soloPct = Math.round(p.partyDist.solo / totParty * 100);
+  const smallPct = Math.round(p.partyDist.small / totParty * 100);
+  const bigPct = Math.max(0, 100 - soloPct - smallPct);
+  const c0 = p.topChamps[0] || {};
+  const cs = p.carryStats;
+  const hd = p.hiddenDetails;
+  const ep = p.epicStats || {};
+  const barons = Math.round(p.totalDamage / 11400).toLocaleString();
+  const turrets = Math.round(p.totalDamage / 5000).toLocaleString();
+  const best1v9Show = cs.bestCarry1Win || cs.bestCarry1Loss;
+  const best1v9Label = cs.bestCarry1Win ? "一拖四 · 力挽狂澜（胜）" : "一拖四 · 虽败犹荣（负）";
+  const stBb = getBlindboxFor(p.id);
+  const picked2027 = stBb.pickedIdx !== null ? stBb.options[stBb.pickedIdx].name : null;
+
+  const slides = [
+    {
+      title: "年度身份封面",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">01 · 2026 PERSONAL REPORT · ${esc(p.dateRange)}</div>
+        <div class="reveal d1" style="display:flex;align-items:center;gap:13px;margin-top:8px;">
+          ${avatarHtml(c0.name, c0.portrait)}
+          <div>
+            <h1 class="headline" style="margin-top:0;">${esc(p.name)}</h1>
+            <div style="font-size:11.5px;color:var(--muted);">#${esc(p.tag)}</div>
+          </div>
+        </div>
+        <div class="reveal d2"><span class="title-ribbon">${ico("diamond", "sm")} 年度称号 · ${esc(p.title)}</span></div>
+        <div class="hex-line"></div>
+        <p class="reveal d2 subcopy">${esc(p.flavor)}</p>
+        <div class="reveal d3 chip-row">
+          ${p.tags.map((t, i) => `<span class="chip ${i===0?'gold':''}">${esc(t)}</span>`).join("")}
+        </div>
+        <div class="reveal d4 grid-2" style="margin-top:15px;">
+          <div class="stat-tile">
+            <div class="lbl">${ico("hex", "sm cyan")} 海克斯大乱斗</div>
+            <div class="val"><span class="count-up" data-target="${p.games}">${p.games}</span> 场</div>
+            <div class="sub">总投入 ${p.hours} 小时</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("star", "sm gold")} 点亮英雄图鉴</div>
+            <div class="val"><span class="count-up" data-target="${p.uniqueChamps}">${p.uniqueChamps}</span> 位</div>
+            <div class="sub">覆盖约 ${Math.round(p.uniqueChamps / 173 * 100)}% 英雄池</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("swords", "sm gold")} 累计参与击杀</div>
+            <div class="val count-up" data-target="${p.totalTakedowns}">${p.totalTakedowns.toLocaleString()}</div>
+            <div class="sub">场均 ${esc(p.avgKda)}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("flame", "sm cyan")} 年度高光连胜</div>
+            <div class="val">${p.maxWinStreak.count} 连胜</div>
+            <div class="sub">${esc(p.maxWinStreak.start.slice(5))} ~ ${esc(p.maxWinStreak.end.slice(5))}</div>
+          </div>
+        </div>
+      </section>`
+    },
+    {
+      title: "全勤热力图",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">02 · ATTENDANCE HEATMAP · 年度热力图</div>
+        <h2 class="reveal d1 headline">这一年，你有 ${p.activeDays} 天点亮了深渊</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 glass hex-corners" style="margin-bottom:11px;">
+          <div class="section-label" style="color:var(--cyan-soft);">${ico("calendar", "sm cyan")} 2026 海克斯蓝金出勤热力图</div>
+          <div class="hm-wrap">${renderHeatmapSvg(p.heatmap)}</div>
+          <div class="hm-legend">
+            <span>少</span>
+            <span class="hm-dot" style="background:rgba(255,255,255,0.08)"></span>
+            <span class="hm-dot" style="background:rgba(10,200,185,0.35)"></span>
+            <span class="hm-dot" style="background:rgba(10,200,185,0.7)"></span>
+            <span class="hm-dot" style="background:#0ac8b9"></span>
+            <span class="hm-dot" style="background:#f5d685"></span>
+            <span>高能</span>
+          </div>
+        </div>
+        <div class="reveal d3 glass prismatic-frame" style="margin-bottom:10px;">
+          <div class="section-label" style="color:var(--gold);">${ico("flame", "sm gold")} 最长连续打卡纪录</div>
+          <div class="big-stat" style="margin:3px 0;">连续 ${p.maxConsecDays.count} 天</div>
+          <div style="font-size:12px;color:#cdd8ea;">
+            从 <strong>${esc(p.maxConsecDays.start)}</strong> 到 <strong>${esc(p.maxConsecDays.end)}</strong>，每天都来嚎哭深渊报到。
+          </div>
+        </div>
+        <div class="reveal d4 grid-2">
+          <div class="stat-tile">
+            <div class="lbl">${ico("calendar", "sm gold")} 年度出勤率</div>
+            <div class="val">${Math.round(p.activeDays / 365 * 100)}%</div>
+            <div class="sub">全年 ${p.activeDays} / 365 天</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("bolt", "sm cyan")} 出勤日均场次</div>
+            <div class="val">${(p.games / Math.max(p.activeDays, 1)).toFixed(1)} 场</div>
+            <div class="sub">单日最高 ${p.topDay.games} 场</div>
+          </div>
+        </div>
+      </section>`
+    },
+    {
+      title: "深渊时钟与熬夜",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">03 · TIME & RITUALS · 深渊时钟</div>
+        <h2 class="reveal d1 headline">你最常在 ${p.peakHour}:00 现身深渊</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 glass" style="margin-bottom:8px;">
+          <div class="lbl-row" style="font-size:11px;color:var(--muted);">${ico("calendar", "sm gold")} 月度出勤趋势（${esc(p.timeStyle)}）</div>
+          ${renderMiniMonthly(p.monthly)}
+        </div>
+        <div class="reveal d3 glass" style="margin-bottom:8px;">
+          <div class="lbl-row" style="font-size:11px;color:var(--muted);">${ico("clock", "sm cyan")} 24 小时出没时钟（金色为你的高峰）</div>
+          ${renderMiniHourly(p.hourly, p.peakHour)}
+        </div>
+        <div class="reveal d4 grid-2">
+          <div class="stat-tile">
+            <div class="lbl">${ico("flame", "sm gold")} 最上头的一天</div>
+            <div class="val">${p.topDay.games} 场</div>
+            <div class="sub">${esc(p.topDay.date)} · 胜 ${p.topDay.wins} 场</div>
+          </div>
+          <div class="stat-tile">
+            <div class="lbl">${ico("hourglass", "sm cyan")} 最长拉锯战</div>
+            <div class="val">${p.longestGame ? `${p.longestGame.minutes}分${String(p.longestGame.seconds).padStart(2,'0')}秒` : '-'}</div>
+            <div class="sub">${p.longestGame ? `${esc(p.longestGame.champion)} · ${esc(p.longestGame.date.slice(5))}` : ''}</div>
+          </div>
+        </div>
+        <div class="reveal d5 glass" style="margin-top:8px;padding:9px 12px;">
+          <div class="section-label" style="color:var(--gold);margin-bottom:3px;">${ico("moon", "sm violet")} 最晚深夜打卡</div>
+          ${p.latestNight ? `
+            <div style="font-size:12px;color:var(--gold-bright);">
+              ${esc(p.latestNight.date)} <strong>凌晨 ${esc(p.latestNight.time)}</strong> · ${esc(p.latestNight.champion)} (${esc(p.latestNight.kda)})
+            </div>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
+              ${p.latestNight.teammates.length ? `当时并肩熬夜：${esc(p.latestNight.teammates.join("、"))}` : "独自守护深夜的嚎哭深渊"}
+            </div>
+          ` : `<div style="font-size:12px;color:var(--cyan-soft);">凌晨 0–6 点零出勤，全群养生楷模。</div>`}
+        </div>
+      </section>`
+    },
+    {
+      title: "海克斯符文基因",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">04 · HEXTECH DNA · 符文基因</div>
+        <h2 class="reveal d1 headline">属于你的专属强化符文</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2" style="font-size:11px;color:var(--muted);margin-bottom:7px;">
+          全年共收集 彩色 <strong style="color:#e0b6ff">${p.tierCounts['彩色']}</strong> · 金色 <strong style="color:#f4d89b">${p.tierCounts['金色']}</strong> · 银色 <strong>${p.tierCounts['银色']}</strong> · 质变/随机类 <strong style="color:var(--cyan-soft)">${p.gamblePicks}</strong> 次
+        </div>
+        <div class="reveal d2 section-label" style="color:var(--cyan-soft);">${ico("spark", "sm cyan")} 独家偏爱符文（相对群友平均偏爱度最高）</div>
+        <div class="reveal d2 grid-2" style="margin-bottom:8px;">
+          ${p.sigAugs.map(a => `
+            <div class="aug-box tier-${esc(a.tier)}">
+              <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
+              <div class="aug-title">${esc(a.name)}</div>
+              <div class="aug-sub"><span>选过 ${a.count} 次</span><strong style="color:var(--cyan-soft)">${a.ratio}x 偏爱</strong></div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="reveal d3 section-label" style="color:var(--gold);">${ico("diamond", "sm gold")} 年度幸运符文（拿到就像开了挂）</div>
+        <div class="reveal d3 grid-2" style="margin-bottom:8px;">
+          ${p.luckyAugs.map(a => `
+            <div class="aug-box tier-${esc(a.tier)}">
+              <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
+              <div class="aug-title">${esc(a.name)}</div>
+              <div class="aug-sub"><span>${a.count} 次选用</span><strong style="color:var(--gold-bright)">${a.winRate}% 胜率</strong></div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="reveal d4 section-label" style="color:#d6b2ff;">${ico("prism", "sm violet")} 最常选择的彩色（棱彩）符文</div>
+        <div class="reveal d4 grid-2">
+          ${p.topPris.slice(0, 4).map(a => `
+            <div class="aug-box tier-彩色" style="padding:7px 10px;">
+              <div class="aug-title" style="font-size:12px;">${esc(a.name)}</div>
+              <div class="aug-sub"><span>${a.count} 次</span><span>${a.winRate}% 胜率</span></div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    },
+    {
+      title: "年度最天胡神局",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">05 · GOD-ROLL MATCH · 天胡神局</div>
+        <h2 class="reveal d1 headline">那一局，发牌员把幸运全给了你</h2>
+        <div class="hex-line"></div>
+        ${p.bestPrisGame ? `
+          <div class="reveal d2 glass prismatic-frame hex-corners" style="margin-bottom:11px;">
+            <div style="display:flex;align-items:center;gap:11px;margin-bottom:10px;">
+              ${avatarHtml(p.bestPrisGame.champion, p.bestPrisGame.portrait)}
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-size:15.5px;font-weight:800;color:var(--gold-bright);">${esc(p.bestPrisGame.champion)}</span>
+                  <span class="tier-pill tier-彩色" style="margin:0;">${p.bestPrisGame.prisCount} 彩天胡</span>
+                </div>
+                <div style="font-size:11px;color:#c9d6eb;margin-top:3px;">
+                  ${esc(p.bestPrisGame.date)} · 战绩 <strong>${esc(p.bestPrisGame.kda)}</strong> · 输出 <strong style="color:var(--gold-bright)">${p.bestPrisGame.damage.toLocaleString()}</strong>
+                </div>
+              </div>
+            </div>
+            <div class="section-label" style="color:#e0b6ff;margin-bottom:7px;">${ico("prism", "sm violet")} 当局 ${p.bestPrisGame.augments.length} 枚海克斯强化符文全览</div>
+            <div class="grid-2">
+              ${p.bestPrisGame.augments.map(a => `
+                <div class="aug-box tier-${esc(a.tier)}" style="padding:8px 10px;">
+                  <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
+                  <div class="aug-title" style="font-size:12px;">${esc(a.name)}</div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="lbl-row" style="font-size:10.5px;color:var(--cyan-soft);margin-top:10px;">
+              ${ico("users", "sm cyan")} <span>${p.bestPrisGame.teammates.length ? `当时在车上见证欧气：${esc(p.bestPrisGame.teammates.join("、"))}` : "独自在嚎哭深渊享受神仙局"}</span>
+            </div>
+          </div>
+        ` : ''}
+        <div class="reveal d3 stat-tile" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div class="lbl">${ico("prism", "sm violet")} 全年「3 彩及以上」天胡神局</div>
+            <div class="sub">每次刷出三彩都是快乐拉满的局</div>
+          </div>
+          <div class="val" style="font-size:25px;color:#e0b6ff;">${p.milestones.pris3} 场</div>
+        </div>
+      </section>`
+    },
+    {
+      title: "本命英雄与神装",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">06 · CHAMPION & BUILD · 本命与神装</div>
+        <h2 class="reveal d1 headline">年度本命、定位与核心神装</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 stack" style="margin-bottom:8px;">
+          ${p.topChamps.map((c, i) => `
+            <div class="champ-row">
+              ${avatarHtml(c.name, c.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);">#${i+1} ${esc(c.name)}</div>
+                <div style="font-size:10px;color:var(--muted);">${c.games} 场 · 场均 ${esc(c.kda)}</div>
+              </div>
+              <div style="font-size:13.5px;font-weight:800;color:var(--cyan-soft);">${c.winRate}%</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="reveal d3 grid-2" style="margin-bottom:8px;">
+          <div class="glass" style="padding:8px 10px;">
+            <div class="section-label" style="color:var(--gold);margin-bottom:4px;">${ico("crown", "sm gold")} 王牌高胜率</div>
+            ${p.aceChamps.map(c => `
+              <div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0;">
+                <span style="color:var(--gold-bright);font-weight:700;">${esc(c.name)}</span>
+                <span style="color:var(--gold);font-weight:700;">${c.winRate}%</span>
+              </div>
+            `).join("")}
+          </div>
+          <div class="glass" style="padding:8px 10px;">
+            <div class="section-label" style="color:var(--cyan-soft);margin-bottom:4px;">${ico("anvil", "sm cyan")} 独家偏爱神装</div>
+            ${(p.sigItems && p.sigItems.length ? p.sigItems : (p.topItems || []).slice(0,2)).map(it => `
+              <div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0;gap:4px;">
+                <span style="color:var(--gold-bright);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.name)}</span>
+                <span style="color:var(--cyan-soft);font-weight:700;flex-shrink:0;">${it.ratio ? `${it.ratio}x` : `${it.count}次`}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="reveal d4 glass" style="padding:5px 8px;">
+          ${renderRadarSvg(p.roleRadar)}
+        </div>
+      </section>`
+    },
+    {
+      title: "不败神迹与宿敌",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">07 · LEGENDS & NEMESIS · 不败与宿敌</div>
+        <h2 class="reveal d1 headline">100% 不败传说与年度宿敌</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 section-label" style="color:var(--cyan-soft);">${ico("trophy", "sm cyan")} 100% 胜率不败神迹英雄（今年拿到从没输过）</div>
+        <div class="reveal d2 grid-2" style="margin-bottom:9px;">
+          ${p.unbeatenChamps.length ? p.unbeatenChamps.map(c => `
+            <div class="champ-row unbeaten">
+              ${avatarHtml(c.name, c.portrait, "sm")}
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+                <div style="font-size:10.5px;color:var(--cyan-soft);font-weight:700;">${c.games} 战全胜 100%</div>
+                <div style="font-size:9.5px;color:var(--muted);">${esc(c.kda)}</div>
+              </div>
+            </div>
+          `).join("") : `<div class="glass" style="grid-column:1/-1;font-size:12px;color:var(--muted);">你的英雄池雨露均沾，王牌英雄同样统治力拉满。</div>`}
+        </div>
+        ${p.fastestWin ? `
+          <div class="reveal d3 glass" style="margin-bottom:9px;display:flex;align-items:center;gap:10px;">
+            ${avatarHtml(p.fastestWin.champion, p.fastestWin.portrait, "sm")}
+            <div style="flex:1;min-width:0;">
+              <div class="lbl-row" style="font-size:10.5px;color:var(--gold);font-weight:700;">${ico("bolt", "sm gold")} 年度闪电平推局（最快胜利）</div>
+              <div style="font-size:15.5px;font-weight:900;color:var(--gold-bright);">${esc(p.fastestWin.text)} 推平对面</div>
+              <div style="font-size:10px;color:var(--muted);">${esc(p.fastestWin.champion)} · ${esc(p.fastestWin.kda)} · ${esc(p.fastestWin.date)}</div>
+            </div>
+          </div>
+        ` : ''}
+        <div class="reveal d4 section-label" style="color:var(--rose);">${ico("eye", "sm rose")} 年度最常碰面的对手英雄（对面最阴魂不散）</div>
+        <div class="reveal d4 stack">
+          ${p.nemesisChamps.map(c => `
+            <div class="champ-row" style="padding:7px 10px;">
+              ${avatarHtml(c.name, c.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(c.name)}</div>
+                <div style="font-size:10px;color:var(--muted);">全年对面碰见 ${c.games} 次</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12.5px;font-weight:800;color:${c.winRate >= 50 ? 'var(--cyan-soft)' : 'var(--gold)'};">${c.winRate}%</div>
+                <div style="font-size:9.5px;color:var(--muted);">对阵胜率</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    },
+    {
+      title: "意难平与孤勇者",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">08 · SVP & HARD CARRY · 意难平与孤勇</div>
+        <h2 class="reveal d1 headline">逆风尽力局 & 拖车神局</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 grid-3" style="margin-bottom:9px;">
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("heartBreak", "sm rose")} 败方 SVP</div>
+            <div class="val" style="font-size:17px;color:#ffb0cb;">${cs.svpCount} 次</div>
+            <div class="sub">占败局 ${cs.svpRate}%</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("flame", "sm gold")} 一拖四</div>
+            <div class="val" style="font-size:17px;">${cs.carry1Win}胜/${cs.carry1Loss}负</div>
+            <div class="sub">共 ${cs.carry1Win + cs.carry1Loss} 场</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("bolt", "sm cyan")} 二拖三</div>
+            <div class="val" style="font-size:17px;color:var(--cyan-soft);">${cs.carry2Win}胜/${cs.carry2Loss}负</div>
+            <div class="sub">共 ${cs.carry2Win + cs.carry2Loss} 场</div>
+          </div>
+        </div>
+        ${cs.bestSvp ? `
+          <div class="reveal d3 glass svp-frame hex-corners" style="margin-bottom:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span class="lbl-row" style="font-size:10.5px;color:#ffb0cb;font-weight:800;">${ico("heartBreak", "sm rose")} 年度最意难平一局（败方 SVP 巅峰）</span>
+              <span style="font-size:11px;color:var(--gold-bright);font-weight:800;">${cs.bestSvp.score} 分</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${avatarHtml(cs.bestSvp.champion, cs.bestSvp.portrait)}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13.5px;font-weight:800;color:var(--gold-bright);">${esc(cs.bestSvp.champion)} · ${esc(cs.bestSvp.kda)}</div>
+                <div style="font-size:11px;color:#ffdce8;margin-top:2px;">
+                  队内 <strong>${cs.bestSvp.dmgShare}%</strong> 输出 (${cs.bestSvp.damage.toLocaleString()}) · 参团 ${cs.bestSvp.kp}%
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">${esc(cs.bestSvp.date)} · 虽败犹荣，你真的尽力了。</div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+        ${best1v9Show ? `
+          <div class="reveal d4 glass" style="margin-bottom:8px;padding:9px 11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+              <span class="lbl-row" style="font-size:10.5px;color:var(--gold);font-weight:700;">${ico("flame", "sm gold")} ${best1v9Label}</span>
+              <span style="font-size:10px;color:var(--cyan-soft);">领先队内第二 +${best1v9Show.leadGap} 分</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:9px;">
+              ${avatarHtml(best1v9Show.champion, best1v9Show.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12.5px;font-weight:800;color:var(--gold-bright);">${esc(best1v9Show.champion)} · ${esc(best1v9Show.kda)}</div>
+                <div style="font-size:10.5px;color:var(--muted);">队内 ${best1v9Show.dmgShare}% 伤害 (${best1v9Show.damage.toLocaleString()}) · ${esc(best1v9Show.date)}</div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+        ${cs.carry2Partners && cs.carry2Partners.length ? `
+          <div class="reveal d5 glass" style="padding:8px 11px;">
+            <div class="section-label" style="color:var(--cyan-soft);margin-bottom:5px;">${ico("star", "sm cyan")} 最佳「二拖三」双子星搭档</div>
+            <div class="grid-2">
+              ${cs.carry2Partners.map(cp => `
+                <div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(p.id)}','${esc(cp.name)}')">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cp.name)}</span>
+                  <span style="font-size:10.5px;color:var(--cyan-soft);flex-shrink:0;">${cp.wins}胜/${cp.losses}负</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ''}
+      </section>`
+    },
+    {
+      title: "成就勋章与巅峰",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">09 · ACHIEVEMENTS · 勋章与巅峰</div>
+        <h2 class="reveal d1 headline">你的年度勋章墙与高光瞬间</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 grid-2" style="margin-bottom:8px;">
+          <div class="stat-tile" style="padding:8px 10px;">
+            <div class="lbl">${ico("swords", "sm gold")} 20+ 杀屠杀局</div>
+            <div class="val" style="font-size:18px;">${p.milestones.k20} 场</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 10px;">
+            <div class="lbl">${ico("spark", "sm cyan")} 30+ 助神辅局</div>
+            <div class="val" style="font-size:18px;">${p.milestones.a30} 场</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 10px;">
+            <div class="lbl">${ico("bolt", "sm cyan")} 十万伏特 (10w+伤)</div>
+            <div class="val" style="font-size:18px;color:var(--cyan-soft);">${p.milestones.dmg100k} 场</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 10px;">
+            <div class="lbl">${ico("prism", "sm violet")} 3 彩+ 天胡局</div>
+            <div class="val" style="font-size:18px;color:#e0b6ff;">${p.milestones.pris3} 场</div>
+          </div>
+        </div>
+        <div class="reveal d3 glass" style="margin-bottom:8px;padding:9px 11px;">
+          <div class="section-label" style="color:var(--gold);margin-bottom:2px;">${ico("flame", "sm gold")} 全年累计输出趣味换算</div>
+          <div style="font-size:12.5px;color:var(--gold-bright);line-height:1.5;">
+            全年共打出 <strong>${fmtWan(p.totalDamage)}</strong> 伤害，相当于单人打爆 <strong style="color:var(--cyan-soft)">${barons} 条大龙</strong> 或 <strong style="color:var(--gold)">${turrets} 座防御塔</strong>。
+          </div>
+        </div>
+        <div class="reveal d4 grid-2">
+          ${p.highlights.map(h => `
+            <div class="glass" style="padding:8px 9px;display:flex;align-items:center;gap:8px;">
+              ${avatarHtml(h.champion, h.portrait, "sm")}
+              <div style="min-width:0;">
+                <div class="lbl-row" style="font-size:9.5px;color:var(--cyan-soft);font-weight:700;">${ico(h.icon, "sm cyan")} ${esc(h.tag)}</div>
+                <div style="font-size:14px;font-weight:800;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.metric)}</div>
+                <div style="font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.champion)} · ${esc(h.date.slice(5))}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </section>`
+    },
+    {
+      title: "隐藏微操与躺赢",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">10 · HIDDEN LCU DATA · 操作显微镜</div>
+        <h2 class="reveal d1 headline">掌盟看不到的隐藏细节</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 grid-3" style="margin-bottom:8px;">
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("snowflake", "sm cyan")} 雪球命中</div>
+            <div class="val" style="font-size:15.5px;">${hd.snowballs.toLocaleString()}</div>
+            <div class="sub">${hd.avgSnowballs < 1.5 ? '优雅不带雪球' : `场均 ${hd.avgSnowballs} 颗`}</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("target", "sm gold")} 技能命中</div>
+            <div class="val" style="font-size:15.5px;">${fmtWan(hd.ssHit)}</div>
+            <div class="sub">场均 ${hd.avgSsHit} 发</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("wind", "sm cyan")} 走位扭技能</div>
+            <div class="val" style="font-size:15.5px;color:var(--cyan-soft);">${fmtWan(hd.ssDodged)}</div>
+            <div class="sub">场均 ${hd.avgSsDodged} 个</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("shield", "sm violet")} 控场总时长</div>
+            <div class="val" style="font-size:15.5px;">${hd.ccHours}h</div>
+            <div class="sub">让对面罚站</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("tower", "sm gold")} 推塔总伤害</div>
+            <div class="val" style="font-size:15.5px;">${fmtWan(hd.turretDmg)}</div>
+            <div class="sub">约拆 ${hd.turretsBroken} 座塔</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("clock", "sm rose")} 泉水喝茶</div>
+            <div class="val" style="font-size:15.5px;color:#ffb0cb;">${hd.deadHours}h</div>
+            <div class="sub">灰屏占 ${hd.deadPct}%</div>
+          </div>
+        </div>
+        <div class="reveal d3 glass" style="margin-bottom:8px;padding:8px 11px;font-size:11px;color:#d2dcef;line-height:1.6;">
+          <div class="section-label" style="color:var(--gold);margin-bottom:2px;">${ico("bolt", "sm gold")} 单场极限 & 深渊经济学</div>
+          ${hd.bestSnowball ? `<div>单场最多砸中 <strong style="color:var(--cyan-soft)">${hd.bestSnowball.val} 颗雪球</strong>（${esc(hd.bestSnowball.champion)} · ${esc(hd.bestSnowball.date.slice(5))}）</div>` : ''}
+          ${hd.bestDodge ? `<div>单场最多扭掉 <strong style="color:var(--gold-bright)">${hd.bestDodge.val} 个技能</strong>（${esc(hd.bestDodge.champion)} · ${esc(hd.bestDodge.date.slice(5))}）</div>` : ''}
+          <div>每千金币转化 <strong style="color:var(--cyan-soft)">${(p.dmgPer1kGold || 0).toLocaleString()}</strong> 伤害 · 治疗/护盾队友 <strong style="color:var(--gold-bright)">${fmtWan((p.totalTeammateHeal || 0) + (p.totalTeammateShield || 0))}</strong></div>
+        </div>
+        <div class="reveal d4 glass prismatic-frame" style="padding:9px 11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <span class="lbl-row" style="font-size:10.5px;color:var(--cyan-soft);font-weight:800;">${ico("ghost", "sm cyan")} 彩蛋 ·「一隐身就赢了」躺赢局</span>
+            <span style="font-size:12.5px;font-weight:900;color:var(--gold-bright);">全年 ${hd.stealthWins} 场</span>
+          </div>
+          ${hd.bestStealthWin ? `
+            <div style="display:flex;align-items:center;gap:9px;">
+              ${avatarHtml(hd.bestStealthWin.champion, hd.bestStealthWin.portrait, "sm")}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">最丝滑隐身赢局：${esc(hd.bestStealthWin.champion)} (${esc(hd.bestStealthWin.kda)})</div>
+                <div style="font-size:10px;color:#cdd8ea;">参团 ${hd.bestStealthWin.kp}% · 队内输出 ${hd.bestStealthWin.dmgShare}% · ${esc(hd.bestStealthWin.date)}</div>
+              </div>
+            </div>
+          ` : `<div style="font-size:11px;color:var(--muted);">你每局都冲在最前线，几乎从不隐身。</div>`}
+        </div>
+      </section>`
+    },
+  ];
+
+  // Auto-lighting per-player slide when tonight's 13 new LCU fields are fetched!
+  if (ep.validGames > 0) {
+    slides.push({
+      title: "极限微操档案馆",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">EPIC MICRO-PLAYS · 极限微操档案馆</div>
+        <h2 class="reveal d1 headline">那些高能操作瞬间</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 grid-3" style="margin-bottom:9px;">
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("crown", "sm gold")} 五杀 / 四杀</div>
+            <div class="val" style="font-size:16px;">${ep.pentas} / ${ep.quadras}</div>
+            <div class="sub">三杀 ${ep.triples} 次</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("quiz", "sm cyan")} 问号互动</div>
+            <div class="val" style="font-size:16px;">${ep.missingPings.toLocaleString()}</div>
+            <div class="sub">气氛组指数</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("heart", "sm rose")} 锁血逃生</div>
+            <div class="val" style="font-size:16px;">${ep.singleDigitHp} 次</div>
+            <div class="sub">个位数血量</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("shield", "sm cyan")} 绝境救队友</div>
+            <div class="val" style="font-size:16px;">${ep.saveAlly} 次</div>
+            <div class="sub">救死扶伤</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("swords", "sm gold")} 以少打多</div>
+            <div class="val" style="font-size:16px;">${ep.outnumberedKills} 次</div>
+            <div class="sub">单杀 ${ep.soloKills} 次</div>
+          </div>
+          <div class="stat-tile" style="padding:8px 9px;">
+            <div class="lbl">${ico("bolt", "sm violet")} 最高暴击</div>
+            <div class="val" style="font-size:16px;">${ep.maxCrit.toLocaleString()}</div>
+            <div class="sub">最长不死 ${fmtSec(ep.longestLivingSec)}</div>
+          </div>
+        </div>
+        <div class="reveal d3 glass prismatic-frame" style="font-size:11.5px;color:#dce5f4;line-height:1.6;">
+          <div>最高连杀：<strong style="color:var(--gold-bright)">${ep.maxSpree} 连杀</strong> · 狭小窗口走位闪避 <strong style="color:var(--cyan-soft)">${ep.smallWindowDodge} 次</strong> · 连吃三控存活 <strong>${ep.survived3CC} 次</strong></div>
+        </div>
+      </section>`
+    });
+  }
+
+  slides.push(
+    {
+      title: "深渊温暖羁绊",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">11 · BONDS · 深渊温暖羁绊</div>
+        <h2 class="reveal d1 headline">一起并肩作战的伙伴</h2>
+        <div class="hex-line"></div>
+        <div class="reveal d2 section-label" style="color:var(--cyan-soft);">${ico("users", "sm cyan")} 最常并肩作战（可点「测羁绊」看双人详情）</div>
+        <div class="reveal d2 stack" style="margin-bottom:9px;">
+          ${p.topBuddies.map(b => `
+            <div class="buddy-item" onclick="switchView('${esc(b.name)}')">
+              <div style="min-width:0;">
+                <div style="font-size:13.5px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
+                <div style="font-size:10.5px;color:var(--muted);">共同奋战 ${b.hours} 小时 · 同队胜率 ${b.winRate}%</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                <span style="font-size:14.5px;font-weight:800;color:var(--cyan-soft);">${b.games} 场</span>
+                <button class="mini-bond-btn" onclick="event.stopPropagation();openDuoModal('${esc(p.id)}','${esc(b.name)}')">测羁绊</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="reveal d3 section-label" style="color:var(--gold);">${ico("star", "sm gold")} 年度最佳默契拍档（同队 ≥20 场）</div>
+        <div class="reveal d3 grid-2" style="margin-bottom:9px;">
+          ${p.bestWrBuddies.map(b => `
+            <div class="buddy-item" style="flex-direction:column;align-items:flex-start;gap:3px;" onclick="openDuoModal('${esc(p.id)}','${esc(b.name)}')">
+              <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
+              <div style="font-size:17px;font-weight:900;color:var(--gold);">${b.winRate}%</div>
+              <div style="font-size:10px;color:var(--muted);">${b.wins}胜 / ${b.games}场 · 点击测羁绊</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="reveal d4 glass" style="padding:10px 12px;">
+          <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">开黑方式分布</div>
+          <div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,0.08);margin-bottom:6px;">
+            <div style="width:${bigPct}%;background:#0ac8b9;"></div>
+            <div style="width:${smallPct}%;background:#c8aa6e;"></div>
+            <div style="width:${soloPct}%;background:#7c8ca8;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
+            <span><b style="color:#0ac8b9">●</b> 4-5人车队 ${bigPct}%</span>
+            <span><b style="color:#c8aa6e">●</b> 2-3人小队 ${smallPct}%</span>
+            <span><b style="color:#7c8ca8">●</b> 独自漫游 ${soloPct}%</span>
+          </div>
+        </div>
+      </section>`
+    },
+    {
+      title: "2027 祈福盲盒",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">12 · 2027 BLIND BOX · 新年祈福</div>
+        <h2 class="reveal d1 headline">抽取你的 2027 幸运棱彩符文</h2>
+        <div class="hex-line"></div>
+        <p class="reveal d2 subcopy">
+          从下面 3 张新年棱彩符文中点击锁定 1 张（支持免费刷新一次），选中的祝福将自动印在你的下一页年度纪念海报上：
+        </p>
+        <div class="reveal d3" id="blindboxWrap">
+          ${renderBlindboxInner(p.id)}
+        </div>
+      </section>`
+    },
+    {
+      title: "年度纪念海报",
+      html: `<section class="slide">
+        <div class="reveal d1 kicker">13 · ANNUAL POSTER · 纪念名片</div>
+        <h2 class="reveal d1 headline" style="font-size:21px;margin-bottom:8px;">你的 2026 海克斯名片</h2>
+        <div class="reveal d2 poster-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+            <span style="font-size:10px;letter-spacing:1.8px;color:var(--cyan-soft);font-weight:700;">2026 HEXTECH ARAM</span>
+            <span style="font-size:10px;color:var(--gold);border:1px solid rgba(200,170,110,0.45);padding:2px 8px;border-radius:99px;">典藏纪念版</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:11px;">
+            ${avatarHtml(c0.name, c0.portrait)}
+            <div>
+              <div style="font-size:19px;font-weight:900;color:var(--gold-bright);line-height:1.15;">${esc(p.name)}</div>
+              <div class="lbl-row" style="font-size:11.5px;color:var(--cyan-soft);font-weight:700;margin-top:3px;">${ico("diamond", "sm cyan")} ${esc(p.title)}</div>
+            </div>
+          </div>
+          <div class="chip-row" style="margin-top:9px;">
+            ${p.tags.map((t, i) => `<span class="chip ${i===0?'gold':''}">${esc(t)}</span>`).join("")}
+          </div>
+          <div class="grid-3" style="margin-top:11px;">
+            <div class="stat-tile" style="padding:7px 9px;">
+              <div class="lbl">总场次</div>
+              <div class="val" style="font-size:15.5px;">${p.games}</div>
+            </div>
+            <div class="stat-tile" style="padding:7px 9px;">
+              <div class="lbl">连续打卡</div>
+              <div class="val" style="font-size:15.5px;">${p.maxConsecDays.count}天</div>
+            </div>
+            <div class="stat-tile" style="padding:7px 9px;">
+              <div class="lbl">败方SVP</div>
+              <div class="val" style="font-size:15.5px;color:#ffb0cb;">${cs.svpCount}次</div>
+            </div>
+          </div>
+          <div style="margin-top:9px;padding-top:9px;border-top:1px solid rgba(200,170,110,0.2);font-size:11px;color:#cfd8e8;display:flex;flex-direction:column;gap:5px;">
+            <div class="lbl-row">${ico("trophy", "sm gold")} <span>本命英雄：<strong style="color:var(--gold-bright)">${p.topChamps.map(c => esc(c.name)).join(" / ")}</strong></span></div>
+            <div class="lbl-row">${ico("prism", "sm cyan")} <span>独家符文：<strong style="color:var(--cyan-soft)">${esc(p.sigAugs[0]?.name || '')}</strong>（${p.sigAugs[0]?.ratio || 1}x 偏爱）</span></div>
+            <div class="lbl-row">${ico("flame", "sm gold")} <span>孤勇战绩：<strong style="color:#f5d685">一拖四 ${cs.carry1Win}胜${cs.carry1Loss}负 · 二拖三 ${cs.carry2Win}胜${cs.carry2Loss}负</strong></span></div>
+            <div class="lbl-row">${ico("users", "sm gold")} <span>最佳默契：<strong style="color:var(--gold-bright)">${esc(p.bestWrBuddies[0]?.name || '')}</strong>（${p.bestWrBuddies[0]?.winRate || 0}% 胜率）</span></div>
+            <div class="lbl-row" id="posterLucky2027">${ico("prism", "sm violet")} <span>${picked2027 ? `2027 祈福：<strong style="color:#ff9ef0">${esc(picked2027)}</strong>` : `2027 祈福：<span style="color:var(--muted)">返回上一页抽取你的新年幸运符文</span>`}</span></div>
+          </div>
+        </div>
+        <div class="reveal d3 poster-actions">
+          <button class="action-btn primary" onclick="exportPosterPng('${esc(p.id)}')">${ico("download", "sm")} 生成高清海报 PNG</button>
+          <button class="action-btn" onclick="copyShareLink('${esc(p.id)}')">${ico("link", "sm")} 复制专属链接</button>
+        </div>
+        <div class="reveal d4" style="text-align:center;margin-top:9px;">
+          <button class="hud-pill" onclick="switchView('cover')">${ico("hex", "sm cyan")} 返回群友总览封面</button>
+        </div>
+      </section>`
+    }
+  );
+
+  return slides;
+}
+
+// ============================================================
+// Duo Bond Detector Modal (双人羁绊检测器)
+// ============================================================
+function findPairData(a, b) {
+  const pairs = REPORT_DATA.group.pairs || [];
+  for (const pr of pairs) {
+    if (pr.a === a && pr.b === b) return { ...pr, flipped: false };
+    if (pr.a === b && pr.b === a) {
+      return {
+        ...pr,
+        a: b, b: a,
+        aWinsVsB: pr.bWinsVsA,
+        bWinsVsA: pr.aWinsVsB,
+        flipped: true,
+        latestNight: pr.latestNight ? {
+          ...pr.latestNight,
+          champA: pr.latestNight.champB, portraitA: pr.latestNight.portraitB, kdaA: pr.latestNight.kdaB,
+          champB: pr.latestNight.champA, portraitB: pr.latestNight.portraitA, kdaB: pr.latestNight.kdaA,
+        } : null,
+        topDuoChamps: (pr.topDuoChamps || []).map(d => ({
+          champA: d.champB, portraitA: d.portraitB,
+          champB: d.champA, portraitB: d.portraitA,
+          games: d.games, winRate: d.winRate,
+        })),
+      };
+    }
+  }
+  return null;
+}
+
+function getDuoRankTitle(pr) {
+  if (!pr || pr.sameGames === 0) return "平行时空路人";
+  if (pr.sameGames >= 300 && pr.sameWinRate >= 53) return "海克斯灵魂双子";
+  if (pr.sameGames >= 200) return "铁打的深渊战友";
+  if (pr.sameWinRate >= 58 && pr.sameGames >= 25) return "上分黄金拍档";
+  if (pr.oppGames >= 5) return "相爱相杀宿敌组";
+  if (pr.sameGames >= 50) return "默契常驻车友";
+  return "缘分初遇搭档";
+}
+
+function renderDuoBody() {
+  const selA = document.getElementById("duoSelA");
+  const selB = document.getElementById("duoSelB");
+  const a = selA.value, b = selB.value;
+  const body = document.getElementById("duoBody");
+  if (a === b) {
+    body.innerHTML = `<div class="glass" style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">请选择两位不同的群友，解锁你们的专属海克斯羁绊报告。</div>`;
+    return;
+  }
+  const pr = findPairData(a, b);
+  if (!pr) {
+    body.innerHTML = `<div class="glass" style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">2026 年这两位还没有在深渊同场相遇过，2027 记得约一局。</div>`;
+    return;
+  }
+  const rank = getDuoRankTitle(pr);
+  body.innerHTML = `
+    <div class="glass prismatic-frame hex-corners" style="margin-bottom:10px;text-align:center;">
+      <div style="font-size:10px;letter-spacing:1.6px;color:var(--cyan-soft);font-weight:700;">HEXTECH DUO BOND</div>
+      <div style="font-size:18px;font-weight:900;color:var(--gold-bright);margin-top:4px;">${esc(a)} × ${esc(b)}</div>
+      <div style="margin-top:7px;"><span class="title-ribbon" style="margin-top:0;">${ico("diamond", "sm")} ${esc(rank)}</span></div>
+      <div class="grid-3" style="margin-top:12px;text-align:left;">
+        <div class="stat-tile" style="padding:7px 9px;">
+          <div class="lbl">同队场次</div>
+          <div class="val" style="font-size:16px;">${pr.sameGames}</div>
+          <div class="sub">${pr.sameHours} 小时</div>
+        </div>
+        <div class="stat-tile" style="padding:7px 9px;">
+          <div class="lbl">同队胜率</div>
+          <div class="val" style="font-size:16px;color:var(--cyan-soft);">${pr.sameWinRate}%</div>
+          <div class="sub">${pr.sameWins} 胜</div>
+        </div>
+        <div class="stat-tile" style="padding:7px 9px;">
+          <div class="lbl">联手二拖三</div>
+          <div class="val" style="font-size:16px;color:var(--gold);">${pr.carry2Games} 场</div>
+          <div class="sub">赢下 ${pr.carry2Wins} 场</div>
+        </div>
+      </div>
+    </div>
+
+    ${pr.oppGames > 0 ? `
+      <div class="glass" style="margin-bottom:9px;padding:9px 12px;">
+        <div class="section-label" style="color:var(--rose);margin-bottom:4px;">${ico("swords", "sm rose")} 深渊内战纪录（分在对面相遇 ${pr.oppGames} 场）</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;">
+          <span style="color:var(--cyan-soft);">${esc(a)} 胜 ${pr.aWinsVsB} 场</span>
+          <span style="color:var(--muted);font-size:11px;">VS</span>
+          <span style="color:var(--gold);">${esc(b)} 胜 ${pr.bWinsVsA} 场</span>
+        </div>
+      </div>
+    ` : ''}
+
+    ${pr.latestNight ? `
+      <div class="glass" style="margin-bottom:9px;padding:9px 12px;">
+        <div class="section-label" style="color:#d8beff;margin-bottom:4px;">${ico("moon", "sm violet")} 一起熬过最晚的夜 · ${esc(pr.latestNight.date)} 凌晨 ${esc(pr.latestNight.time)}</div>
+        <div style="font-size:11.5px;color:#dce5f4;">
+          ${esc(a)} (${esc(pr.latestNight.champA)} ${esc(pr.latestNight.kdaA)}) &amp; ${esc(b)} (${esc(pr.latestNight.champB)} ${esc(pr.latestNight.kdaB)})
+        </div>
+      </div>
+    ` : ''}
+
+    ${pr.topDuoChamps && pr.topDuoChamps.length ? `
+      <div class="glass" style="margin-bottom:10px;padding:9px 12px;">
+        <div class="section-label" style="color:var(--gold);margin-bottom:6px;">${ico("star", "sm gold")} 最常一起拿出的双人英雄组合</div>
+        <div class="stack" style="gap:6px;">
+          ${pr.topDuoChamps.map(d => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                ${avatarHtml(d.champA, d.portraitA, "sm")}
+                ${avatarHtml(d.champB, d.portraitB, "sm")}
+                <span style="color:var(--gold-bright);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(d.champA)} + ${esc(d.champB)}</span>
+              </div>
+              <span style="color:var(--cyan-soft);font-weight:700;flex-shrink:0;">${d.games}场 · ${d.winRate}%</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="poster-actions">
+      <button class="action-btn primary" onclick="exportDuoPosterPng('${esc(a)}','${esc(b)}')">${ico("download", "sm")} 生成双人羁绊海报 PNG</button>
+    </div>
+  `;
+}
+
+function openDuoModal(a, b) {
+  const players = REPORT_DATA.players;
+  const selA = document.getElementById("duoSelA");
+  const selB = document.getElementById("duoSelB");
+  if (!selA.options.length) {
+    const opts = players.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+  }
+  const defaultA = a || (currentView !== "cover" ? currentView : players[0]?.id);
+  const pObj = players.find(x => x.id === defaultA) || players[0];
+  const defaultB = b || pObj?.topBuddies?.[0]?.name || players.find(x => x.id !== defaultA)?.id || defaultA;
+  selA.value = defaultA;
+  selB.value = defaultB;
+  renderDuoBody();
+  document.getElementById("duoMask").classList.add("open");
+}
+
+// ============================================================
+// Group Quiz Modal (群友默契小测验 · 猜猜这是谁)
+// ============================================================
+let quizState = { questions: [], idx: 0, score: 0, answered: false };
+
+function generateQuizQuestions() {
+  const players = REPORT_DATA.players;
+  const names = players.map(p => p.name);
+  function pickChoices(answer) {
+    const others = names.filter(n => n !== answer).sort(() => Math.random() - 0.5).slice(0, 3);
+    return [answer, ...others].sort(() => Math.random() - 0.5);
+  }
+  const pool = [];
+
+  // 1. Most games
+  const topGamesP = [...players].sort((a, b) => b.games - a.games)[0];
+  pool.push({
+    prompt: `2026 年在嚎哭深渊爆肝 ${topGamesP.games} 场（${topGamesP.hours} 小时），稳坐全群「出勤王」的是谁？`,
+    answer: topGamesP.name,
+    explain: `${topGamesP.name} 全年共打 ${topGamesP.games} 场，最长连续打卡 ${topGamesP.maxConsecDays.count} 天。`,
+  });
+
+  // 2. Signature augment
+  const sigCand = players.filter(p => p.sigAugs && p.sigAugs[0]).sort(() => Math.random() - 0.5)[0];
+  if (sigCand) {
+    const sa = sigCand.sigAugs[0];
+    pool.push({
+      prompt: `海克斯符文「${sa.name}」的偏爱度高达全群平均 ${sa.ratio} 倍，这位忠实信徒是谁？`,
+      answer: sigCand.name,
+      explain: `${sigCand.name} 全年选用「${sa.name}」${sa.count} 次，胜率 ${sa.winRate}%。`,
+    });
+  }
+
+  // 3. Most stealth wins
+  const stealthP = [...players].sort((a, b) => (b.hiddenDetails?.stealthWins || 0) - (a.hiddenDetails?.stealthWins || 0))[0];
+  pool.push({
+    prompt: `全年触发了 ${stealthP.hiddenDetails.stealthWins} 场「一隐身就赢了」躺赢彩蛋，全群躺赢之王是谁？`,
+    answer: stealthP.name,
+    explain: `${stealthP.name} 最丝滑一局 ${stealthP.hiddenDetails.bestStealthWin?.champion || ''} 仅 ${stealthP.hiddenDetails.bestStealthWin?.kp ?? 0}% 参团照样拿下胜利。`,
+  });
+
+  // 4. Healer guardian
+  const healerP = [...players].sort((a, b) => (b.totalTeammateHeal || 0) - (a.totalTeammateHeal || 0))[0];
+  pool.push({
+    prompt: `全年累计给队友治疗了 ${fmtWan(healerP.totalTeammateHeal)} 生命值，全群最暖心的「圣光奶妈」是谁？`,
+    answer: healerP.name,
+    explain: `${healerP.name} 年度称号「${healerP.title}」，总治疗量遥遥领先。`,
+  });
+
+  // 5. Peak single-game kills
+  const killP = [...players].sort((a, b) => (b.highlights[0]?.value || 0) - (a.highlights[0]?.value || 0))[0];
+  if (killP && killP.highlights[0]) {
+    const h = killP.highlights[0];
+    pool.push({
+      prompt: `曾在 ${h.date} 用「${h.champion}」砍下单场 ${h.metric} 的恐怖战绩，这位杀神是谁？`,
+      answer: killP.name,
+      explain: `${killP.name} 当局战绩 ${h.kda}，成为年度单场最高击杀纪录保持者。`,
+    });
+  }
+
+  // 6. Peak hour afternoon / midnight
+  const owlP = [...players].filter(p => p.peakHour <= 3).sort((a, b) => (b.hourly[0] + b.hourly[1]) - (a.hourly[0] + a.hourly[1]))[0];
+  if (owlP) {
+    pool.push({
+      prompt: `最常在凌晨 ${owlP.peakHour}:00 现身嚎哭深渊，被认证为「${owlP.timeStyle}」的是谁？`,
+      answer: owlP.name,
+      explain: `${owlP.name} 年度称号「${owlP.title}」，最晚打卡到凌晨 ${owlP.latestNight?.time || '04:00'}。`,
+    });
+  }
+
+  // 7. Most snowballs hit
+  const sbP = [...players].sort((a, b) => (b.hiddenDetails?.snowballs || 0) - (a.hiddenDetails?.snowballs || 0))[0];
+  pool.push({
+    prompt: `全年精准砸中 ${sbP.hiddenDetails.snowballs.toLocaleString()} 颗雪球，全群「雪球制导导弹」是谁？`,
+    answer: sbP.name,
+    explain: `${sbP.name} 场均命中 ${sbP.hiddenDetails.avgSnowballs} 颗雪球，单场最高 ${sbP.hiddenDetails.bestSnowball?.val || 0} 颗。`,
+  });
+
+  // 8. Random player top champion
+  const rcP = players[Math.floor(Math.random() * players.length)];
+  if (rcP.topChamps[0]) {
+    pool.push({
+      prompt: `年度第一本命英雄是「${rcP.topChamps[0].name}」（${rcP.topChamps[0].games} 场，${rcP.topChamps[0].winRate}% 胜率），这是谁？`,
+      answer: rcP.name,
+      explain: `${rcP.name} 的年度三本命：${rcP.topChamps.map(c => c.name).join(" / ")}。`,
+    });
+  }
+
+  return pool.sort(() => Math.random() - 0.5).slice(0, 5).map(q => ({ ...q, choices: pickChoices(q.answer) }));
+}
+
+function openQuizModal() {
+  quizState = { questions: generateQuizQuestions(), idx: 0, score: 0, answered: false };
+  renderQuizBody();
+  document.getElementById("quizMask").classList.add("open");
+}
+
+function renderQuizBody() {
+  const body = document.getElementById("quizBody");
+  const { questions, idx, score } = quizState;
+  if (idx >= questions.length) {
+    const rank = score === 5 ? "深渊读心大师" : (score >= 4 ? "车队活字典" : (score >= 3 ? "资深开黑老友" : "海克斯潜力观察员"));
+    body.innerHTML = `
+      <div class="glass prismatic-frame hex-corners" style="text-align:center;padding:20px 14px;">
+        <div style="font-size:10.5px;letter-spacing:1.6px;color:var(--cyan-soft);font-weight:700;">QUIZ RESULT · 默契结算</div>
+        <div class="big-stat" style="margin:8px 0;">${score} / ${questions.length}</div>
+        <div><span class="title-ribbon" style="margin-top:0;">${ico("crown", "sm")} ${rank}</span></div>
+        <p class="subcopy" style="margin-top:10px;">每一道题都来自今年 13 位群友的真实对局数据，截图发群里看看谁更懂大家！</p>
+        <div class="poster-actions" style="margin-top:14px;">
+          <button class="action-btn primary" onclick="openQuizModal()">${ico("refresh", "sm")} 再来一轮新题</button>
+          <button class="action-btn" onclick="document.getElementById('quizMask').classList.remove('open')">关闭</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  const q = questions[idx];
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:8px;">
+      <span>第 ${idx + 1} / ${questions.length} 题</span>
+      <span style="color:var(--cyan-soft);font-weight:700;">当前答对 ${score} 题</span>
+    </div>
+    <div class="glass hex-corners" style="margin-bottom:11px;font-size:13.5px;font-weight:700;color:var(--gold-bright);line-height:1.55;">
+      ${esc(q.prompt)}
+    </div>
+    <div class="stack" id="quizOpts">
+      ${q.choices.map(ch => `
+        <button class="quiz-opt" onclick="answerQuiz(this, '${esc(ch)}')">
+          <span>${esc(ch)}</span>
+          <span class="quiz-mark"></span>
+        </button>
+      `).join("")}
+    </div>
+    <div id="quizExplain" style="margin-top:10px;"></div>
+  `;
+}
+
+function answerQuiz(btn, chosen) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+  const q = quizState.questions[quizState.idx];
+  const isRight = chosen === q.answer;
+  if (isRight) quizState.score++;
+
+  document.querySelectorAll("#quizOpts .quiz-opt").forEach(el => {
+    el.disabled = true;
+    const txt = el.querySelector("span").textContent;
+    if (txt === q.answer) {
+      el.classList.add("correct");
+      el.querySelector(".quiz-mark").innerHTML = ico("check", "sm cyan");
+    } else if (txt === chosen && !isRight) {
+      el.classList.add("wrong");
+      el.querySelector(".quiz-mark").innerHTML = ico("close", "sm rose");
+    }
+  });
+
+  document.getElementById("quizExplain").innerHTML = `
+    <div class="glass" style="font-size:11.5px;color:#dce5f4;line-height:1.5;margin-bottom:10px;">
+      <strong style="color:${isRight ? 'var(--cyan-soft)' : '#ffb0cb'}">${isRight ? '回答正确' : '差一点点'}</strong> · ${esc(q.explain)}
+    </div>
+    <button class="action-btn primary" style="width:100%;" onclick="nextQuizQuestion()">
+      ${quizState.idx + 1 >= quizState.questions.length ? '查看默契评级' : '下一题'}
+    </button>
+  `;
+}
+
+function nextQuizQuestion() {
+  quizState.idx++;
+  quizState.answered = false;
+  renderQuizBody();
+}
+
+// ============================================================
+// Canvas Hextech Posters (Zero Emojis — Crisp Geometric Nodes)
+// ============================================================
+function drawRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawDiamond(ctx, cx, cy, r, fill) {
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPosterBase(ctx, W, H) {
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0b1a34");
+  bg.addColorStop(0.55, "#060e1f");
+  bg.addColorStop(1, "#0d1630");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const g1 = ctx.createRadialGradient(W * 0.85, H * 0.12, 20, W * 0.85, H * 0.12, 420);
+  g1.addColorStop(0, "rgba(10, 200, 185, 0.24)");
+  g1.addColorStop(1, "transparent");
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(W * 0.15, H * 0.85, 20, W * 0.15, H * 0.85, 420);
+  g2.addColorStop(0, "rgba(142, 130, 255, 0.2)");
+  g2.addColorStop(1, "transparent");
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(200, 170, 110, 0.62)";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+
+  const pbar = ctx.createLinearGradient(36, 36, W - 36, 36);
+  pbar.addColorStop(0, "#ff7de8");
+  pbar.addColorStop(0.35, "#8e82ff");
+  pbar.addColorStop(0.7, "#0ac8b9");
+  pbar.addColorStop(1, "#f5d685");
+  ctx.fillStyle = pbar;
+  ctx.fillRect(36, 36, W - 72, 7);
+  return pbar;
+}
+
+function showPosterDataUrl(dataUrl, filename, titleText) {
+  document.getElementById("posterModalTitle").innerHTML = `${ico("prism", "sm cyan")} <span>${esc(titleText)}</span>`;
+  document.getElementById("posterPreviewImg").src = dataUrl;
+  const dl = document.getElementById("posterDownloadLink");
+  dl.href = dataUrl;
+  dl.download = filename;
+  document.getElementById("posterMask").classList.add("open");
+}
+
+function exportPosterPng(playerId) {
+  const p = REPORT_DATA.players.find(x => x.id === playerId);
+  if (!p) return;
+  const cs = p.carryStats;
+  const st = getBlindboxFor(p.id);
+  const lucky2027 = st.pickedIdx !== null ? st.options[st.pickedIdx].name : "2027 把把三彩天胡";
+
+  const W = 900, H = 1520;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const pbar = drawPosterBase(ctx, W, H);
+
+  drawDiamond(ctx, 88, 104, 7, "#0ac8b9");
+  ctx.fillStyle = "#0ac8b9";
+  ctx.font = "bold 22px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText("2026 HEXTECH ARAM · 年度海克斯典藏纪念卡", 108, 112);
+
+  ctx.fillStyle = "#f4ead5";
+  ctx.font = "900 62px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(p.name, 80, 202);
+
+  ctx.fillStyle = pbar;
+  drawRoundRect(ctx, 80, 230, 410, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = "#050b17";
+  ctx.font = "800 24px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`年度称号 · ${p.title}`, 108, 263);
+
+  ctx.fillStyle = "#c3cfe3";
+  ctx.font = "23px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  let line = "", y = 332;
+  for (const ch of p.flavor.split("")) {
+    if (ctx.measureText(line + ch).width > W - 160) {
+      ctx.fillText(line, 80, y); line = ch; y += 37;
+    } else line += ch;
+  }
+  if (line) { ctx.fillText(line, 80, y); y += 40; }
+
+  const kpis = [
+    ["海克斯场次", `${p.games} 场`, `总投入 ${p.hours} 小时 · 连续打卡 ${p.maxConsecDays.count} 天`],
+    ["英雄图鉴", `${p.uniqueChamps} 位`, `累计总伤 ${fmtWan(p.totalDamage)}`],
+    ["败方 SVP / 意难平", `${cs.svpCount} 次`, `占败局 ${cs.svpRate}% · 一拖四 ${cs.carry1Win}胜${cs.carry1Loss}负`],
+    ["高光里程碑", `${p.milestones.pris3} 场三彩`, `10w+伤 ${p.milestones.dmg100k} 场 · ${p.maxWinStreak.count} 连胜`],
+  ];
+  const boxY = Math.max(y + 18, 468);
+  kpis.forEach((k, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const bx = 80 + col * 380, by = boxY + row * 146;
+    ctx.fillStyle = "rgba(10, 22, 42, 0.86)";
+    ctx.strokeStyle = "rgba(200, 170, 110, 0.35)";
+    ctx.lineWidth = 2;
+    drawRoundRect(ctx, bx, by, 360, 128, 16); ctx.fill(); ctx.stroke();
+    drawDiamond(ctx, bx + 26, by + 30, 5, "#0ac8b9");
+    ctx.fillStyle = "#8b9ab5"; ctx.font = "20px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(k[0], bx + 40, by + 37);
+    ctx.fillStyle = "#f4ead5"; ctx.font = "800 37px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+    ctx.fillText(k[1], bx + 22, by + 84);
+    ctx.fillStyle = "#7ff4eb"; ctx.font = "17px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(k[2], bx + 22, by + 112);
+  });
+
+  const detY = boxY + 314;
+  ctx.fillStyle = "rgba(10, 22, 42, 0.86)";
+  ctx.strokeStyle = "rgba(10, 200, 185, 0.35)";
+  drawRoundRect(ctx, 80, detY, W - 160, 560, 18); ctx.fill(); ctx.stroke();
+
+  const rows = [
+    ["年度三本命", p.topChamps.map(c => `${c.name}(${c.games}场)`).join(" · ")],
+    ["不败 / 王牌", p.unbeatenChamps[0] ? `${p.unbeatenChamps[0].name} ${p.unbeatenChamps[0].games}战全胜 (100%)` : p.aceChamps.map(c => `${c.name} ${c.winRate}%`).join(" · ")],
+    ["独家偏爱符文", `${p.sigAugs[0]?.name || ''}（全群 ${p.sigAugs[0]?.ratio || 1}x 偏爱）`],
+    ["最天胡一局", p.bestPrisGame ? `${p.bestPrisGame.champion} ${p.bestPrisGame.prisCount}彩 (${p.bestPrisGame.kda})` : ""],
+    ["最意难平 SVP", cs.bestSvp ? `${cs.bestSvp.champion} ${cs.bestSvp.kda} · 队内${cs.bestSvp.dmgShare}%伤` : ""],
+    ["拖车双子星", `一拖四 ${cs.carry1Win}胜${cs.carry1Loss}负 · 二拖三 ${cs.carry2Win}胜${cs.carry2Loss}负`],
+    ["最常并肩伙伴", `${p.topBuddies[0]?.name || ''}（${p.topBuddies[0]?.games || 0} 场）`],
+    ["年度最佳默契", `${p.bestWrBuddies[0]?.name || ''}（同队 ${p.bestWrBuddies[0]?.winRate || 0}% 胜率）`],
+    ["2027 幸运符文", lucky2027],
+  ];
+  rows.forEach((r, idx) => {
+    const ry = detY + 52 + idx * 58;
+    const isLast = idx === rows.length - 1;
+    drawDiamond(ctx, 114, ry - 7, 5, isLast ? "#ff9ef0" : "#c8aa6e");
+    ctx.fillStyle = isLast ? "#ff9ef0" : "#c8aa6e";
+    ctx.font = "bold 21px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(r[0], 130, ry);
+    ctx.fillStyle = "#f4ead5";
+    ctx.font = "21px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(r[1], 318, ry);
+  });
+
+  ctx.fillStyle = "#8b9ab5";
+  ctx.font = "19px 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`2026年海克斯大乱斗年度报告 · ${p.dateRange}`, 80, H - 68);
+
+  showPosterDataUrl(canvas.toDataURL("image/png"), `2026海克斯年度报告-${p.name}.png`, "年度高清纪念海报");
+}
+
+function exportDuoPosterPng(a, b) {
+  const pr = findPairData(a, b);
+  if (!pr) return;
+  const W = 900, H = 1120;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const pbar = drawPosterBase(ctx, W, H);
+
+  drawDiamond(ctx, 88, 104, 7, "#0ac8b9");
+  ctx.fillStyle = "#0ac8b9";
+  ctx.font = "bold 22px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText("2026 HEXTECH ARAM · 双人海克斯羁绊卡", 108, 112);
+
+  ctx.fillStyle = "#f4ead5";
+  ctx.font = "900 48px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`${a}  ×  ${b}`, 80, 198);
+
+  ctx.fillStyle = pbar;
+  drawRoundRect(ctx, 80, 226, 360, 48, 24); ctx.fill();
+  ctx.fillStyle = "#050b17";
+  ctx.font = "800 23px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+  ctx.fillText(`羁绊评级 · ${getDuoRankTitle(pr)}`, 108, 258);
+
+  const boxes = [
+    ["同队场次", `${pr.sameGames} 场`, `并肩奋战 ${pr.sameHours} 小时`],
+    ["同队胜率", `${pr.sameWinRate}%`, `共同赢下 ${pr.sameWins} 场`],
+    ["联手二拖三", `${pr.carry2Games} 场`, `合力拿下 ${pr.carry2Wins} 胜`],
+    ["深渊内战", `${pr.oppGames} 场`, pr.oppGames ? `${a} ${pr.aWinsVsB}胜 / ${b} ${pr.bWinsVsA}胜` : "今年还没站过对面"],
+  ];
+  boxes.forEach((bxInfo, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const bx = 80 + col * 380, by = 320 + row * 150;
+    ctx.fillStyle = "rgba(10, 22, 42, 0.86)";
+    ctx.strokeStyle = "rgba(200, 170, 110, 0.35)";
+    ctx.lineWidth = 2;
+    drawRoundRect(ctx, bx, by, 360, 130, 16); ctx.fill(); ctx.stroke();
+    drawDiamond(ctx, bx + 26, by + 30, 5, "#0ac8b9");
+    ctx.fillStyle = "#8b9ab5"; ctx.font = "20px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(bxInfo[0], bx + 40, by + 37);
+    ctx.fillStyle = "#f4ead5"; ctx.font = "800 36px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+    ctx.fillText(bxInfo[1], bx + 22, by + 84);
+    ctx.fillStyle = "#7ff4eb"; ctx.font = "17px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(bxInfo[2], bx + 22, by + 114);
+  });
+
+  ctx.fillStyle = "rgba(10, 22, 42, 0.86)";
+  ctx.strokeStyle = "rgba(10, 200, 185, 0.35)";
+  drawRoundRect(ctx, 80, 650, W - 160, 340, 18); ctx.fill(); ctx.stroke();
+
+  let ry = 706;
+  drawDiamond(ctx, 114, ry - 7, 5, "#c8aa6e");
+  ctx.fillStyle = "#c8aa6e"; ctx.font = "bold 22px 'Microsoft YaHei', sans-serif";
+  ctx.fillText("最常一起拿出的双人英雄组合", 132, ry);
+  ry += 44;
+  (pr.topDuoChamps || []).forEach(d => {
+    ctx.fillStyle = "#f4ead5"; ctx.font = "22px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(`${d.champA} + ${d.champB}`, 132, ry);
+    ctx.fillStyle = "#7ff4eb"; ctx.font = "bold 22px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(`${d.games} 场 · ${d.winRate}% 胜率`, 560, ry);
+    ry += 46;
+  });
+  if (pr.latestNight) {
+    ry += 14;
+    drawDiamond(ctx, 114, ry - 7, 5, "#a792ff");
+    ctx.fillStyle = "#d8beff"; ctx.font = "bold 21px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(`最晚一起熬夜：${pr.latestNight.date} 凌晨 ${pr.latestNight.time}`, 132, ry);
+    ry += 36;
+    ctx.fillStyle = "#c3cfe3"; ctx.font = "20px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(`${pr.latestNight.champA} (${pr.latestNight.kdaA}) & ${pr.latestNight.champB} (${pr.latestNight.kdaB})`, 132, ry);
+  }
+
+  ctx.fillStyle = "#8b9ab5";
+  ctx.font = "19px 'Microsoft YaHei', sans-serif";
+  ctx.fillText("2026年海克斯大乱斗年度报告 · 双人羁绊检测器", 80, H - 68);
+
+  showPosterDataUrl(canvas.toDataURL("image/png"), `2026双人羁绊-${a}-${b}.png`, "双人羁绊高清海报");
+}
+
+function copyShareLink(playerId) {
+  const url = `${location.origin}${location.pathname}#player=${encodeURIComponent(playerId)}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast("已复制专属链接"));
+  } else {
+    showToast("链接已更新到地址栏，直接复制即可");
+  }
+}
+
+// ============================================================
+// Deck Navigation, Chapter Directory & Lifecycle
+// ============================================================
+let currentView = "cover";
+let currentSlideIdx = 0;
+let currentSlideMeta = [];
+let totalSlides = 0;
+let observer = null;
+
+function animateCountUp(slideEl) {
+  slideEl.querySelectorAll(".count-up").forEach(el => {
+    if (el.dataset.animated) return;
+    el.dataset.animated = "1";
+    const target = parseFloat(el.dataset.target || "0");
+    const isInt = Number.isInteger(target);
+    const dur = 720;
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const cur = target * eased;
+      el.textContent = isInt ? Math.round(cur).toLocaleString() : cur.toFixed(1);
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = isInt ? target.toLocaleString() : target.toFixed(1);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+function updateHud() {
+  const segs = document.querySelectorAll(".progress-seg");
+  segs.forEach((s, i) => {
+    s.classList.toggle("done", i < currentSlideIdx);
+    s.classList.toggle("active", i === currentSlideIdx);
+  });
+  document.getElementById("pageNum").textContent = `${String(currentSlideIdx + 1).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
+  document.getElementById("prevSlideBtn").disabled = currentSlideIdx === 0;
+  document.getElementById("nextSlideBtn").disabled = currentSlideIdx >= totalSlides - 1;
+  document.getElementById("swipeHint").textContent =
+    currentSlideIdx >= totalSlides - 1 ? "已是最后一页 · 可切换其他群友" : "上滑或点击箭头翻页";
+}
+
+function goToSlide(idx) {
+  const deck = document.getElementById("deck");
+  const slides = deck.querySelectorAll(".slide");
+  if (idx < 0 || idx >= slides.length) return;
+  slides[idx].scrollIntoView({ behavior: "smooth" });
+}
+
+function openChaptersModal() {
+  const list = document.getElementById("chaptersList");
+  list.innerHTML = currentSlideMeta.map((m, i) => `
+    <button class="chapter-item ${i === currentSlideIdx ? 'active' : ''}" onclick="goToSlide(${i});closeAllModals();">
+      <span class="chapter-num">${String(i + 1).padStart(2, "0")}</span>
+      <span>${esc(m.title)}</span>
+    </button>
+  `).join("");
+  document.getElementById("chaptersMask").classList.add("open");
+}
+
+function renderSideAndDrawer() {
+  const players = REPORT_DATA.players;
+  const side = document.getElementById("desktopSide");
+  side.innerHTML = `
+    <button class="side-btn ${currentView === 'cover' ? 'active' : ''}" onclick="switchView('cover')">
+      <span class="lbl-row">${ico("hex", "sm cyan")} 群友总览封面</span>
+    </button>
+    <button class="side-btn" onclick="openDuoModal()">
+      <span class="lbl-row">${ico("constellation", "sm cyan")} 双人羁绊检测</span>
+    </button>
+    <button class="side-btn" onclick="openQuizModal()">
+      <span class="lbl-row">${ico("quiz", "sm gold")} 猜猜这是谁</span>
+    </button>
+    <div class="side-divider"></div>
+    ${players.map(p => `
+      <button class="side-btn ${currentView === p.id ? 'active' : ''}" onclick="switchView('${esc(p.id)}')">
+        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</span>
+        <span style="font-size:10px;opacity:0.7;flex-shrink:0;">${p.games}场</span>
+      </button>
+    `).join("")}
+  `;
+
+  const dgrid = document.getElementById("drawerGrid");
+  dgrid.innerHTML = players.map(p => {
+    const c0 = p.topChamps[0] || {};
+    return `<button class="roster-mini" style="${currentView === p.id ? 'border-color:var(--cyan);' : ''}" onclick="switchView('${esc(p.id)}')">
+      ${avatarHtml(c0.name, c0.portrait, "sm")}
+      <div style="min-width:0;">
+        <div style="font-size:12px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+        <div style="font-size:10px;color:var(--cyan-soft);">${esc(p.title)}</div>
+      </div>
+    </button>`;
+  }).join("");
+}
+
+function switchView(viewId, updateHash = true) {
+  closeAllModals();
+  currentView = viewId;
+  currentSlideIdx = 0;
+  if (updateHash) {
+    history.replaceState(null, "", viewId === "cover" ? "#cover" : `#player=${encodeURIComponent(viewId)}`);
+  }
+
+  if (viewId === "cover") {
+    document.getElementById("currentLabel").textContent = "群友总览";
+    currentSlideMeta = buildCoverSlides();
+  } else {
+    const p = REPORT_DATA.players.find(x => x.id === viewId);
+    if (!p) { switchView("cover", updateHash); return; }
+    document.getElementById("currentLabel").textContent = p.name;
+    currentSlideMeta = buildPlayerSlides(p);
+  }
+
+  totalSlides = currentSlideMeta.length;
+  const deck = document.getElementById("deck");
+  deck.scrollTop = 0;
+  deck.innerHTML = currentSlideMeta.map(s => s.html).join("");
+
+  const track = document.getElementById("progressTrack");
+  track.innerHTML = currentSlideMeta.map((_, i) =>
+    `<div class="progress-seg" onclick="goToSlide(${i})"><div class="progress-seg-fill"></div></div>`
+  ).join("");
+
+  if (observer) observer.disconnect();
+  const slides = deck.querySelectorAll(".slide");
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach(ent => {
+      if (ent.isIntersecting && ent.intersectionRatio >= 0.55) {
+        ent.target.classList.add("in-view");
+        animateCountUp(ent.target);
+        currentSlideIdx = Array.from(slides).indexOf(ent.target);
+        updateHud();
+      }
+    });
+  }, { root: deck, threshold: 0.55 });
+
+  slides.forEach(s => observer.observe(s));
+  if (slides[0]) {
+    slides[0].classList.add("in-view");
+    animateCountUp(slides[0]);
+  }
+  updateHud();
+  renderSideAndDrawer();
+}
+
+function closeAllModals() {
+  ["drawerMask", "chaptersMask", "duoMask", "quizMask", "posterMask"].forEach(id => {
+    document.getElementById(id).classList.remove("open");
+  });
+}
+
+// Mount static chrome SVG icons
+document.getElementById("hudHexIcon").innerHTML = ico("hex", "sm cyan");
+document.getElementById("openDuoBtn").innerHTML = `${ico("constellation", "sm")}<span>羁绊</span>`;
+document.getElementById("openQuizBtn").innerHTML = `${ico("quiz", "sm")}<span>测验</span>`;
+document.getElementById("prevSlideBtn").innerHTML = ico("arrowUp", "sm");
+document.getElementById("nextSlideBtn").innerHTML = ico("arrowDown", "sm");
+document.getElementById("drawerTitle").innerHTML = `${ico("hex", "sm cyan")} <span>切换年度报告视角</span>`;
+document.getElementById("chaptersTitle").innerHTML = `${ico("list", "sm cyan")} <span>章节快捷目录</span>`;
+document.getElementById("duoModalTitle").innerHTML = `${ico("constellation", "sm cyan")} <span>双人羁绊检测器</span>`;
+document.getElementById("quizModalTitle").innerHTML = `${ico("quiz", "sm gold")} <span>群友默契小测验</span>`;
+document.getElementById("duoSwapBtn").innerHTML = ico("swap", "sm");
+["closeDrawerBtn", "closeChaptersBtn", "closeDuoBtn", "closeQuizBtn", "closePosterBtn"].forEach(id => {
+  document.getElementById(id).innerHTML = ico("close", "sm");
+});
+
+document.getElementById("openDrawerBtn").addEventListener("click", () => document.getElementById("drawerMask").classList.add("open"));
+document.getElementById("openChaptersBtn").addEventListener("click", openChaptersModal);
+document.getElementById("openDuoBtn").addEventListener("click", () => openDuoModal());
+document.getElementById("openQuizBtn").addEventListener("click", openQuizModal);
+document.getElementById("duoSelA").addEventListener("change", renderDuoBody);
+document.getElementById("duoSelB").addEventListener("change", renderDuoBody);
+document.getElementById("duoSwapBtn").addEventListener("click", () => {
+  const a = document.getElementById("duoSelA"), b = document.getElementById("duoSelB");
+  const t = a.value; a.value = b.value; b.value = t;
+  renderDuoBody();
+});
+["closeDrawerBtn", "closeChaptersBtn", "closeDuoBtn", "closeQuizBtn", "closePosterBtn", "closePosterBtn2"].forEach(id => {
+  document.getElementById(id).addEventListener("click", closeAllModals);
+});
+["drawerMask", "chaptersMask", "duoMask", "quizMask", "posterMask"].forEach(id => {
+  document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeAllModals(); });
+});
+
+document.getElementById("prevSlideBtn").addEventListener("click", () => goToSlide(currentSlideIdx - 1));
+document.getElementById("nextSlideBtn").addEventListener("click", () => goToSlide(currentSlideIdx + 1));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeAllModals(); return; }
+  if (document.querySelector(".drawer-mask.open")) return;
+  if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+    e.preventDefault(); goToSlide(currentSlideIdx + 1);
+  } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+    e.preventDefault(); goToSlide(currentSlideIdx - 1);
+  }
+});
+
+// Subtle Hextech Floating Particle Field
+(function initCanvas() {
+  const c = document.getElementById("bgCanvas");
+  const ctx = c.getContext("2d");
+  let w, h, pts = [];
+  function resize() {
+    w = c.width = window.innerWidth;
+    h = c.height = window.innerHeight;
+    pts = Array.from({ length: 48 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 1.6 + 0.6,
+      vx: (Math.random() - 0.5) * 0.24,
+      vy: -Math.random() * 0.3 - 0.06,
+      col: Math.random() > 0.5 ? "rgba(10, 200, 185, 0.42)" : "rgba(200, 170, 110, 0.42)",
+    }));
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    for (const p of pts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+      if (p.x < -10) p.x = w + 10;
+      if (p.x > w + 10) p.x = -10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.col;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+function initFromHash() {
+  const h = decodeURIComponent(location.hash || "");
+  if (h.startsWith("#player=")) {
+    const id = h.slice("#player=".length);
+    if (REPORT_DATA.players.some(p => p.id === id)) {
+      switchView(id, false);
+      return;
+    }
+  }
+  switchView("cover", false);
+}
+window.addEventListener("hashchange", initFromHash);
+initFromHash();
+</script>
+</body>
+</html>
