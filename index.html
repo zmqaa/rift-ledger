@@ -18,7 +18,11 @@
   --violet: #a792ff;
   --rose: #ff7ba9;
   --text: #eae3d5;
-  --muted: #8b9ab5;
+  --muted: #adbcd2;
+  --caption: 12px;
+  --label: 13px;
+  --copy: 15px;
+  --emphasis: 17px;
   --prismatic: linear-gradient(135deg, #ff7de8 0%, #8e82ff 34%, #0ac8b9 68%, #f5d685 100%);
 }
 
@@ -154,7 +158,7 @@ html, body {
   background: rgba(10, 21, 40, 0.86);
   border: 1px solid rgba(200, 170, 110, 0.36);
   color: var(--gold-bright);
-  font-size: 11.5px;
+  font-size:var(--label);
   font-weight: 600;
   cursor: pointer;
   backdrop-filter: blur(8px);
@@ -174,7 +178,7 @@ html, body {
   background: rgba(10, 21, 40, 0.82);
   border: 1px solid rgba(10, 200, 185, 0.32);
   color: var(--cyan-soft);
-  font-size: 11px;
+  font-size:var(--label);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -192,7 +196,7 @@ html, body {
   border-radius: 8px;
   background: rgba(10, 21, 40, 0.72);
   border: 1px solid rgba(200, 170, 110, 0.24);
-  font-size: 10.5px;
+  font-size:var(--caption);
   letter-spacing: 0.8px;
   color: var(--muted);
   font-weight: 700;
@@ -255,7 +259,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size:var(--caption);
   letter-spacing: 1.9px;
   text-transform: uppercase;
   color: var(--cyan);
@@ -280,7 +284,7 @@ html, body {
 }
 .headline.xl { font-size: 31px; }
 .subcopy {
-  font-size: 12.5px;
+  font-size:var(--copy);
   color: #bcc7dc;
   line-height: 1.6;
   margin-top: 6px;
@@ -302,7 +306,7 @@ html, body {
   border-radius: 999px;
   background: var(--prismatic);
   color: #050b17;
-  font-size: 12px;
+  font-size:var(--label);
   font-weight: 800;
   box-shadow: 0 6px 22px rgba(142, 130, 255, 0.32);
 }
@@ -363,7 +367,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 11.5px;
+  font-size:var(--label);
   margin-bottom: 5px;
 }
 .combat-track {
@@ -402,7 +406,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size:var(--label);
   font-weight: 700;
   letter-spacing: 0.4px;
   margin-bottom: 5px;
@@ -418,11 +422,11 @@ html, body {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size:var(--caption);
   color: var(--muted);
 }
 .stat-tile .val { font-size: 19px; font-weight: 800; color: var(--gold-bright); margin-top: 2px; }
-.stat-tile .sub { font-size: 10px; color: var(--cyan-soft); margin-top: 2px; }
+.stat-tile .sub { font-size:var(--caption); color: var(--cyan-soft); margin-top: 2px; }
 
 /* Prismatic Shimmer Augment Cards */
 .aug-box {
@@ -459,7 +463,7 @@ html, body {
 }
 .tier-pill {
   display: inline-block;
-  font-size: 9.5px;
+  font-size:var(--caption);
   font-weight: 800;
   padding: 1px 7px;
   border-radius: 99px;
@@ -468,8 +472,8 @@ html, body {
 .tier-pill.tier-彩色 { background: var(--prismatic); color: #050b17; }
 .tier-pill.tier-金色 { background: rgba(200, 170, 110, 0.24); color: #f6dc9c; }
 .tier-pill.tier-银色 { background: rgba(168, 185, 204, 0.22); color: #d5e2ee; }
-.aug-title { font-size: 12.5px; font-weight: 700; color: var(--gold-bright); line-height: 1.25; }
-.aug-sub { font-size: 10px; color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; }
+.aug-title { font-size:var(--copy); font-weight: 700; color: var(--gold-bright); line-height: 1.25; }
+.aug-sub { font-size:var(--caption); color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; }
 
 /* Avatar */
 .avatar {
@@ -483,9 +487,9 @@ html, body {
   place-items: center;
   font-weight: 800;
   color: var(--gold-bright);
-  font-size: 14px;
+  font-size:var(--copy);
 }
-.avatar.sm { width: 32px; height: 32px; border-radius: 8px; font-size: 11.5px; }
+.avatar.sm { width: 32px; height: 32px; border-radius: 8px; font-size:var(--label); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .champ-row {
@@ -536,7 +540,7 @@ html, body {
 .mini-fill.night {
   background: linear-gradient(180deg, #a992ff, rgba(142, 130, 255, 0.25));
 }
-.mini-lbl { font-size: 9px; color: var(--muted); }
+.mini-lbl { font-size:var(--caption); color: var(--muted); }
 
 /* Heatmap */
 .hm-wrap { width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
@@ -546,7 +550,7 @@ html, body {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  font-size: 10px;
+  font-size:var(--caption);
   color: var(--muted);
   margin-top: 6px;
 }
@@ -558,7 +562,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size:var(--caption);
   padding: 3px 9px;
   border-radius: 99px;
   background: rgba(10, 200, 185, 0.12);
@@ -599,7 +603,7 @@ html, body {
   border: 1px solid rgba(10, 200, 185, 0.42);
   background: rgba(10, 200, 185, 0.12);
   color: var(--cyan-soft);
-  font-size: 10px;
+  font-size:var(--caption);
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
@@ -615,6 +619,7 @@ html, body {
   margin-top: 9px;
 }
 .roster-mini {
+  min-width:0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -716,7 +721,7 @@ html, body {
   color: var(--gold-bright);
   padding: 9px 11px;
   border-radius: 11px;
-  font-size: 12px;
+  font-size:var(--label);
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
@@ -740,7 +745,7 @@ html, body {
   color: var(--gold-bright);
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 12.5px;
+  font-size:var(--copy);
   font-weight: 700;
   font-family: inherit;
   outline: none;
@@ -755,7 +760,7 @@ html, body {
   border: 1px solid rgba(200, 170, 110, 0.3);
   background: rgba(8, 17, 34, 0.88);
   color: var(--gold-bright);
-  font-size: 13px;
+  font-size:var(--copy);
   font-weight: 700;
   cursor: pointer;
   transition: all 0.18s;
@@ -793,7 +798,7 @@ html, body {
 .nav-arrow:hover { border-color: var(--cyan); color: var(--cyan); }
 .nav-arrow:disabled { opacity: 0.24; cursor: default; }
 .swipe-hint {
-  font-size: 11px;
+  font-size:var(--label);
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -845,7 +850,7 @@ html, body {
   border: 1px solid rgba(200, 170, 110, 0.2);
   background: rgba(8, 17, 34, 0.84);
   color: var(--gold-bright);
-  font-size: 12.5px;
+  font-size:var(--copy);
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
@@ -857,7 +862,7 @@ html, body {
   background: rgba(10, 200, 185, 0.14);
 }
 .chapter-num {
-  font-size: 10.5px;
+  font-size:var(--caption);
   font-weight: 800;
   color: var(--cyan-soft);
   width: 22px;
@@ -872,7 +877,7 @@ html, body {
   background: rgba(10, 200, 185, 0.96);
   color: #040914;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size:var(--copy);
   padding: 9px 18px;
   border-radius: 99px;
   opacity: 0;
@@ -889,9 +894,9 @@ html, body {
 .story-links { display:none; }
 @media (min-width: 960px) {
   .story-links { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:clamp(28px,6vh,72px); }
-  .story-links button { background:none; border:0; border-top:1px solid #305064; text-align:left; padding:16px 0; color:var(--muted); font:inherit; font-size:13px; cursor:pointer; }
+  .story-links button { background:none; border:0; border-top:1px solid #305064; text-align:left; padding:16px 0; color:var(--muted); font:inherit; font-size:var(--copy); cursor:pointer; }
   .story-links button:hover { border-color:var(--cyan); color:white; }
-  .story-links strong { display:block; color:var(--cyan-soft); font-size:17px; margin-bottom:6px; }
+  .story-links strong { display:block; color:var(--cyan-soft); font-size:var(--emphasis); margin-bottom:6px; }
 
   .shell { padding:clamp(12px,2.5vh,32px) 2vw; gap:clamp(16px,2vw,36px); }
   .stage, .desktop-side { height:100%; max-height:1080px; }
@@ -901,18 +906,18 @@ html, body {
   .hud-bottom { padding:12px 26px; }
   .headline { font-size:clamp(26px,2.1vw,38px); }
   .headline.xl { font-size:clamp(36px,3.6vw,62px); }
-  .subcopy { font-size:clamp(14px,1vw,17px); }
+  .subcopy { font-size:var(--copy); }
   .stat-tile, .glass { padding:clamp(12px,1vw,20px); }
   .stat-tile .val { font-size:clamp(21px,1.65vw,30px); }
   .slide .roster-mini-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:22px; }
   .slide .roster-mini { padding:14px; gap:12px; }
   .slide .avatar.sm { width:40px; height:40px; }
-  .roster-note { display:block; color:#a3b6ca; font-size:12px; margin-top:5px; }
+  .roster-note { display:block; color:#a3b6ca; font-size:var(--label); margin-top:5px; }
   .desktop-side {
     display:flex; flex-direction:column; flex:none; width:clamp(284px,24vw,370px);
     background:#091324; border:1px solid #203148; border-radius:22px;
     padding:18px; overflow:auto; scrollbar-width:none; color:var(--gold-bright);
-    font-size:14px; font-variant-numeric:tabular-nums;
+    font-size:var(--copy); font-variant-numeric:tabular-nums;
   }
   .desktop-side > * { flex:none; }
   .desktop-side button { cursor:pointer; font:inherit; background:none; border:none; color:inherit; }
@@ -923,11 +928,11 @@ html, body {
   .bars { display:flex; gap:3px; height:clamp(46px,7vh,88px); align-items:end; margin:12px 0 5px; }
   .bars i { flex:1; background:#296179; border-radius:3px 3px 0 0; }
   .bars i.hot, .bars i:hover { background:var(--cyan); }
-  .axis,.sort { display:flex; justify-content:space-between; color:#99adc4; font-size:12px; }
+  .axis,.sort { display:flex; justify-content:space-between; color:#99adc4; font-size:var(--label); }
   .sort { margin:12px 0; background:#050d19; padding:3px; border-radius:9px; }
   .sort button { flex:1; padding:6px 0; border-radius:7px; }
   .desktop-side .rank { display:grid; grid-template-columns:22px 1fr auto; align-items:center; text-align:left;
-    width:100%; padding:2px 6px; gap:6px; border-bottom:1px solid #172639; font-size:13px; }
+    width:100%; padding:2px 6px; gap:6px; border-bottom:1px solid #172639; font-size:var(--copy); }
   .rank small { color:var(--muted); }
   .rank:nth-child(-n+3) small { color:var(--gold); }
   .rank strong { color:var(--cyan-soft); }
@@ -954,6 +959,30 @@ html, body {
   .desktop-side .pulse div:first-child { display:inline; margin-right:8px; }
 }
 
+/* Use the available reading width and height for text, including generated details. */
+@media (min-width:960px) {
+  .stage {
+    --caption: clamp(13px,min(.89vw,1.65vh),16px);
+    --label: clamp(14px,min(1vw,1.85vh),18px);
+    --copy: clamp(16px,min(1.15vw,2.1vh),21px);
+    --emphasis: clamp(18px,min(1.4vw,2.45vh),25px);
+  }
+  .desktop-side {
+    --caption: clamp(12px,.8vw,15px);
+    --label: clamp(13px,.9vw,16px);
+    --copy: clamp(14px,1vw,18px);
+  }
+  .rank small { font-size:var(--label); }
+  .slide .stack { gap:clamp(10px,1.6vh,20px); }
+  .slide .mini-lbl { font-size:var(--caption); }
+  .slide .aug-box { padding:14px 16px; }
+}
+@media (max-width:520px) {
+  .mini-lbl { font-size:10px; }
+  .slide .roster-mini-grid .roster-name { white-space:normal; overflow-wrap:anywhere; }
+  .slide .roster-mini-grid .roster-mini { gap:5px; padding:6px 4px; }
+  .slide .roster-mini-grid .avatar { width:26px; height:26px; }
+}
 /* Editorial spreads */
 .slide { --space:clamp(16px,2.6vh,32px); }
 .slide .hex-line { background:#66dece; margin:14px 0 var(--space); }
@@ -968,45 +997,55 @@ html, body {
 .slide .headline { line-height:1.22; letter-spacing:-.035em; }
 .slide .kicker { letter-spacing:.13em; }
 .slide .big-stat { font-size:clamp(32px,4vw,68px); }
-.slide .stat-tile .lbl,.slide .stat-tile .sub { font-size:clamp(12px,.9vw,15px); }
+.slide .stat-tile .lbl,.slide .stat-tile .sub { font-size:var(--label); }
 .slide .roster-mini { background:#ffffff05; border-color:#ffffff14; }
 .slide .roster-mini:hover { border-color:var(--cyan); }
-.slide .roster-name { font-size:clamp(13px,1vw,17px); font-weight:700; color:var(--gold-bright); }
-.slide .roster-title { font-size:12px; color:var(--cyan-soft); }
+.slide .roster-name { font-size:var(--copy); font-weight:700; color:var(--gold-bright); }
+.slide .roster-title { font-size:var(--label); color:var(--cyan-soft); }
 .slide .roster-name,.slide .roster-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .spread { container-type:inline-size; }
 .display-number {
-  font:900 22cqw/.99 'Arial Black',Arial,sans-serif;
+  font:700 16cqw/1.1 "Segoe UI",sans-serif;
   font-variant-numeric:tabular-nums; letter-spacing:-.035em; color:#f7faff;
   margin:var(--space) 0;
 }
-.display-number small { font-size:.28em; letter-spacing:-.03em; color:#a5baff; }
-.score-strip { display:grid; grid-template-columns:repeat(3,1fr); background:#324cef; color:white; }
-.score-strip div { padding:clamp(13px,2.1vw,36px); font-size:clamp(12px,1vw,17px); }
-.score-strip div:nth-child(2) { background:#ffffff13; }
-.score-strip b { display:block; font:800 clamp(27px,6cqw,64px)/1.2 Arial,sans-serif; letter-spacing:-.05em; }
-.score-strip.pair { grid-template-columns:1fr 1fr; color:#10182b; background:#e7ebf4; }
-.score-strip.pair div:nth-child(2) { background:white; }
-.score-strip.pair b { font-size:clamp(25px,5cqw,52px); }
+.season-grid { display:grid; grid-template-columns:1fr 1.35fr; gap:7%; align-items:center; margin-top:5cqw; }
+.win-ring {
+  display:grid; place-items:center; width:92%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(closest-side,#0a1425 93%,transparent 94%),
+             conic-gradient(#72e0cf var(--rate),#24354b 0);
+  font-size:var(--copy); color:var(--muted); text-align:center;
+}
+.win-ring b { display:block; font-size:7cqw; color:white; letter-spacing:-.04em; }
+.season-row { display:flex; align-items:baseline; justify-content:space-between;
+  padding:clamp(10px,1.8vh,22px) 0; font-size:var(--copy); color:#c0cce0; border-bottom:1px solid #ffffff21; }
+.season-row b { font-size:clamp(22px,3.45cqw,38px); color:#faf6ec; font-weight:600; }
+.season-row:first-child b { color:var(--cyan-soft); }
+.record-summary { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4%; margin-block:var(--space); }
+@media(max-width:959px) {
+  .season-grid,.record-summary { grid-template-columns:1fr; gap:12px; }
+  .win-ring { width:42%; justify-self:center; }
+  .season-row { padding:8px 0; }
+}
 .record-meta { display:flex; align-items:center; gap:18px; line-height:1.9; color:#c4d1e6; font-size:clamp(14px,1.1vw,19px); }
 .record-meta strong { display:block; color:white; font-size:1.2em; }
 .record-meta .avatar { width:clamp(64px,10cqw,106px); height:auto; aspect-ratio:1; }
 .record-bar { margin:var(--space) 0; }
-.record-bar div { display:flex; justify-content:space-between; margin-bottom:9px; }
-.record-bar i { display:block; height:clamp(14px,2.2vh,26px); background:#4965ff; }
-.record-bar:last-child i { background:#b6c8ef; }
+.record-bar div { font-size:var(--copy); display:flex; justify-content:space-between; margin-bottom:9px; }
+.record-bar i { display:block; height:9px; border-radius:9px; background:#72e0cf; }
+.record-bar:last-child i { background:#b4a5ee; }
 .spread .headline { margin-top:var(--space); }
 @media (min-width:960px) {
   .slide .glass,.slide .stat-tile { padding:clamp(18px,2vw,34px); }
   .slide .stat-tile .val { font-size:clamp(25px,2.3vw,42px); }
   .slide .chip-row { gap:10px; }
-  .slide .chip { padding:7px 12px; font-size:13px; }
-  .slide .section-label { font-size:15px; }
+  .slide .chip { padding:7px 12px; font-size:var(--copy); }
+  .slide .section-label { font-size:var(--emphasis); }
   .slide .headline:not(.xl) { font-size:clamp(30px,2.6vw,48px); }
-  .slide .title-ribbon { font-size:18px; padding:10px 16px; }
+  .slide .title-ribbon { font-size:var(--emphasis); padding:10px 16px; }
   .slide .poster-actions { gap:16px; }
-  .slide .action-btn { font-size:14px; padding:13px; }
-  .spread .display-number { font-size:min(20cqw,19vh); }
+  .slide .action-btn { font-size:var(--copy); padding:13px; }
+  .spread .display-number { font-size:min(11cqw,12vh); }
   .identity { display:grid; grid-template-columns:1fr 1.2fr; align-items:center; gap:5%; }
   .identity .grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .identity .stat-tile { padding:16px; }
@@ -1034,10 +1073,39 @@ html, body {
   .story-links { margin-top:18px; }
   .slide .roster-mini-grid { gap:6px; margin-top:8px; }
   .slide .roster-mini { padding:6px 9px; }
-  .slide .roster-note { margin:0; font-size:11px; }
-  .slide .roster-title { font-size:11px; }
+  .slide .roster-note { margin:0; font-size:var(--caption); }
+  .slide .roster-title { font-size:var(--caption); }
   .slide:has(.roster-mini-grid) .hex-line { margin:8px 0; }
+
+}
+@media(min-width:960px) {
   .slide:has(.roster-mini-grid) .subcopy { display:none; }
+  .slide .roster-note { white-space:nowrap; }
+  .slide .roster-mini { line-height:1.32; }
+}
+@media(min-width:960px) and (max-height:810px) {
+  .slide { --space:14px; }
+  .slide .stack { gap:7px; }
+  .slide .glass, .slide .stat-tile, .slide:has(.hm-wrap) .glass { padding:10px 14px; }
+  .slide .roster-mini-grid { gap:6px; margin-top:0; }
+  .slide .roster-mini { padding-block:6px; }
+  .slide .roster-note { margin:0; }
+}
+@media(min-width:960px) and (max-width:1279px) and (max-height:840px) {
+  .slide .roster-mini { padding-block:3px; }
+}
+@media(min-width:960px) and (max-height:920px) {
+  .slide .glass { padding-block:14px; }
+  .slide:has(.hm-wrap) .stat-tile { padding-block:12px; }
+}
+@media(min-width:960px) and (max-height:750px) {
+  .slide { padding-block:66px 50px; }
+  .slide .headline:not(.xl) { font-size:28px; }
+  .slide .glass { padding-block:9px; }
+  .slide .stat-tile .val { margin:5px 0; }
+  .slide .stack { gap:5px; }
+  .slide .hex-line { margin:6px 0 9px; }
+  .slide .story-links button { padding-block:8px; }
 }
 </style>
 </head>
@@ -1053,7 +1121,7 @@ html, body {
         <button class="hud-pill" id="openDrawerBtn" title="切换群友或总览">
           <span id="hudHexIcon"></span>
           <span id="currentLabel">群友总览</span>
-          <span style="opacity:0.65;font-size:10px;">▾</span>
+          <span style="opacity:0.65;font-size:var(--caption);">▾</span>
         </button>
         <div class="hud-right">
           <button class="hud-icon-btn" id="openDuoBtn" title="双人羁绊检测器"></button>
@@ -1081,15 +1149,15 @@ html, body {
 <div class="drawer-mask" id="drawerMask">
   <div class="drawer">
     <div class="drawer-head">
-      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14.5px;" id="drawerTitle"></div>
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:var(--emphasis);" id="drawerTitle"></div>
       <button class="nav-arrow" id="closeDrawerBtn" style="width:28px;height:28px;"></button>
     </div>
     <button class="buddy-item" style="width:100%;margin-bottom:9px;border-color:var(--cyan);" onclick="switchView('cover')">
       <div>
-        <div style="font-weight:700;color:var(--cyan-soft);font-size:13.5px;">2026 群友总览封面</div>
-        <div style="font-size:11px;color:var(--muted);">13 人共同记忆、关系星图与意难平高光</div>
+        <div style="font-weight:700;color:var(--cyan-soft);font-size:var(--copy);">2026 群友总览封面</div>
+        <div style="font-size:var(--label);color:var(--muted);">13 人共同记忆、关系星图与意难平高光</div>
       </div>
-      <span style="color:var(--cyan);font-size:12px;font-weight:700;">进入</span>
+      <span style="color:var(--cyan);font-size:var(--label);font-weight:700;">进入</span>
     </button>
     <div class="roster-mini-grid" id="drawerGrid"></div>
   </div>
@@ -1099,7 +1167,7 @@ html, body {
 <div class="drawer-mask" id="chaptersMask">
   <div class="drawer" style="max-width:380px;">
     <div class="drawer-head">
-      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14px;" id="chaptersTitle"></div>
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:var(--copy);" id="chaptersTitle"></div>
       <button class="nav-arrow" id="closeChaptersBtn" style="width:28px;height:28px;"></button>
     </div>
     <div class="stack" id="chaptersList"></div>
@@ -1110,7 +1178,7 @@ html, body {
 <div class="drawer-mask" id="duoMask">
   <div class="drawer">
     <div class="drawer-head">
-      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14.5px;" id="duoModalTitle"></div>
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:var(--emphasis);" id="duoModalTitle"></div>
       <button class="nav-arrow" id="closeDuoBtn" style="width:28px;height:28px;"></button>
     </div>
     <div style="display:flex;align-items:center;gap:7px;margin-bottom:12px;">
@@ -1126,7 +1194,7 @@ html, body {
 <div class="drawer-mask" id="quizMask">
   <div class="drawer">
     <div class="drawer-head">
-      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14.5px;" id="quizModalTitle"></div>
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:var(--emphasis);" id="quizModalTitle"></div>
       <button class="nav-arrow" id="closeQuizBtn" style="width:28px;height:28px;"></button>
     </div>
     <div id="quizBody"></div>
@@ -1137,10 +1205,10 @@ html, body {
 <div class="drawer-mask" id="posterMask">
   <div class="drawer" style="max-width:410px;text-align:center;">
     <div class="drawer-head">
-      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:14px;" id="posterModalTitle"></div>
+      <div class="lbl-row" style="font-weight:800;color:var(--gold-bright);font-size:var(--copy);" id="posterModalTitle"></div>
       <button class="nav-arrow" id="closePosterBtn" style="width:28px;height:28px;"></button>
     </div>
-    <div style="font-size:11.5px;color:var(--cyan-soft);margin-bottom:10px;">
+    <div style="font-size:var(--label);color:var(--cyan-soft);margin-bottom:10px;">
       手机微信 / QQ 内请<strong>长按下方图片</strong>保存相册或直接转发群聊
     </div>
     <img id="posterPreviewImg" alt="年度纪念海报" style="width:100%;border-radius:12px;border:1px solid rgba(200,170,110,0.45);display:block;box-shadow:0 12px 32px rgba(0,0,0,0.5);" />
@@ -1293,7 +1361,7 @@ function renderMiniMonthly(monthly) {
       const pct = Math.max(8, Math.round((m.games / maxV) * 100));
       const isPeak = m.games === maxV;
       return `<div class="mini-col" title="${m.month} · ${m.games}场">
-        <div style="font-size:9px;color:var(--gold-bright)">${m.games}</div>
+        <div style="font-size:var(--caption);color:var(--gold-bright)">${m.games}</div>
         <div class="mini-fill ${isPeak ? 'peak' : ''}" style="height:${pct}%"></div>
         <div class="mini-lbl">${m.month.slice(5)}月</div>
       </div>`;
@@ -1418,7 +1486,7 @@ function renderConstellationSlideInner() {
         stroke="${isSel ? '#f5d685' : '#c8aa6e'}"
         stroke-width="${isSel ? 2.4 : 1.3}" />
       <text x="${pt.lx.toFixed(1)}" y="${(pt.ly + 3).toFixed(1)}" text-anchor="middle"
-        fill="${isSel ? '#f4ead5' : '#9fb0cc'}" font-size="${isSel ? 9.5 : 8.2}" font-weight="${isSel ? 800 : 600}">${esc(shortName)}</text>
+        fill="${isSel ? '#f4ead5' : '#9fb0cc'}" font-size="${isSel ? 11 : 10}" font-weight="${isSel ? 800 : 600}">${esc(shortName)}</text>
     </g>`;
   }).join("");
 
@@ -1430,7 +1498,7 @@ function renderConstellationSlideInner() {
     return `
       <div class="glass" style="padding:10px 12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px;">
-          <div class="lbl-row" style="font-size:12px;font-weight:800;color:var(--gold-bright);">
+          <div class="lbl-row" style="font-size:var(--label);font-weight:800;color:var(--gold-bright);">
             ${ico("constellation", "cyan")} <span>${esc(activeId)} 的核心开黑圈</span>
           </div>
           <div style="display:flex;gap:5px;">
@@ -1443,8 +1511,8 @@ function renderConstellationSlideInner() {
             const other = pr.a === activeId ? pr.b : pr.a;
             return `<div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(activeId)}','${esc(other)}')">
               <div style="min-width:0;">
-                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(other)}</div>
-                <div style="font-size:10px;color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}%${pr.oppGames ? ` · 内战 ${pr.oppGames} 场` : ''}</div>
+                <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);">${esc(other)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}%${pr.oppGames ? ` · 内战 ${pr.oppGames} 场` : ''}</div>
               </div>
               <span class="mini-bond-btn">测羁绊</span>
             </div>`;
@@ -1457,7 +1525,7 @@ function renderConstellationSlideInner() {
     return `
       <div class="glass" style="padding:10px 12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px;">
-          <div class="lbl-row" style="font-size:11.5px;font-weight:800;color:var(--gold-bright);">
+          <div class="lbl-row" style="font-size:var(--label);font-weight:800;color:var(--gold-bright);">
             ${ico("constellation", "cyan")} <span>全群年度黄金双人组（点击星盘查任意个人）</span>
           </div>
         </div>
@@ -1465,8 +1533,8 @@ function renderConstellationSlideInner() {
           ${topPairs.map(pr => `
             <div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(pr.a)}','${esc(pr.b)}')">
               <div style="min-width:0;">
-                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(pr.a)} × ${esc(pr.b)}</div>
-                <div style="font-size:10px;color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}% · 并肩 ${pr.sameHours}h</div>
+                <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);">${esc(pr.a)} × ${esc(pr.b)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">同队 ${pr.sameGames} 场 · 胜率 ${pr.sameWinRate}% · 并肩 ${pr.sameHours}h</div>
               </div>
               <span class="mini-bond-btn">测羁绊</span>
             </div>
@@ -1484,7 +1552,7 @@ function renderConstellationSlideInner() {
         ${edgesHtml}
         ${nodesHtml}
       </svg>
-      <div style="display:flex;justify-content:center;gap:12px;font-size:9.5px;color:var(--muted);margin-top:2px;">
+      <div style="display:flex;justify-content:center;gap:12px;font-size:var(--caption);color:var(--muted);margin-top:2px;">
         <span><b style="color:#0ac8b9">●</b> 胜率≥54%</span>
         <span><b style="color:#c8aa6e">●</b> 48–54%</span>
         <span><b style="color:#a792ff">●</b> &lt;48%</span>
@@ -1541,8 +1609,8 @@ function renderBlindboxInner(playerId) {
             <span class="tier-pill tier-彩色">${isPicked ? '已锁定 2027 幸运符文' : '棱彩祈福 · 点击选择'}</span>
             ${ico(opt.icon, "lg gold")}
           </div>
-          <div style="font-size:14.5px;font-weight:800;color:var(--gold-bright);">${esc(opt.name)}</div>
-          <div style="font-size:11.5px;color:#c9d6eb;margin-top:4px;line-height:1.45;">${esc(opt.desc)}</div>
+          <div style="font-size:var(--emphasis);font-weight:800;color:var(--gold-bright);">${esc(opt.name)}</div>
+          <div style="font-size:var(--label);color:#c9d6eb;margin-top:4px;line-height:1.45;">${esc(opt.desc)}</div>
         </button>`;
       }).join("")}
     </div>
@@ -1642,15 +1710,15 @@ function buildCoverSlides() {
         <h2 class="reveal d1 headline">还记得最热闹的那天吗？</h2>
         <div class="hex-line"></div>
         <div class="reveal d2 glass hex-corners" style="margin-bottom:12px;">
-          <div class="lbl-row" style="font-size:12px;color:var(--cyan);font-weight:700;">${ico("calendar", "sm cyan")} ${esc(g.busiestDay.date)}</div>
+          <div class="lbl-row" style="font-size:var(--label);color:var(--cyan);font-weight:700;">${ico("calendar", "sm cyan")} ${esc(g.busiestDay.date)}</div>
           <div class="big-stat" style="margin:6px 0;">${g.busiestDay.playerCount} 人上线</div>
-          <div style="font-size:12.5px;color:#c9d4e6;">那一天，大家在嚎哭深渊一共打了 <strong style="color:var(--gold-bright)">${g.busiestDay.games} 场</strong> 海克斯大乱斗。</div>
+          <div style="font-size:var(--copy);color:#c9d4e6;">那一天，大家在嚎哭深渊一共打了 <strong style="color:var(--gold-bright)">${g.busiestDay.games} 场</strong> 海克斯大乱斗。</div>
           <div class="chip-row">
             ${g.busiestDay.players.map(n => `<span class="chip gold" style="cursor:pointer" onclick="switchView('${esc(n)}')">${esc(n)}</span>`).join("")}
           </div>
         </div>
         <div class="reveal d3 glass">
-          <div class="lbl-row" style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">${ico("clock", "sm gold")} 全年开局时段 · 紫色代表凌晨</div>
+          <div class="lbl-row" style="font-size:var(--label);color:var(--muted);margin-bottom:4px;">${ico("clock", "sm gold")} 全年开局时段 · 紫色代表凌晨</div>
           ${renderMiniHourly(g.hourly)}
         </div>
       </section>`
@@ -1662,9 +1730,9 @@ function buildCoverSlides() {
         <h2 class="reveal d1 headline">全群一起轰出的史诗级数据</h2>
         <div class="hex-line"></div>
         <div class="reveal d2 glass prismatic-frame hex-corners" style="margin-bottom:8px;">
-          <div class="lbl-row" style="font-size:11px;color:var(--cyan-soft);font-weight:700;">${ico("flame", "sm cyan")} 全群全年累计对英雄总输出</div>
+          <div class="lbl-row" style="font-size:var(--label);color:var(--cyan-soft);font-weight:700;">${ico("flame", "sm cyan")} 全群全年累计对英雄总输出</div>
           <div class="big-stat" style="margin:3px 0;">${fmtWan(g.totalDamage)}</div>
-          <div style="font-size:11px;color:#cdd8ea;line-height:1.5;">相当于联手打爆 <strong style="color:var(--gold-bright)">${barons} 条</strong> 大龙 · 砸中 <strong>${fmtWan(g.totalSnowballs)}</strong> 颗雪球 · 扭掉 <strong>${fmtWan(g.totalDodged)}</strong> 个技能 · 让对面原地罚站 <strong>${g.totalCcHours}h</strong></div>
+          <div style="font-size:var(--label);color:#cdd8ea;line-height:1.5;">相当于联手打爆 <strong style="color:var(--gold-bright)">${barons} 条</strong> 大龙 · 砸中 <strong>${fmtWan(g.totalSnowballs)}</strong> 颗雪球 · 扭掉 <strong>${fmtWan(g.totalDodged)}</strong> 个技能 · 让对面原地罚站 <strong>${g.totalCcHours}h</strong></div>
         </div>
         <div class="reveal d3 grid-2" style="margin-bottom:8px;">
           <div class="stat-tile">
@@ -1684,7 +1752,7 @@ function buildCoverSlides() {
           </div>
           <div class="stat-tile">
             <div class="lbl">${ico("heart", "sm rose")} 全群奶盾守护</div>
-            <div class="val" style="font-size:17px;">${fmtWan((g.totalTeammateHeal || 0) + (g.totalTeammateShield || 0))}</div>
+            <div class="val" style="font-size:var(--emphasis);">${fmtWan((g.totalTeammateHeal || 0) + (g.totalTeammateShield || 0))}</div>
             <div class="sub">治疗 ${fmtWan(g.totalTeammateHeal || 0)} · 护盾 ${fmtWan(g.totalTeammateShield || 0)}</div>
           </div>
         </div>
@@ -1719,9 +1787,9 @@ function buildCoverSlides() {
             <div class="glass" style="padding:9px 12px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
                 <span class="chip ${sq.size === 5 ? 'gold' : ''}" style="margin:0;">${ico("users", "sm")} ${sq.size} 人固定车队</span>
-                <span style="font-size:12px;color:var(--gold-bright);font-weight:800;">${sq.games} 场 · <span style="color:var(--cyan-soft)">${sq.winRate}% 胜率</span></span>
+                <span style="font-size:var(--label);color:var(--gold-bright);font-weight:800;">${sq.games} 场 · <span style="color:var(--cyan-soft)">${sq.winRate}% 胜率</span></span>
               </div>
-              <div style="font-size:12px;color:#dce5f4;line-height:1.45;">
+              <div style="font-size:var(--label);color:#dce5f4;line-height:1.45;">
                 ${sq.members.map(m => `<span style="cursor:pointer;text-decoration:underline;text-decoration-color:rgba(200,170,110,0.4);" onclick="switchView('${esc(m)}')">${esc(m)}</span>`).join(" · ")}
               </div>
             </div>
@@ -1753,13 +1821,13 @@ function buildCoverSlides() {
               ${avatarHtml(item.champion, item.portrait)}
               <div style="flex:1;min-width:0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span style="font-size:13px;font-weight:800;color:var(--gold-bright);">${esc(item.player)}</span>
-                  <span class="chip rose" style="margin:0;padding:1px 7px;font-size:10px;">败方 SVP · ${item.score}分</span>
+                  <span style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);">${esc(item.player)}</span>
+                  <span class="chip rose" style="margin:0;padding:1px 7px;font-size:var(--caption);">败方 SVP · ${item.score}分</span>
                 </div>
-                <div style="font-size:12px;color:#ffe2ec;font-weight:700;margin-top:2px;">
+                <div style="font-size:var(--label);color:#ffe2ec;font-weight:700;margin-top:2px;">
                   ${esc(item.champion)} · ${esc(item.kda)} · 队内 ${item.dmgShare}% 输出
                 </div>
-                <div style="font-size:10px;color:var(--muted);margin-top:1px;">
+                <div style="font-size:var(--caption);color:var(--muted);margin-top:1px;">
                   ${esc(item.date)} · 输出 ${item.dmg.toLocaleString()} · 参团 ${item.kp}%${item.is1v9 ? ' · 一拖四尽力局' : ''}
                 </div>
               </div>
@@ -1797,9 +1865,9 @@ function buildCoverSlides() {
           <div class="reveal d3 glass comedy-frame" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(gb.topBlackHole.player)}')">
             ${avatarHtml(gb.topBlackHole.name, gb.topBlackHole.portrait, "sm")}
             <div style="flex:1;min-width:0;">
-              <div class="lbl-row" style="font-size:10px;color:var(--gold);font-weight:700;">${ico("target", "sm gold")} 越菜越爱玩 · 全群胜率黑洞</div>
-              <div style="font-size:12.5px;font-weight:800;color:var(--gold-bright);">${esc(gb.topBlackHole.player)} 的 ${esc(gb.topBlackHole.name)}</div>
-              <div style="font-size:10.5px;color:#ffdce8;">坚持玩了 <strong>${gb.topBlackHole.games} 场</strong> · 胜率 <strong>${gb.topBlackHole.winRate}%</strong> · 依然真爱不放手</div>
+              <div class="lbl-row" style="font-size:var(--caption);color:var(--gold);font-weight:700;">${ico("target", "sm gold")} 越菜越爱玩 · 全群胜率黑洞</div>
+              <div style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);">${esc(gb.topBlackHole.player)} 的 ${esc(gb.topBlackHole.name)}</div>
+              <div style="font-size:var(--caption);color:#ffdce8;">坚持玩了 <strong>${gb.topBlackHole.games} 场</strong> · 胜率 <strong>${gb.topBlackHole.winRate}%</strong> · 依然真爱不放手</div>
             </div>
           </div>
         ` : ''}
@@ -1807,9 +1875,9 @@ function buildCoverSlides() {
           <div class="reveal d3 glass" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="switchView('${esc(gb.topDmgThrow.player)}')">
             ${avatarHtml(gb.topDmgThrow.champion, gb.topDmgThrow.portrait, "sm")}
             <div style="flex:1;min-width:0;">
-              <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("flame", "sm violet")} 核爆输出翻车现场</div>
-              <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(gb.topDmgThrow.player)} · ${esc(gb.topDmgThrow.champion)} (${gb.topDmgThrow.damage.toLocaleString()} 伤照样输)</div>
-              <div style="font-size:10px;color:var(--muted);">${esc(gb.topDmgThrow.date)} · ${esc(gb.topDmgThrow.kda)} · 尽力了但水晶炸了</div>
+              <div class="lbl-row" style="font-size:var(--caption);color:#d8beff;font-weight:700;">${ico("flame", "sm violet")} 核爆输出翻车现场</div>
+              <div style="font-size:var(--label);font-weight:800;color:var(--gold-bright);">${esc(gb.topDmgThrow.player)} · ${esc(gb.topDmgThrow.champion)} (${gb.topDmgThrow.damage.toLocaleString()} 伤照样输)</div>
+              <div style="font-size:var(--caption);color:var(--muted);">${esc(gb.topDmgThrow.date)} · ${esc(gb.topDmgThrow.kda)} · 尽力了但水晶炸了</div>
             </div>
           </div>
         ` : ''}
@@ -1819,10 +1887,10 @@ function buildCoverSlides() {
             <div class="champ-row" style="padding:6px 10px;cursor:pointer;" onclick="switchView('${esc(d.player)}')">
               ${avatarHtml(d.champion, d.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(d.player)} · ${esc(d.champion)}</div>
-                <div style="font-size:10px;color:var(--muted);">${esc(d.date)} · ${esc(d.kda)} · ${d.won ? '居然赢了' : '遗憾落败'}</div>
+                <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);">${esc(d.player)} · ${esc(d.champion)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">${esc(d.date)} · ${esc(d.kda)} · ${d.won ? '居然赢了' : '遗憾落败'}</div>
               </div>
-              <div style="font-size:14px;font-weight:900;color:#ffb0cb;">${d.deaths} 死</div>
+              <div style="font-size:var(--copy);font-weight:900;color:#ffb0cb;">${d.deaths} 死</div>
             </div>
           `).join("")}
         </div>
@@ -1847,23 +1915,23 @@ function buildCoverSlides() {
           </div>
           <div class="stat-tile">
             <div class="lbl">${ico("quiz", "sm cyan")} 全群问号气氛组</div>
-            <div class="val" style="font-size:15px;margin-top:4px;">${esc(em.pingKing.player)}</div>
+            <div class="val" style="font-size:var(--emphasis);margin-top:4px;">${esc(em.pingKing.player)}</div>
             <div class="sub">狂点 ${em.pingKing.value.toLocaleString()} 次问号</div>
           </div>
           <div class="stat-tile">
             <div class="lbl">${ico("heart", "sm rose")} 锁血逃生大师</div>
-            <div class="val" style="font-size:15px;margin-top:4px;">${esc(em.clutchKing.player)}</div>
+            <div class="val" style="font-size:var(--emphasis);margin-top:4px;">${esc(em.clutchKing.player)}</div>
             <div class="sub">个位数血逃生 ${em.clutchKing.value} 次</div>
           </div>
           <div class="stat-tile">
             <div class="lbl">${ico("shield", "sm cyan")} 救死扶伤神队友</div>
-            <div class="val" style="font-size:15px;margin-top:4px;">${esc(em.lifesaver.player)}</div>
+            <div class="val" style="font-size:var(--emphasis);margin-top:4px;">${esc(em.lifesaver.player)}</div>
             <div class="sub">绝境捞人 ${em.lifesaver.value} 次</div>
           </div>
         </div>
         <div class="reveal d3 glass prismatic-frame">
           <div class="section-label" style="color:var(--gold);">${ico("bolt", "sm gold")} 单场极限纪录</div>
-          <div style="font-size:12px;color:#dce5f4;line-height:1.65;">
+          <div style="font-size:var(--label);color:#dce5f4;line-height:1.65;">
             <div>一拳超人：<strong>${esc(em.critKing.player)}</strong> 单发暴击 <strong style="color:var(--cyan-soft)">${em.critKing.value.toLocaleString()}</strong></div>
             <div>最长不死：<strong>${esc(em.livingKing.player)}</strong> 连续存活 <strong style="color:var(--gold-bright)">${fmtSec(em.livingKing.value)}</strong></div>
             <div>以少打多：<strong>${esc(em.outnumKing.player)}</strong> 触发 <strong style="color:#ff9ec0">${em.outnumKing.value.toLocaleString()} 次</strong> 反杀</div>
@@ -1890,7 +1958,7 @@ function buildCoverSlides() {
             <div style="min-width:0;">
               <div class="roster-name">${esc(p.name)}</div>
               <div class="roster-title">${esc(p.title)}</div>
-              <span class="roster-note">${esc(c0.name || "—")} · ${p.games} 场 · 胜率 ${p.winRate}%</span>
+              <span class="roster-note" title="招牌英雄 · ${esc(c0.name || '—')}">${p.games} 场 · 胜率 ${p.winRate}%</span>
             </div>
           </button>`;
         }).join("")}
@@ -1912,14 +1980,16 @@ function averageSlide(p) {
     title: "场均表现",
     html: `<section class="slide spread">
       <div class="reveal d1 kicker">SEASON AVERAGES · ${p.games.toLocaleString()} 场</div>
-      <h2 class="headline reveal d1">平均每一局</h2>
-      <div class="display-number reveal d2">${kda} <small>KDA</small></div>
-      <div class="score-strip reveal d3">
-        ${p.avgKda.split("/").map((v,i)=>`<div><b>${v.trim()}</b>场均${["击杀","死亡","助攻"][i]}</div>`).join("")}
-      </div>
-      <div class="score-strip pair reveal d3">
-        <div><b>${average(p.totalDamage)}</b>场均伤害</div>
-        <div><b>${average(p.totalTaken)}</b>场均承伤</div>
+      <h2 class="headline reveal d1">这一年的场均表现</h2>
+      <div class="season-grid">
+        <div class="win-ring reveal d2" style="--rate:${p.winRate}%">
+          <div><b>${p.winRate}%</b>对局胜率</div>
+        </div>
+        <div class="reveal d3">
+          ${[["全年 KDA",kda],["击杀 / 死亡 / 助攻",p.avgKda],
+            ["场均伤害",average(p.totalDamage)],["场均承伤",average(p.totalTaken)]]
+            .map(([label,value]) => `<div class="season-row"><span>${label}</span><b>${value}</b></div>`).join("")}
+        </div>
       </div>
     </section>`
   };
@@ -1940,12 +2010,13 @@ function recordSlides(p) {
       html: `<section class="slide spread">
         <div class="reveal d1 kicker">PERSONAL BEST · ${esc(h.date)}</div>
         <h2 class="headline reveal d1">${title}</h2>
+        <div class="record-summary">
         <div class="display-number reveal d2">${h.value.toLocaleString()}</div>
         <div class="record-meta reveal d2">
           ${avatarHtml(h.champion,h.portrait)}
           <div><strong>${esc(h.champion)}　${esc(h.kda)}</strong>
           ${h.minutes} 分钟 · ${h.won ? "胜利" : "落败"}${avg ? ` · 场均${tank?"承伤":"伤害"}的 ${(h.value/avg).toFixed(1)} 倍` : ""}</div>
-        </div>
+        </div></div>
         <div class="reveal d3">
           ${bars.map(([label,value])=>`<div class="record-bar"><div>${label}<b>${value.toLocaleString()}</b></div><i style="width:${value/max*100}%"></i></div>`).join("")}
         </div>
@@ -1979,7 +2050,7 @@ function buildPlayerSlides(p) {
           ${avatarHtml(c0.name, c0.portrait)}
           <div>
             <h1 class="headline" style="margin-top:0;">${esc(p.name)}</h1>
-            <div style="font-size:11.5px;color:var(--muted);">#${esc(p.tag)}</div>
+            <div style="font-size:var(--label);color:var(--muted);">#${esc(p.tag)}</div>
           </div>
         </div>
         <div class="reveal d2"><span class="title-ribbon">${ico("diamond", "sm")} 年度称号 · ${esc(p.title)}</span></div>
@@ -2035,7 +2106,7 @@ function buildPlayerSlides(p) {
         <div class="reveal d3 glass prismatic-frame" style="margin-bottom:10px;">
           <div class="section-label" style="color:var(--gold);">${ico("flame", "sm gold")} 最长连续打卡纪录</div>
           <div class="big-stat" style="margin:3px 0;">连续 ${p.maxConsecDays.count} 天</div>
-          <div style="font-size:12px;color:#cdd8ea;">
+          <div style="font-size:var(--label);color:#cdd8ea;">
             从 <strong>${esc(p.maxConsecDays.start)}</strong> 到 <strong>${esc(p.maxConsecDays.end)}</strong>，每天都来嚎哭深渊报到。
           </div>
         </div>
@@ -2060,11 +2131,11 @@ function buildPlayerSlides(p) {
         <h2 class="reveal d1 headline">你最常在 ${p.peakHour}:00 现身深渊</h2>
         <div class="hex-line"></div>
         <div class="reveal d2 glass" style="margin-bottom:8px;">
-          <div class="lbl-row" style="font-size:11px;color:var(--muted);">${ico("calendar", "sm gold")} 月度出勤趋势（${esc(p.timeStyle)}）</div>
+          <div class="lbl-row" style="font-size:var(--label);color:var(--muted);">${ico("calendar", "sm gold")} 月度出勤趋势（${esc(p.timeStyle)}）</div>
           ${renderMiniMonthly(p.monthly)}
         </div>
         <div class="reveal d3 glass" style="margin-bottom:8px;">
-          <div class="lbl-row" style="font-size:11px;color:var(--muted);">${ico("clock", "sm cyan")} 24 小时出没时钟（金色为你的高峰）</div>
+          <div class="lbl-row" style="font-size:var(--label);color:var(--muted);">${ico("clock", "sm cyan")} 24 小时出没时钟（金色为你的高峰）</div>
           ${renderMiniHourly(p.hourly, p.peakHour)}
         </div>
         <div class="reveal d4 grid-2">
@@ -2082,13 +2153,13 @@ function buildPlayerSlides(p) {
         <div class="reveal d5 glass" style="margin-top:8px;padding:9px 12px;">
           <div class="section-label" style="color:var(--gold);margin-bottom:3px;">${ico("moon", "sm violet")} 最晚深夜打卡</div>
           ${p.latestNight ? `
-            <div style="font-size:12px;color:var(--gold-bright);">
+            <div style="font-size:var(--label);color:var(--gold-bright);">
               ${esc(p.latestNight.date)} <strong>凌晨 ${esc(p.latestNight.time)}</strong> · ${esc(p.latestNight.champion)} (${esc(p.latestNight.kda)})
             </div>
-            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
+            <div style="font-size:var(--caption);color:var(--muted);margin-top:2px;">
               ${p.latestNight.teammates.length ? `当时并肩熬夜：${esc(p.latestNight.teammates.join("、"))}` : "独自守护深夜的嚎哭深渊"}
             </div>
-          ` : `<div style="font-size:12px;color:var(--cyan-soft);">凌晨 0–6 点零出勤，全群养生楷模。</div>`}
+          ` : `<div style="font-size:var(--label);color:var(--cyan-soft);">凌晨 0–6 点零出勤，全群养生楷模。</div>`}
         </div>
       </section>`
     },
@@ -2098,7 +2169,7 @@ function buildPlayerSlides(p) {
         <div class="reveal d1 kicker">HEXTECH DNA · 符文基因</div>
         <h2 class="reveal d1 headline">属于你的专属强化符文</h2>
         <div class="hex-line"></div>
-        <div class="reveal d2" style="font-size:11px;color:var(--muted);margin-bottom:7px;">
+        <div class="reveal d2" style="font-size:var(--label);color:var(--muted);margin-bottom:7px;">
           全年共收集 彩色 <strong style="color:#e0b6ff">${p.tierCounts['彩色']}</strong> · 金色 <strong style="color:#f4d89b">${p.tierCounts['金色']}</strong> · 银色 <strong>${p.tierCounts['银色']}</strong> · 质变/随机类 <strong style="color:var(--cyan-soft)">${p.gamblePicks}</strong> 次
         </div>
         <div class="reveal d2 section-label" style="color:var(--cyan-soft);">${ico("spark", "sm cyan")} 独家偏爱符文（相对群友平均偏爱度最高）</div>
@@ -2125,7 +2196,7 @@ function buildPlayerSlides(p) {
         <div class="reveal d4 grid-2">
           ${p.topPris.slice(0, 4).map(a => `
             <div class="aug-box tier-彩色" style="padding:7px 10px;">
-              <div class="aug-title" style="font-size:12px;">${esc(a.name)}</div>
+              <div class="aug-title" style="font-size:var(--label);">${esc(a.name)}</div>
               <div class="aug-sub"><span>${a.count} 次</span><span>${a.winRate}% 胜率</span></div>
             </div>
           `).join("")}
@@ -2145,10 +2216,10 @@ function buildPlayerSlides(p) {
               ${avatarHtml(p.bestPeakGame.champion, p.bestPeakGame.portrait)}
               <div style="flex:1;min-width:0;">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:15.5px;font-weight:800;color:var(--gold-bright);">${esc(p.bestPeakGame.champion)}</span>
+                  <span style="font-size:var(--emphasis);font-weight:800;color:var(--gold-bright);">${esc(p.bestPeakGame.champion)}</span>
                   <span class="tier-pill tier-彩色" style="margin:0;">MVP 巅峰 · ${p.bestPeakGame.score} 分</span>
                 </div>
-                <div style="font-size:11px;color:#c9d6eb;margin-top:3px;">
+                <div style="font-size:var(--label);color:#c9d6eb;margin-top:3px;">
                   ${esc(p.bestPeakGame.date)} · 战绩 <strong>${esc(p.bestPeakGame.kda)}</strong> · 输出 <strong style="color:var(--gold-bright)">${p.bestPeakGame.damage.toLocaleString()}</strong> (${p.bestPeakGame.dmgShare}%)
                 </div>
               </div>
@@ -2158,11 +2229,11 @@ function buildPlayerSlides(p) {
               ${p.bestPeakGame.augments.map(a => `
                 <div class="aug-box tier-${esc(a.tier)}" style="padding:8px 10px;">
                   <span class="tier-pill tier-${esc(a.tier)}">${esc(a.tier)}</span>
-                  <div class="aug-title" style="font-size:12px;">${esc(a.name)}</div>
+                  <div class="aug-title" style="font-size:var(--label);">${esc(a.name)}</div>
                 </div>
               `).join("")}
             </div>
-            <div class="lbl-row" style="font-size:10.5px;color:var(--cyan-soft);margin-top:10px;">
+            <div class="lbl-row" style="font-size:var(--caption);color:var(--cyan-soft);margin-top:10px;">
               ${ico("users", "sm cyan")} <span>${p.bestPeakGame.teammates.length ? `当时在车上一起见证：${esc(p.bestPeakGame.teammates.join("、"))}` : "独自在嚎哭深渊打出统治级表现"}</span>
             </div>
           </div>
@@ -2187,10 +2258,10 @@ function buildPlayerSlides(p) {
             <div class="champ-row">
               ${avatarHtml(c.name, c.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);">#${i+1} ${esc(c.name)}</div>
-                <div style="font-size:10px;color:var(--muted);">${c.games} 场 · 场均 ${esc(c.kda)}</div>
+                <div style="font-size:var(--copy);font-weight:700;color:var(--gold-bright);">#${i+1} ${esc(c.name)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">${c.games} 场 · 场均 ${esc(c.kda)}</div>
               </div>
-              <div style="font-size:13.5px;font-weight:800;color:var(--cyan-soft);">${c.winRate}%</div>
+              <div style="font-size:var(--copy);font-weight:800;color:var(--cyan-soft);">${c.winRate}%</div>
             </div>
           `).join("")}
         </div>
@@ -2198,7 +2269,7 @@ function buildPlayerSlides(p) {
           <div class="glass" style="padding:8px 10px;">
             <div class="section-label" style="color:var(--gold);margin-bottom:4px;">${ico("crown", "sm gold")} 王牌高胜率</div>
             ${p.aceChamps.map(c => `
-              <div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0;">
+              <div style="display:flex;justify-content:space-between;font-size:var(--label);padding:2px 0;">
                 <span style="color:var(--gold-bright);font-weight:700;">${esc(c.name)}</span>
                 <span style="color:var(--gold);font-weight:700;">${c.winRate}%</span>
               </div>
@@ -2207,7 +2278,7 @@ function buildPlayerSlides(p) {
           <div class="glass" style="padding:8px 10px;">
             <div class="section-label" style="color:var(--cyan-soft);margin-bottom:4px;">${ico("anvil", "sm cyan")} 独家偏爱神装</div>
             ${(p.sigItems && p.sigItems.length ? p.sigItems : (p.topItems || []).slice(0,2)).map(it => `
-              <div style="display:flex;justify-content:space-between;font-size:11px;padding:2px 0;gap:4px;">
+              <div style="display:flex;justify-content:space-between;font-size:var(--label);padding:2px 0;gap:4px;">
                 <span style="color:var(--gold-bright);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.name)}</span>
                 <span style="color:var(--cyan-soft);font-weight:700;flex-shrink:0;">${it.ratio ? `${it.ratio}x` : `${it.count}次`}</span>
               </div>
@@ -2227,7 +2298,7 @@ function buildPlayerSlides(p) {
         <div class="reveal d1"><span class="title-ribbon" style="margin-top:8px;">${ico("diamond", "sm")} 打法画像 · ${esc(p.combatProfile?.styleLabel || '全能战士')}</span></div>
         <div class="hex-line"></div>
         <div class="reveal d2 glass hex-corners" style="margin-bottom:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:var(--caption);color:var(--muted);margin-bottom:10px;">
             <span class="lbl-row">${ico("target", "sm cyan")} 局内贡献四维对比</span>
             <span>虚线 = 全群均值 (100%)</span>
           </div>
@@ -2238,26 +2309,26 @@ function buildPlayerSlides(p) {
             const barCls = m.pct >= 120 ? 'over' : (m.pct < 95 ? 'below' : '');
             return `<div class="combat-row">
               <div class="combat-head">
-                <span style="color:var(--gold-bright);font-weight:700;">${esc(m.label)} <span style="font-size:10px;color:var(--muted);font-weight:500;">(${esc(m.unit)})</span></span>
-                <span><strong style="color:var(--gold-bright);">${esc(m.value)}</strong> <span style="font-size:10.5px;font-weight:800;color:${delta >= 0 ? 'var(--cyan-soft)' : 'var(--gold)'};">${deltaStr}</span></span>
+                <span style="color:var(--gold-bright);font-weight:700;">${esc(m.label)} <span style="font-size:var(--caption);color:var(--muted);font-weight:500;">(${esc(m.unit)})</span></span>
+                <span><strong style="color:var(--gold-bright);">${esc(m.value)}</strong> <span style="font-size:var(--caption);font-weight:800;color:${delta >= 0 ? 'var(--cyan-soft)' : 'var(--gold)'};">${deltaStr}</span></span>
               </div>
               <div class="combat-track">
                 <div class="combat-fill ${barCls}" style="width:${fillW}%"></div>
                 <div class="combat-avg-line" title="全群均值：${esc(m.avg)}"></div>
               </div>
-              <div style="font-size:9.5px;color:var(--muted);margin-top:3px;">全群场均基准：${esc(m.avg)}</div>
+              <div style="font-size:var(--caption);color:var(--muted);margin-top:3px;">全群场均基准：${esc(m.avg)}</div>
             </div>`;
           }).join("")}
         </div>
         <div class="reveal d3 grid-2">
           <div class="stat-tile">
             <div class="lbl">${ico("shield", "sm gold")} 全年总承伤 + 免伤</div>
-            <div class="val" style="font-size:17px;">${fmtWan((p.totalTaken || 0) + (p.totalSelfMitigated || 0))}</div>
+            <div class="val" style="font-size:var(--emphasis);">${fmtWan((p.totalTaken || 0) + (p.totalSelfMitigated || 0))}</div>
             <div class="sub">自免伤 ${fmtWan(p.totalSelfMitigated || 0)}</div>
           </div>
           <div class="stat-tile">
             <div class="lbl">${ico("heart", "sm rose")} 全年奶盾守护队友</div>
-            <div class="val" style="font-size:17px;color:var(--cyan-soft);">${fmtWan((p.totalTeammateHeal || 0) + (p.totalTeammateShield || 0))}</div>
+            <div class="val" style="font-size:var(--emphasis);color:var(--cyan-soft);">${fmtWan((p.totalTeammateHeal || 0) + (p.totalTeammateShield || 0))}</div>
             <div class="sub">治疗 ${fmtWan(p.totalTeammateHeal || 0)} · 护盾 ${fmtWan(p.totalTeammateShield || 0)}</div>
           </div>
         </div>
@@ -2275,20 +2346,20 @@ function buildPlayerSlides(p) {
             <div class="champ-row unbeaten">
               ${avatarHtml(c.name, c.portrait, "sm")}
               <div style="min-width:0;">
-                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
-                <div style="font-size:10.5px;color:var(--cyan-soft);font-weight:700;">${c.games} 战全胜 100%</div>
-                <div style="font-size:9.5px;color:var(--muted);">${esc(c.kda)}</div>
+                <div style="font-size:var(--label);font-weight:800;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+                <div style="font-size:var(--caption);color:var(--cyan-soft);font-weight:700;">${c.games} 战全胜 100%</div>
+                <div style="font-size:var(--caption);color:var(--muted);">${esc(c.kda)}</div>
               </div>
             </div>
-          `).join("") : `<div class="glass" style="grid-column:1/-1;font-size:12px;color:var(--muted);">你的英雄池雨露均沾，王牌英雄同样统治力拉满。</div>`}
+          `).join("") : `<div class="glass" style="grid-column:1/-1;font-size:var(--label);color:var(--muted);">你的英雄池雨露均沾，王牌英雄同样统治力拉满。</div>`}
         </div>
         ${p.fastestWin ? `
           <div class="reveal d3 glass" style="margin-bottom:9px;display:flex;align-items:center;gap:10px;">
             ${avatarHtml(p.fastestWin.champion, p.fastestWin.portrait, "sm")}
             <div style="flex:1;min-width:0;">
-              <div class="lbl-row" style="font-size:10.5px;color:var(--gold);font-weight:700;">${ico("bolt", "sm gold")} 年度闪电平推局（最快胜利）</div>
-              <div style="font-size:15.5px;font-weight:900;color:var(--gold-bright);">${esc(p.fastestWin.text)} 推平对面</div>
-              <div style="font-size:10px;color:var(--muted);">${esc(p.fastestWin.champion)} · ${esc(p.fastestWin.kda)} · ${esc(p.fastestWin.date)}</div>
+              <div class="lbl-row" style="font-size:var(--caption);color:var(--gold);font-weight:700;">${ico("bolt", "sm gold")} 年度闪电平推局（最快胜利）</div>
+              <div style="font-size:var(--emphasis);font-weight:900;color:var(--gold-bright);">${esc(p.fastestWin.text)} 推平对面</div>
+              <div style="font-size:var(--caption);color:var(--muted);">${esc(p.fastestWin.champion)} · ${esc(p.fastestWin.kda)} · ${esc(p.fastestWin.date)}</div>
             </div>
           </div>
         ` : ''}
@@ -2298,12 +2369,12 @@ function buildPlayerSlides(p) {
             <div class="champ-row" style="padding:7px 10px;">
               ${avatarHtml(c.name, c.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">${esc(c.name)}</div>
-                <div style="font-size:10px;color:var(--muted);">全年对面碰见 ${c.games} 次</div>
+                <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);">${esc(c.name)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">全年对面碰见 ${c.games} 次</div>
               </div>
               <div style="text-align:right;">
-                <div style="font-size:12.5px;font-weight:800;color:${c.winRate >= 50 ? 'var(--cyan-soft)' : 'var(--gold)'};">${c.winRate}%</div>
-                <div style="font-size:9.5px;color:var(--muted);">对阵胜率</div>
+                <div style="font-size:var(--copy);font-weight:800;color:${c.winRate >= 50 ? 'var(--cyan-soft)' : 'var(--gold)'};">${c.winRate}%</div>
+                <div style="font-size:var(--caption);color:var(--muted);">对阵胜率</div>
               </div>
             </div>
           `).join("")}
@@ -2319,34 +2390,34 @@ function buildPlayerSlides(p) {
         <div class="reveal d2 grid-3" style="margin-bottom:9px;">
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("heartBreak", "sm rose")} 败方 SVP</div>
-            <div class="val" style="font-size:17px;color:#ffb0cb;">${cs.svpCount} 次</div>
+            <div class="val" style="font-size:var(--emphasis);color:#ffb0cb;">${cs.svpCount} 次</div>
             <div class="sub">占败局 ${cs.svpRate}%</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("flame", "sm gold")} 一拖四</div>
-            <div class="val" style="font-size:17px;">${cs.carry1Win}胜/${cs.carry1Loss}负</div>
+            <div class="val" style="font-size:var(--emphasis);">${cs.carry1Win}胜/${cs.carry1Loss}负</div>
             <div class="sub">共 ${cs.carry1Win + cs.carry1Loss} 场</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("bolt", "sm cyan")} 二拖三</div>
-            <div class="val" style="font-size:17px;color:var(--cyan-soft);">${cs.carry2Win}胜/${cs.carry2Loss}负</div>
+            <div class="val" style="font-size:var(--emphasis);color:var(--cyan-soft);">${cs.carry2Win}胜/${cs.carry2Loss}负</div>
             <div class="sub">共 ${cs.carry2Win + cs.carry2Loss} 场</div>
           </div>
         </div>
         ${cs.bestSvp ? `
           <div class="reveal d3 glass svp-frame hex-corners" style="margin-bottom:9px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span class="lbl-row" style="font-size:10.5px;color:#ffb0cb;font-weight:800;">${ico("heartBreak", "sm rose")} 年度最意难平一局（败方 SVP 巅峰）</span>
-              <span style="font-size:11px;color:var(--gold-bright);font-weight:800;">${cs.bestSvp.score} 分</span>
+              <span class="lbl-row" style="font-size:var(--caption);color:#ffb0cb;font-weight:800;">${ico("heartBreak", "sm rose")} 年度最意难平一局（败方 SVP 巅峰）</span>
+              <span style="font-size:var(--label);color:var(--gold-bright);font-weight:800;">${cs.bestSvp.score} 分</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
               ${avatarHtml(cs.bestSvp.champion, cs.bestSvp.portrait)}
               <div style="flex:1;min-width:0;">
-                <div style="font-size:13.5px;font-weight:800;color:var(--gold-bright);">${esc(cs.bestSvp.champion)} · ${esc(cs.bestSvp.kda)}</div>
-                <div style="font-size:11px;color:#ffdce8;margin-top:2px;">
+                <div style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);">${esc(cs.bestSvp.champion)} · ${esc(cs.bestSvp.kda)}</div>
+                <div style="font-size:var(--label);color:#ffdce8;margin-top:2px;">
                   队内 <strong>${cs.bestSvp.dmgShare}%</strong> 输出 (${cs.bestSvp.damage.toLocaleString()}) · 参团 ${cs.bestSvp.kp}%
                 </div>
-                <div style="font-size:10px;color:var(--muted);margin-top:2px;">${esc(cs.bestSvp.date)} · 虽败犹荣，你真的尽力了。</div>
+                <div style="font-size:var(--caption);color:var(--muted);margin-top:2px;">${esc(cs.bestSvp.date)} · 虽败犹荣，你真的尽力了。</div>
               </div>
             </div>
           </div>
@@ -2354,14 +2425,14 @@ function buildPlayerSlides(p) {
         ${best1v9Show ? `
           <div class="reveal d4 glass" style="margin-bottom:8px;padding:9px 11px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-              <span class="lbl-row" style="font-size:10.5px;color:var(--gold);font-weight:700;">${ico("flame", "sm gold")} ${best1v9Label}</span>
-              <span style="font-size:10px;color:var(--cyan-soft);">领先队内第二 +${best1v9Show.leadGap} 分</span>
+              <span class="lbl-row" style="font-size:var(--caption);color:var(--gold);font-weight:700;">${ico("flame", "sm gold")} ${best1v9Label}</span>
+              <span style="font-size:var(--caption);color:var(--cyan-soft);">领先队内第二 +${best1v9Show.leadGap} 分</span>
             </div>
             <div style="display:flex;align-items:center;gap:9px;">
               ${avatarHtml(best1v9Show.champion, best1v9Show.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12.5px;font-weight:800;color:var(--gold-bright);">${esc(best1v9Show.champion)} · ${esc(best1v9Show.kda)}</div>
-                <div style="font-size:10.5px;color:var(--muted);">队内 ${best1v9Show.dmgShare}% 伤害 (${best1v9Show.damage.toLocaleString()}) · ${esc(best1v9Show.date)}</div>
+                <div style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);">${esc(best1v9Show.champion)} · ${esc(best1v9Show.kda)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">队内 ${best1v9Show.dmgShare}% 伤害 (${best1v9Show.damage.toLocaleString()}) · ${esc(best1v9Show.date)}</div>
               </div>
             </div>
           </div>
@@ -2372,8 +2443,8 @@ function buildPlayerSlides(p) {
             <div class="grid-2">
               ${cs.carry2Partners.map(cp => `
                 <div class="buddy-item" style="padding:6px 9px;" onclick="openDuoModal('${esc(p.id)}','${esc(cp.name)}')">
-                  <span style="font-size:11.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cp.name)}</span>
-                  <span style="font-size:10.5px;color:var(--cyan-soft);flex-shrink:0;">${cp.wins}胜/${cp.losses}负</span>
+                  <span style="font-size:var(--label);font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cp.name)}</span>
+                  <span style="font-size:var(--caption);color:var(--cyan-soft);flex-shrink:0;">${cp.wins}胜/${cp.losses}负</span>
                 </div>
               `).join("")}
             </div>
@@ -2390,24 +2461,24 @@ function buildPlayerSlides(p) {
         <div class="reveal d2 grid-2" style="margin-bottom:8px;">
           <div class="stat-tile" style="padding:8px 10px;">
             <div class="lbl">${ico("swords", "sm gold")} 20+ 杀屠杀局</div>
-            <div class="val" style="font-size:18px;">${p.milestones.k20} 场</div>
+            <div class="val" style="font-size:var(--emphasis);">${p.milestones.k20} 场</div>
           </div>
           <div class="stat-tile" style="padding:8px 10px;">
             <div class="lbl">${ico("spark", "sm cyan")} 30+ 助神辅局</div>
-            <div class="val" style="font-size:18px;">${p.milestones.a30} 场</div>
+            <div class="val" style="font-size:var(--emphasis);">${p.milestones.a30} 场</div>
           </div>
           <div class="stat-tile" style="padding:8px 10px;">
             <div class="lbl">${ico("bolt", "sm cyan")} 十万伏特 (10w+伤)</div>
-            <div class="val" style="font-size:18px;color:var(--cyan-soft);">${p.milestones.dmg100k} 场</div>
+            <div class="val" style="font-size:var(--emphasis);color:var(--cyan-soft);">${p.milestones.dmg100k} 场</div>
           </div>
           <div class="stat-tile" style="padding:8px 10px;">
             <div class="lbl">${ico("prism", "sm violet")} 3 彩+ 棱彩狂欢局</div>
-            <div class="val" style="font-size:18px;color:#e0b6ff;">${p.milestones.pris3} 场</div>
+            <div class="val" style="font-size:var(--emphasis);color:#e0b6ff;">${p.milestones.pris3} 场</div>
           </div>
         </div>
         <div class="reveal d3 glass" style="margin-bottom:8px;padding:9px 11px;">
           <div class="section-label" style="color:var(--gold);margin-bottom:2px;">${ico("flame", "sm gold")} 全年累计输出趣味换算</div>
-          <div style="font-size:12.5px;color:var(--gold-bright);line-height:1.5;">
+          <div style="font-size:var(--copy);color:var(--gold-bright);line-height:1.5;">
             全年共打出 <strong>${fmtWan(p.totalDamage)}</strong> 伤害，相当于单人打爆 <strong style="color:var(--cyan-soft)">${barons} 条大龙</strong> 或 <strong style="color:var(--gold)">${turrets} 座防御塔</strong>。
           </div>
         </div>
@@ -2416,9 +2487,9 @@ function buildPlayerSlides(p) {
             <div class="glass" style="padding:8px 9px;display:flex;align-items:center;gap:8px;">
               ${avatarHtml(h.champion, h.portrait, "sm")}
               <div style="min-width:0;">
-                <div class="lbl-row" style="font-size:9.5px;color:var(--cyan-soft);font-weight:700;">${ico(h.icon, "sm cyan")} ${esc(h.tag)}</div>
-                <div style="font-size:14px;font-weight:800;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.metric)}</div>
-                <div style="font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.champion)} · ${esc(h.date.slice(5))}</div>
+                <div class="lbl-row" style="font-size:var(--caption);color:var(--cyan-soft);font-weight:700;">${ico(h.icon, "sm cyan")} ${esc(h.tag)}</div>
+                <div style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.metric)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.champion)} · ${esc(h.date.slice(5))}</div>
               </div>
             </div>
           `).join("")}
@@ -2434,36 +2505,36 @@ function buildPlayerSlides(p) {
         <div class="reveal d2 grid-3" style="margin-bottom:8px;">
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("snowflake", "sm cyan")} 雪球命中</div>
-            <div class="val" style="font-size:15.5px;">${hd.snowballs.toLocaleString()}</div>
+            <div class="val" style="font-size:var(--emphasis);">${hd.snowballs.toLocaleString()}</div>
             <div class="sub">${hd.avgSnowballs < 1.5 ? '优雅不带雪球' : `场均 ${hd.avgSnowballs} 颗`}</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("target", "sm gold")} 技能命中</div>
-            <div class="val" style="font-size:15.5px;">${fmtWan(hd.ssHit)}</div>
+            <div class="val" style="font-size:var(--emphasis);">${fmtWan(hd.ssHit)}</div>
             <div class="sub">场均 ${hd.avgSsHit} 发</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("wind", "sm cyan")} 走位扭技能</div>
-            <div class="val" style="font-size:15.5px;color:var(--cyan-soft);">${fmtWan(hd.ssDodged)}</div>
+            <div class="val" style="font-size:var(--emphasis);color:var(--cyan-soft);">${fmtWan(hd.ssDodged)}</div>
             <div class="sub">场均 ${hd.avgSsDodged} 个</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("shield", "sm violet")} 控场总时长</div>
-            <div class="val" style="font-size:15.5px;">${hd.ccHours}h</div>
+            <div class="val" style="font-size:var(--emphasis);">${hd.ccHours}h</div>
             <div class="sub">让对面罚站</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("tower", "sm gold")} 推塔总伤害</div>
-            <div class="val" style="font-size:15.5px;">${fmtWan(hd.turretDmg)}</div>
+            <div class="val" style="font-size:var(--emphasis);">${fmtWan(hd.turretDmg)}</div>
             <div class="sub">约拆 ${hd.turretsBroken} 座塔</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("clock", "sm rose")} 泉水喝茶</div>
-            <div class="val" style="font-size:15.5px;color:#ffb0cb;">${hd.deadHours}h</div>
+            <div class="val" style="font-size:var(--emphasis);color:#ffb0cb;">${hd.deadHours}h</div>
             <div class="sub">灰屏占 ${hd.deadPct}%</div>
           </div>
         </div>
-        <div class="reveal d3 glass" style="margin-bottom:8px;padding:8px 11px;font-size:11px;color:#d2dcef;line-height:1.6;">
+        <div class="reveal d3 glass" style="margin-bottom:8px;padding:8px 11px;font-size:var(--label);color:#d2dcef;line-height:1.6;">
           <div class="section-label" style="color:var(--gold);margin-bottom:2px;">${ico("bolt", "sm gold")} 单场极限 & 深渊经济学</div>
           ${hd.bestSnowball ? `<div>单场最多砸中 <strong style="color:var(--cyan-soft)">${hd.bestSnowball.val} 颗雪球</strong>（${esc(hd.bestSnowball.champion)} · ${esc(hd.bestSnowball.date.slice(5))}）</div>` : ''}
           ${hd.bestDodge ? `<div>单场最多扭掉 <strong style="color:var(--gold-bright)">${hd.bestDodge.val} 个技能</strong>（${esc(hd.bestDodge.champion)} · ${esc(hd.bestDodge.date.slice(5))}）</div>` : ''}
@@ -2471,18 +2542,18 @@ function buildPlayerSlides(p) {
         </div>
         <div class="reveal d4 glass prismatic-frame" style="padding:9px 11px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-            <span class="lbl-row" style="font-size:10.5px;color:var(--cyan-soft);font-weight:800;">${ico("ghost", "sm cyan")} 彩蛋 ·「一隐身就赢了」躺赢局</span>
-            <span style="font-size:12.5px;font-weight:900;color:var(--gold-bright);">全年 ${hd.stealthWins} 场</span>
+            <span class="lbl-row" style="font-size:var(--caption);color:var(--cyan-soft);font-weight:800;">${ico("ghost", "sm cyan")} 彩蛋 ·「一隐身就赢了」躺赢局</span>
+            <span style="font-size:var(--copy);font-weight:900;color:var(--gold-bright);">全年 ${hd.stealthWins} 场</span>
           </div>
           ${hd.bestStealthWin ? `
             <div style="display:flex;align-items:center;gap:9px;">
               ${avatarHtml(hd.bestStealthWin.champion, hd.bestStealthWin.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">最丝滑隐身赢局：${esc(hd.bestStealthWin.champion)} (${esc(hd.bestStealthWin.kda)})</div>
-                <div style="font-size:10px;color:#cdd8ea;">参团 ${hd.bestStealthWin.kp}% · 队内输出 ${hd.bestStealthWin.dmgShare}% · ${esc(hd.bestStealthWin.date)}</div>
+                <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);">最丝滑隐身赢局：${esc(hd.bestStealthWin.champion)} (${esc(hd.bestStealthWin.kda)})</div>
+                <div style="font-size:var(--caption);color:#cdd8ea;">参团 ${hd.bestStealthWin.kp}% · 队内输出 ${hd.bestStealthWin.dmgShare}% · ${esc(hd.bestStealthWin.date)}</div>
               </div>
             </div>
-          ` : `<div style="font-size:11px;color:var(--muted);">你每局都冲在最前线，几乎从不隐身。</div>`}
+          ` : `<div style="font-size:var(--label);color:var(--muted);">你每局都冲在最前线，几乎从不隐身。</div>`}
         </div>
       </section>`
     },
@@ -2516,8 +2587,8 @@ function buildPlayerSlides(p) {
                 <div class="champ-row" style="padding:7px 9px;border-color:rgba(255,123,169,0.35);">
                   ${avatarHtml(c.name, c.portrait, "sm")}
                   <div style="min-width:0;">
-                    <div style="font-size:12px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
-                    <div style="font-size:10.5px;color:#ffb0cb;font-weight:700;">${c.winRate}% (${c.games}场)</div>
+                    <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+                    <div style="font-size:var(--caption);color:#ffb0cb;font-weight:700;">${c.winRate}% (${c.games}场)</div>
                   </div>
                 </div>
               `).join("")}
@@ -2527,9 +2598,9 @@ function buildPlayerSlides(p) {
             <div class="reveal d4 glass comedy-frame" style="margin-bottom:8px;padding:9px 11px;display:flex;align-items:center;gap:10px;">
               ${avatarHtml(bl.mostDeathsGame.champion, bl.mostDeathsGame.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div class="lbl-row" style="font-size:10px;color:#ffb0cb;font-weight:700;">${ico("clock", "sm rose")} 泉水常驻 VIP · 单场阵亡之最</div>
-                <div style="font-size:13px;font-weight:800;color:var(--gold-bright);">${esc(bl.mostDeathsGame.champion)} · 单场 ${bl.mostDeathsGame.deaths} 死 (${esc(bl.mostDeathsGame.kda)})</div>
-                <div style="font-size:10px;color:var(--muted);">${esc(bl.mostDeathsGame.date)} · ${bl.mostDeathsGame.won ? '居然躺赢了' : '遗憾落败'}${bl.mostDeathsGame.teammates.length ? ` · 见证人：${esc(bl.mostDeathsGame.teammates.slice(0,3).join('、'))}` : ''}</div>
+                <div class="lbl-row" style="font-size:var(--caption);color:#ffb0cb;font-weight:700;">${ico("clock", "sm rose")} 泉水常驻 VIP · 单场阵亡之最</div>
+                <div style="font-size:var(--copy);font-weight:800;color:var(--gold-bright);">${esc(bl.mostDeathsGame.champion)} · 单场 ${bl.mostDeathsGame.deaths} 死 (${esc(bl.mostDeathsGame.kda)})</div>
+                <div style="font-size:var(--caption);color:var(--muted);">${esc(bl.mostDeathsGame.date)} · ${bl.mostDeathsGame.won ? '居然躺赢了' : '遗憾落败'}${bl.mostDeathsGame.teammates.length ? ` · 见证人：${esc(bl.mostDeathsGame.teammates.slice(0,3).join('、'))}` : ''}</div>
               </div>
             </div>
           ` : ''}
@@ -2537,18 +2608,18 @@ function buildPlayerSlides(p) {
             <div class="reveal d5 glass" style="padding:9px 11px;display:flex;align-items:center;gap:10px;">
               ${avatarHtml(bl.dmgThrowGame.champion, bl.dmgThrowGame.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div class="lbl-row" style="font-size:10px;color:#d8beff;font-weight:700;">${ico("flame", "sm violet")} 核爆输出翻车局（${bl.dmgThrowGame.damage.toLocaleString()} 伤照样输）</div>
-                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(bl.dmgThrowGame.champion)} · ${esc(bl.dmgThrowGame.kda)} · ${esc(bl.dmgThrowGame.date)}</div>
-                <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${bl.zeroKillWin ? `另外还有 0 杀纯享躺赢：${esc(bl.zeroKillWin.champion)} (${esc(bl.zeroKillWin.kda)})` : `符文：${bl.dmgThrowGame.augments.map(a => esc(a.name)).join(" / ")}`}</div>
+                <div class="lbl-row" style="font-size:var(--caption);color:#d8beff;font-weight:700;">${ico("flame", "sm violet")} 核爆输出翻车局（${bl.dmgThrowGame.damage.toLocaleString()} 伤照样输）</div>
+                <div style="font-size:var(--label);font-weight:800;color:var(--gold-bright);">${esc(bl.dmgThrowGame.champion)} · ${esc(bl.dmgThrowGame.kda)} · ${esc(bl.dmgThrowGame.date)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${bl.zeroKillWin ? `另外还有 0 杀纯享躺赢：${esc(bl.zeroKillWin.champion)} (${esc(bl.zeroKillWin.kda)})` : `符文：${bl.dmgThrowGame.augments.map(a => esc(a.name)).join(" / ")}`}</div>
               </div>
             </div>
           ` : (bl.zeroKillWin ? `
             <div class="reveal d5 glass" style="padding:9px 11px;display:flex;align-items:center;gap:10px;">
               ${avatarHtml(bl.zeroKillWin.champion, bl.zeroKillWin.portrait, "sm")}
               <div style="flex:1;min-width:0;">
-                <div class="lbl-row" style="font-size:10px;color:var(--cyan-soft);font-weight:700;">${ico("ghost", "sm cyan")} 0 杀纯享躺赢局</div>
-                <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${esc(bl.zeroKillWin.champion)} · ${esc(bl.zeroKillWin.kda)} · ${esc(bl.zeroKillWin.date)}</div>
-                <div style="font-size:10px;color:var(--muted);">一个头不拿照样推平水晶，佛系赢家。</div>
+                <div class="lbl-row" style="font-size:var(--caption);color:var(--cyan-soft);font-weight:700;">${ico("ghost", "sm cyan")} 0 杀纯享躺赢局</div>
+                <div style="font-size:var(--label);font-weight:800;color:var(--gold-bright);">${esc(bl.zeroKillWin.champion)} · ${esc(bl.zeroKillWin.kda)} · ${esc(bl.zeroKillWin.date)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">一个头不拿照样推平水晶，佛系赢家。</div>
               </div>
             </div>
           ` : '')}
@@ -2568,36 +2639,36 @@ function buildPlayerSlides(p) {
         <div class="reveal d2 grid-3" style="margin-bottom:9px;">
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("crown", "sm gold")} 五杀 / 四杀</div>
-            <div class="val" style="font-size:16px;">${ep.pentas} / ${ep.quadras}</div>
+            <div class="val" style="font-size:var(--emphasis);">${ep.pentas} / ${ep.quadras}</div>
             <div class="sub">三杀 ${ep.triples} 次</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("quiz", "sm cyan")} 问号互动</div>
-            <div class="val" style="font-size:16px;">${ep.missingPings.toLocaleString()}</div>
+            <div class="val" style="font-size:var(--emphasis);">${ep.missingPings.toLocaleString()}</div>
             <div class="sub">气氛组指数</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("heart", "sm rose")} 锁血逃生</div>
-            <div class="val" style="font-size:16px;">${ep.singleDigitHp} 次</div>
+            <div class="val" style="font-size:var(--emphasis);">${ep.singleDigitHp} 次</div>
             <div class="sub">个位数血量</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("shield", "sm cyan")} 绝境救队友</div>
-            <div class="val" style="font-size:16px;">${ep.saveAlly} 次</div>
+            <div class="val" style="font-size:var(--emphasis);">${ep.saveAlly} 次</div>
             <div class="sub">救死扶伤</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("swords", "sm gold")} 以少打多</div>
-            <div class="val" style="font-size:16px;">${ep.outnumberedKills} 次</div>
+            <div class="val" style="font-size:var(--emphasis);">${ep.outnumberedKills} 次</div>
             <div class="sub">单杀 ${ep.soloKills} 次</div>
           </div>
           <div class="stat-tile" style="padding:8px 9px;">
             <div class="lbl">${ico("bolt", "sm violet")} 最高暴击</div>
-            <div class="val" style="font-size:16px;">${ep.maxCrit.toLocaleString()}</div>
+            <div class="val" style="font-size:var(--emphasis);">${ep.maxCrit.toLocaleString()}</div>
             <div class="sub">最长不死 ${fmtSec(ep.longestLivingSec)}</div>
           </div>
         </div>
-        <div class="reveal d3 glass prismatic-frame" style="font-size:11.5px;color:#dce5f4;line-height:1.6;">
+        <div class="reveal d3 glass prismatic-frame" style="font-size:var(--label);color:#dce5f4;line-height:1.6;">
           <div>最高连杀：<strong style="color:var(--gold-bright)">${ep.maxSpree} 连杀</strong> · 狭小窗口走位闪避 <strong style="color:var(--cyan-soft)">${ep.smallWindowDodge} 次</strong> · 连吃三控存活 <strong>${ep.survived3CC} 次</strong></div>
         </div>
       </section>`
@@ -2616,11 +2687,11 @@ function buildPlayerSlides(p) {
           ${p.topBuddies.map(b => `
             <div class="buddy-item" onclick="switchView('${esc(b.name)}')">
               <div style="min-width:0;">
-                <div style="font-size:13.5px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
-                <div style="font-size:10.5px;color:var(--muted);">共同奋战 ${b.hours} 小时 · 同队胜率 ${b.winRate}%</div>
+                <div style="font-size:var(--copy);font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
+                <div style="font-size:var(--caption);color:var(--muted);">共同奋战 ${b.hours} 小时 · 同队胜率 ${b.winRate}%</div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                <span style="font-size:14.5px;font-weight:800;color:var(--cyan-soft);">${b.games} 场</span>
+                <span style="font-size:var(--emphasis);font-weight:800;color:var(--cyan-soft);">${b.games} 场</span>
                 <button class="mini-bond-btn" onclick="event.stopPropagation();openDuoModal('${esc(p.id)}','${esc(b.name)}')">测羁绊</button>
               </div>
             </div>
@@ -2630,29 +2701,29 @@ function buildPlayerSlides(p) {
         <div class="reveal d3 grid-2" style="margin-bottom:8px;">
           ${p.bestWrBuddies.map(b => `
             <div class="buddy-item" style="flex-direction:column;align-items:flex-start;gap:3px;" onclick="openDuoModal('${esc(p.id)}','${esc(b.name)}')">
-              <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
-              <div style="font-size:16.5px;font-weight:900;color:var(--gold);">${b.winRate}%</div>
-              <div style="font-size:10px;color:var(--muted);">${b.wins}胜 / ${b.games}场 · 测羁绊</div>
+              <div style="font-size:var(--copy);font-weight:700;color:var(--gold-bright);">${esc(b.name)}</div>
+              <div style="font-size:var(--emphasis);font-weight:900;color:var(--gold);">${b.winRate}%</div>
+              <div style="font-size:var(--caption);color:var(--muted);">${b.wins}胜 / ${b.games}场 · 测羁绊</div>
             </div>
           `).join("")}
         </div>
         ${p.worstWrBuddy ? `
           <div class="reveal d3 buddy-item" style="margin-bottom:8px;padding:7px 11px;border-color:rgba(255,123,169,0.34);" onclick="openDuoModal('${esc(p.id)}','${esc(p.worstWrBuddy.name)}')">
             <div>
-              <div class="lbl-row" style="font-size:10px;color:#ffb0cb;font-weight:700;">${ico("heart", "sm rose")} 快乐大于胜负拍档（同队 ≥20 场）</div>
-              <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);margin-top:1px;">${esc(p.worstWrBuddy.name)} · ${p.worstWrBuddy.games} 场 (${p.worstWrBuddy.winRate}% 胜率)</div>
+              <div class="lbl-row" style="font-size:var(--caption);color:#ffb0cb;font-weight:700;">${ico("heart", "sm rose")} 快乐大于胜负拍档（同队 ≥20 场）</div>
+              <div style="font-size:var(--copy);font-weight:700;color:var(--gold-bright);margin-top:1px;">${esc(p.worstWrBuddy.name)} · ${p.worstWrBuddy.games} 场 (${p.worstWrBuddy.winRate}% 胜率)</div>
             </div>
             <span class="mini-bond-btn">测羁绊</span>
           </div>
         ` : ''}
         <div class="reveal d4 glass" style="padding:10px 12px;">
-          <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">开黑方式分布</div>
+          <div style="font-size:var(--caption);color:var(--muted);margin-bottom:6px;">开黑方式分布</div>
           <div style="display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,0.08);margin-bottom:6px;">
             <div style="width:${bigPct}%;background:#0ac8b9;"></div>
             <div style="width:${smallPct}%;background:#c8aa6e;"></div>
             <div style="width:${soloPct}%;background:#7c8ca8;"></div>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
+          <div style="display:flex;justify-content:space-between;font-size:var(--caption);color:var(--muted);">
             <span><b style="color:#0ac8b9">●</b> 4-5人车队 ${bigPct}%</span>
             <span><b style="color:#c8aa6e">●</b> 2-3人小队 ${smallPct}%</span>
             <span><b style="color:#7c8ca8">●</b> 独自漫游 ${soloPct}%</span>
@@ -2681,14 +2752,14 @@ function buildPlayerSlides(p) {
         <h2 class="reveal d1 headline" style="font-size:21px;margin-bottom:8px;">你的 2026 海克斯名片</h2>
         <div class="reveal d2 poster-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
-            <span style="font-size:10px;letter-spacing:1.8px;color:var(--cyan-soft);font-weight:700;">2026 HEXTECH ARAM</span>
-            <span style="font-size:10px;color:var(--gold);border:1px solid rgba(200,170,110,0.45);padding:2px 8px;border-radius:99px;">典藏纪念版</span>
+            <span style="font-size:var(--caption);letter-spacing:1.8px;color:var(--cyan-soft);font-weight:700;">2026 HEXTECH ARAM</span>
+            <span style="font-size:var(--caption);color:var(--gold);border:1px solid rgba(200,170,110,0.45);padding:2px 8px;border-radius:99px;">典藏纪念版</span>
           </div>
           <div style="display:flex;align-items:center;gap:11px;">
             ${avatarHtml(c0.name, c0.portrait)}
             <div>
               <div style="font-size:19px;font-weight:900;color:var(--gold-bright);line-height:1.15;">${esc(p.name)}</div>
-              <div class="lbl-row" style="font-size:11.5px;color:var(--cyan-soft);font-weight:700;margin-top:3px;">${ico("diamond", "sm cyan")} ${esc(p.title)}</div>
+              <div class="lbl-row" style="font-size:var(--label);color:var(--cyan-soft);font-weight:700;margin-top:3px;">${ico("diamond", "sm cyan")} ${esc(p.title)}</div>
             </div>
           </div>
           <div class="chip-row" style="margin-top:9px;">
@@ -2697,18 +2768,18 @@ function buildPlayerSlides(p) {
           <div class="grid-3" style="margin-top:11px;">
             <div class="stat-tile" style="padding:7px 9px;">
               <div class="lbl">总场次</div>
-              <div class="val" style="font-size:15.5px;">${p.games}</div>
+              <div class="val" style="font-size:var(--emphasis);">${p.games}</div>
             </div>
             <div class="stat-tile" style="padding:7px 9px;">
               <div class="lbl">连续打卡</div>
-              <div class="val" style="font-size:15.5px;">${p.maxConsecDays.count}天</div>
+              <div class="val" style="font-size:var(--emphasis);">${p.maxConsecDays.count}天</div>
             </div>
             <div class="stat-tile" style="padding:7px 9px;">
               <div class="lbl">败方SVP</div>
-              <div class="val" style="font-size:15.5px;color:#ffb0cb;">${cs.svpCount}次</div>
+              <div class="val" style="font-size:var(--emphasis);color:#ffb0cb;">${cs.svpCount}次</div>
             </div>
           </div>
-          <div style="margin-top:9px;padding-top:9px;border-top:1px solid rgba(200,170,110,0.2);font-size:11px;color:#cfd8e8;display:flex;flex-direction:column;gap:5px;">
+          <div style="margin-top:9px;padding-top:9px;border-top:1px solid rgba(200,170,110,0.2);font-size:var(--label);color:#cfd8e8;display:flex;flex-direction:column;gap:5px;">
             <div class="lbl-row">${ico("trophy", "sm gold")} <span>本命英雄：<strong style="color:var(--gold-bright)">${p.topChamps.map(c => esc(c.name)).join(" / ")}</strong></span></div>
             <div class="lbl-row">${ico("prism", "sm cyan")} <span>独家符文：<strong style="color:var(--cyan-soft)">${esc(p.sigAugs[0]?.name || '')}</strong>（${p.sigAugs[0]?.ratio || 1}x 偏爱）</span></div>
             <div class="lbl-row">${ico("flame", "sm gold")} <span>孤勇战绩：<strong style="color:#f5d685">一拖四 ${cs.carry1Win}胜${cs.carry1Loss}负 · 二拖三 ${cs.carry2Win}胜${cs.carry2Loss}负</strong></span></div>
@@ -2776,34 +2847,34 @@ function renderDuoBody() {
   const a = selA.value, b = selB.value;
   const body = document.getElementById("duoBody");
   if (a === b) {
-    body.innerHTML = `<div class="glass" style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">请选择两位不同的群友，解锁你们的专属海克斯羁绊报告。</div>`;
+    body.innerHTML = `<div class="glass" style="text-align:center;color:var(--muted);font-size:var(--copy);padding:24px;">请选择两位不同的群友，解锁你们的专属海克斯羁绊报告。</div>`;
     return;
   }
   const pr = findPairData(a, b);
   if (!pr) {
-    body.innerHTML = `<div class="glass" style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">2026 年这两位还没有在深渊同场相遇过，2027 记得约一局。</div>`;
+    body.innerHTML = `<div class="glass" style="text-align:center;color:var(--muted);font-size:var(--copy);padding:24px;">2026 年这两位还没有在深渊同场相遇过，2027 记得约一局。</div>`;
     return;
   }
   const rank = getDuoRankTitle(pr);
   body.innerHTML = `
     <div class="glass prismatic-frame hex-corners" style="margin-bottom:10px;text-align:center;">
-      <div style="font-size:10px;letter-spacing:1.6px;color:var(--cyan-soft);font-weight:700;">HEXTECH DUO BOND</div>
-      <div style="font-size:18px;font-weight:900;color:var(--gold-bright);margin-top:4px;">${esc(a)} × ${esc(b)}</div>
+      <div style="font-size:var(--caption);letter-spacing:1.6px;color:var(--cyan-soft);font-weight:700;">HEXTECH DUO BOND</div>
+      <div style="font-size:var(--emphasis);font-weight:900;color:var(--gold-bright);margin-top:4px;">${esc(a)} × ${esc(b)}</div>
       <div style="margin-top:7px;"><span class="title-ribbon" style="margin-top:0;">${ico("diamond", "sm")} ${esc(rank)}</span></div>
       <div class="grid-3" style="margin-top:12px;text-align:left;">
         <div class="stat-tile" style="padding:7px 9px;">
           <div class="lbl">同队场次</div>
-          <div class="val" style="font-size:16px;">${pr.sameGames}</div>
+          <div class="val" style="font-size:var(--emphasis);">${pr.sameGames}</div>
           <div class="sub">${pr.sameHours} 小时</div>
         </div>
         <div class="stat-tile" style="padding:7px 9px;">
           <div class="lbl">同队胜率</div>
-          <div class="val" style="font-size:16px;color:var(--cyan-soft);">${pr.sameWinRate}%</div>
+          <div class="val" style="font-size:var(--emphasis);color:var(--cyan-soft);">${pr.sameWinRate}%</div>
           <div class="sub">${pr.sameWins} 胜</div>
         </div>
         <div class="stat-tile" style="padding:7px 9px;">
           <div class="lbl">联手二拖三</div>
-          <div class="val" style="font-size:16px;color:var(--gold);">${pr.carry2Games} 场</div>
+          <div class="val" style="font-size:var(--emphasis);color:var(--gold);">${pr.carry2Games} 场</div>
           <div class="sub">赢下 ${pr.carry2Wins} 场</div>
         </div>
       </div>
@@ -2812,9 +2883,9 @@ function renderDuoBody() {
     ${pr.oppGames > 0 ? `
       <div class="glass" style="margin-bottom:9px;padding:9px 12px;">
         <div class="section-label" style="color:var(--rose);margin-bottom:4px;">${ico("swords", "sm rose")} 深渊内战纪录（分在对面相遇 ${pr.oppGames} 场）</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:var(--copy);font-weight:800;">
           <span style="color:var(--cyan-soft);">${esc(a)} 胜 ${pr.aWinsVsB} 场</span>
-          <span style="color:var(--muted);font-size:11px;">VS</span>
+          <span style="color:var(--muted);font-size:var(--label);">VS</span>
           <span style="color:var(--gold);">${esc(b)} 胜 ${pr.bWinsVsA} 场</span>
         </div>
       </div>
@@ -2823,7 +2894,7 @@ function renderDuoBody() {
     ${pr.latestNight ? `
       <div class="glass" style="margin-bottom:9px;padding:9px 12px;">
         <div class="section-label" style="color:#d8beff;margin-bottom:4px;">${ico("moon", "sm violet")} 一起熬过最晚的夜 · ${esc(pr.latestNight.date)} 凌晨 ${esc(pr.latestNight.time)}</div>
-        <div style="font-size:11.5px;color:#dce5f4;">
+        <div style="font-size:var(--label);color:#dce5f4;">
           ${esc(a)} (${esc(pr.latestNight.champA)} ${esc(pr.latestNight.kdaA)}) &amp; ${esc(b)} (${esc(pr.latestNight.champB)} ${esc(pr.latestNight.kdaB)})
         </div>
       </div>
@@ -2834,7 +2905,7 @@ function renderDuoBody() {
         <div class="section-label" style="color:var(--gold);margin-bottom:6px;">${ico("star", "sm gold")} 最常一起拿出的双人英雄组合</div>
         <div class="stack" style="gap:6px;">
           ${pr.topDuoChamps.map(d => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--label);">
               <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                 ${avatarHtml(d.champA, d.portraitA, "sm")}
                 ${avatarHtml(d.champB, d.portraitB, "sm")}
@@ -3010,7 +3081,7 @@ function renderQuizBody() {
     const rank = score === 5 ? "深渊读心大师" : (score >= 4 ? "车队活字典" : (score >= 3 ? "资深开黑老友" : "海克斯潜力观察员"));
     body.innerHTML = `
       <div class="glass prismatic-frame hex-corners" style="text-align:center;padding:20px 14px;">
-        <div style="font-size:10.5px;letter-spacing:1.6px;color:var(--cyan-soft);font-weight:700;">QUIZ RESULT · 默契结算</div>
+        <div style="font-size:var(--caption);letter-spacing:1.6px;color:var(--cyan-soft);font-weight:700;">QUIZ RESULT · 默契结算</div>
         <div class="big-stat" style="margin:8px 0;">${score} / ${questions.length}</div>
         <div><span class="title-ribbon" style="margin-top:0;">${ico("crown", "sm")} ${rank}</span></div>
         <p class="subcopy" style="margin-top:10px;">每一道题都来自今年 13 位群友的真实对局数据，截图发群里看看谁更懂大家！</p>
@@ -3024,11 +3095,11 @@ function renderQuizBody() {
   }
   const q = questions[idx];
   body.innerHTML = `
-    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:8px;">
+    <div style="display:flex;justify-content:space-between;font-size:var(--label);color:var(--muted);margin-bottom:8px;">
       <span>第 ${idx + 1} / ${questions.length} 题</span>
       <span style="color:var(--cyan-soft);font-weight:700;">当前答对 ${score} 题</span>
     </div>
-    <div class="glass hex-corners" style="margin-bottom:11px;font-size:13.5px;font-weight:700;color:var(--gold-bright);line-height:1.55;">
+    <div class="glass hex-corners" style="margin-bottom:11px;font-size:var(--copy);font-weight:700;color:var(--gold-bright);line-height:1.55;">
       ${esc(q.prompt)}
     </div>
     <div class="stack" id="quizOpts">
@@ -3063,7 +3134,7 @@ function answerQuiz(btn, chosen) {
   });
 
   document.getElementById("quizExplain").innerHTML = `
-    <div class="glass" style="font-size:11.5px;color:#dce5f4;line-height:1.5;margin-bottom:10px;">
+    <div class="glass" style="font-size:var(--label);color:#dce5f4;line-height:1.5;margin-bottom:10px;">
       <strong style="color:${isRight ? 'var(--cyan-soft)' : '#ffb0cb'}">${isRight ? '回答正确' : '差一点点'}</strong> · ${esc(q.explain)}
     </div>
     <button class="action-btn primary" style="width:100%;" onclick="nextQuizQuestion()">
@@ -3436,8 +3507,8 @@ function renderSideAndDrawer() {
     return `<button class="roster-mini" style="${currentView === p.id ? 'border-color:var(--cyan);' : ''}" onclick="switchView('${esc(p.id)}')">
       ${avatarHtml(c0.name, c0.portrait, "sm")}
       <div style="min-width:0;">
-        <div style="font-size:12px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
-        <div style="font-size:10px;color:var(--cyan-soft);">${esc(p.title)}</div>
+        <div style="font-size:var(--label);font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+        <div style="font-size:var(--caption);color:var(--cyan-soft);">${esc(p.title)}</div>
       </div>
     </button>`;
   }).join("");
