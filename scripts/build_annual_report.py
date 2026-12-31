@@ -378,13 +378,18 @@ def build_report_data() -> dict[str, Any]:
     def get_portrait(champ: str) -> str:
         return portraits.get(champ, "")
 
+    SYSTEM_AUGMENT_IDS = {3170, 3171, 3172, 3173, 3176}
+
     def get_aug_info(aug_id: int) -> tuple[str, str] | None:
-        if not aug_id:
+        if not aug_id or aug_id in SYSTEM_AUGMENT_IDS:
             return None
         info = aug_catalog.get(str(aug_id))
         if not info:
             return None
-        return info["name"], info.get("tier", "银色")
+        name = (info.get("name") or "").strip()
+        if not name:
+            return None
+        return name, info.get("tier", "银色")
 
     def get_item_name(item_id: int) -> str | None:
         if not item_id:

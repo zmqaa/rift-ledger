@@ -583,6 +583,9 @@ html, body {
   border-radius: 12px;
   background: rgba(7, 15, 30, 0.86);
   border: 1px solid rgba(200, 170, 110, 0.25);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--copy);
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -1207,7 +1210,7 @@ html, body {
     <button class="buddy-item" style="width:100%;margin-bottom:9px;border-color:var(--cyan);" onclick="switchView('cover')">
       <div>
         <div style="font-weight:700;color:var(--cyan-soft);font-size:var(--copy);">2026 群友总览封面</div>
-        <div style="font-size:var(--label);color:var(--muted);">13 人共同记忆、关系星图与意难平高光</div>
+        <div style="font-size:var(--label);color:var(--muted);">群友共同记忆、关系星图与意难平高光</div>
       </div>
       <span style="color:var(--cyan);font-size:var(--label);font-weight:700;">进入</span>
     </button>
@@ -1742,9 +1745,9 @@ function civilWarSlide(player = null) {
       <div class="reveal d3 stack">
         ${rows.map(({name, games, wins}) => `
           <button class="buddy-item" data-member="${esc(name)}" ${player ? `data-self="${esc(player.id)}" onclick="openDuoModal(this.dataset.self,this.dataset.member)"` : 'onclick="switchView(this.dataset.member)"'}>
-            <span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>
-            <span>${games} 场</span>
-            <strong style="color:var(--cyan-soft)">${wins} 胜 ${games - wins} 负</strong>
+            <span style="flex:1;text-align:left;font-weight:700;color:var(--gold-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>
+            <span style="color:var(--muted);font-size:var(--label);flex-shrink:0">${games} 场</span>
+            <strong style="color:var(--cyan-soft);flex-shrink:0">${wins} 胜 ${games - wins} 负</strong>
           </button>`).join("")}
       </div>` : ""}
       <p class="reveal d4" style="font-size:var(--caption);color:var(--muted)">双方都有群友才算内战，每局只计一次。${player && games ? "一局遇到多位群友时，每位对手各记一次交手。" : ""}</p>
