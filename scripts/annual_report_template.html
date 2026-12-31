@@ -882,102 +882,64 @@ html, body {
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .desktop-side { display: none; }
-@media (min-width: 960px) {
-  .desktop-side {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-left: 20px;
-    width: 198px;
-    max-height: 868px;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-  .desktop-side::-webkit-scrollbar { display: none; }
-  .side-btn {
-    text-align: left;
-    padding: 8px 11px;
-    border-radius: 11px;
-    border: 1px solid rgba(200, 170, 110, 0.2);
-    background: rgba(9, 18, 34, 0.78);
-    color: var(--muted);
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-  }
-  .side-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
-  .side-btn.active {
-    background: linear-gradient(135deg, rgba(200, 170, 110, 0.22), rgba(10, 200, 185, 0.14));
-    border-color: var(--cyan);
-    color: var(--gold-bright);
-    font-weight: 700;
-  }
-  .side-divider {
-    height: 1px;
-    background: rgba(200, 170, 110, 0.18);
-    margin: 4px 0;
-  }
-}
 
-/* Desktop wide-card presentation (keeps mobile native below 1024px) */
-@media (min-width: 1024px) {
-  .shell {
-    padding: 24px 32px;
-    gap: 24px;
-  }
-  .stage {
-    max-width: 720px;
-    max-height: 880px;
-    border-radius: 26px;
-  }
-  .hud-top {
-    padding: 14px 24px 12px;
-  }
-  .hud-bottom {
-    padding: 10px 24px 14px;
-  }
-  .slide {
-    padding: 68px 34px 58px;
-  }
-  .headline {
-    font-size: 28px;
-  }
-  .headline.xl {
-    font-size: 38px;
-  }
-  .subcopy {
-    font-size: 14px;
-  }
-  .big-stat {
-    font-size: 40px;
-  }
-  .stat-tile {
-    padding: 13px 15px;
-  }
-  .stat-tile .val {
-    font-size: 23px;
-  }
-  .glass {
-    padding: 14px 16px;
-  }
-  .roster-mini-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
-  }
+.slide { justify-content: safe center; }
+.slide > * { flex-shrink: 0; }
+.roster-note { display:none; }
+.story-links { display:none; }
+@media (min-width: 960px) {
+  .story-links { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:clamp(28px,6vh,72px); }
+  .story-links button { background:none; border:0; border-top:1px solid #305064; text-align:left; padding:16px 0; color:var(--muted); font:inherit; font-size:13px; cursor:pointer; }
+  .story-links button:hover { border-color:var(--cyan); color:white; }
+  .story-links strong { display:block; color:var(--cyan-soft); font-size:17px; margin-bottom:6px; }
+  .slide .roster-mini div:first-child { font-size:15px !important; }
+  .shell { padding:clamp(12px,2.5vh,32px) 2vw; gap:clamp(16px,2vw,36px); }
+  .stage, .desktop-side { height:100%; max-height:1080px; }
+  .stage { max-width:1120px; min-width:0; border-radius:22px; }
+  .slide { padding:78px clamp(26px,3.4vw,68px) 66px; }
+  .hud-top { padding:16px 26px; }
+  .hud-bottom { padding:12px 26px; }
+  .headline { font-size:clamp(26px,2.1vw,38px); }
+  .headline.xl { font-size:clamp(36px,3.6vw,62px); }
+  .subcopy { font-size:clamp(14px,1vw,17px); }
+  .stat-tile, .glass { padding:clamp(12px,1vw,20px); }
+  .stat-tile .val { font-size:clamp(21px,1.65vw,30px); }
+  .slide .roster-mini-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:22px; }
+  .slide .roster-mini { padding:14px; gap:12px; }
+  .slide .avatar.sm { width:40px; height:40px; }
+  .roster-note { display:block; color:#a3b6ca; font-size:12px; margin-top:5px; }
   .desktop-side {
-    margin-left: 0;
-    width: 228px;
-    max-height: 880px;
+    display:flex; flex-direction:column; flex:none; width:clamp(284px,24vw,370px);
+    background:#091324; border:1px solid #203148; border-radius:22px;
+    padding:20px; overflow:auto; scrollbar-width:thin; color:var(--gold-bright);
+    font-size:14px; font-variant-numeric:tabular-nums;
   }
-  .side-btn {
-    padding: 9px 13px;
-    font-size: 12.5px;
-  }
+  .desktop-side > * { flex:none; }
+  .desktop-side button { cursor:pointer; font:inherit; background:none; border:none; color:inherit; }
+  .desktop-side .home { display:flex; align-items:center; gap:9px; padding:0 0 16px; font-weight:700; }
+  .desktop-side button:hover, .desktop-side button.active { color:var(--cyan-soft); background:#112739; }
+  .pulse { border-block:1px solid #243147; padding:16px 0; margin-bottom:18px; }
+  .pulse b { color:var(--cyan-soft); font-size:22px; margin-right:8px; }
+  .bars { display:flex; gap:3px; height:clamp(46px,7vh,88px); align-items:end; margin:12px 0 5px; }
+  .bars i { flex:1; background:#296179; border-radius:3px 3px 0 0; }
+  .bars i.hot, .bars i:hover { background:var(--cyan); }
+  .axis,.sort { display:flex; justify-content:space-between; color:#99adc4; font-size:12px; }
+  .sort { margin:12px 0; background:#050d19; padding:3px; border-radius:9px; }
+  .sort button { flex:1; padding:6px 0; border-radius:7px; }
+  .desktop-side .rank { display:grid; grid-template-columns:22px 1fr auto; align-items:center; text-align:left;
+    width:100%; padding:clamp(8px,1.25vh,15px) 6px; gap:6px; border-bottom:1px solid #172639; font-size:13px; }
+  .rank small { color:var(--muted); }
+  .rank:nth-child(-n+3) small { color:var(--gold); }
+  .rank strong { color:var(--cyan-soft); }
+}
+@media (min-width:960px) and (max-height:800px) {
+  .slide { padding-block:70px 54px; }
+  .slide .roster-mini { padding:9px; }
+}
+@media (min-width:1280px) {
+  .slide .roster-mini-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .intro { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4%; }
+  .intro .grid-2 { grid-template-columns:1fr 1fr; }
 }
 </style>
 </head>
@@ -1535,12 +1497,12 @@ function buildCoverSlides() {
     {
       title: "年度总览开篇",
       html: `<section class="slide">
-        <div class="reveal d1 kicker">01 · HEXTECH ARAM · 2026 CHRONICLE</div>
+        <div class="intro"><div><div class="reveal d1 kicker">01 · HEXTECH ARAM · 2026 CHRONICLE</div>
         <h1 class="reveal d1 headline xl">2026年<br/>海克斯大乱斗<br/>群友年度报告</h1>
         <div class="hex-line"></div>
         <p class="reveal d2 subcopy">
           ${g.playerCount} 位群友全年对局数据汇总，可随时切换个人报告。
-        </p>
+        </p></div><div>
         <div class="reveal d3 grid-2" style="margin-top:16px;">
           <div class="stat-tile">
             <div class="lbl">${ico("hex", "sm cyan")} 共同见证有效对局</div>
@@ -1566,6 +1528,12 @@ function buildCoverSlides() {
         <div class="reveal d4 poster-actions" style="margin-top:12px;">
           <button class="action-btn" onclick="openDuoModal()">${ico("constellation", "sm cyan")} 双人羁绊检测</button>
           <button class="action-btn" onclick="openQuizModal()">${ico("quiz", "sm gold")} 猜猜这是谁</button>
+        </div>
+        </div></div>
+        <div class="story-links reveal d4">
+          <button onclick="goToSlide(1)"><strong>最热闹的一天 ↗</strong>${esc(g.busiestDay.date)} · ${g.busiestDay.games} 场</button>
+          <button onclick="goToSlide(4)"><strong>关系星图 ↗</strong>${g.pairs.length} 组搭档，谁最常一起玩？</button>
+          <button onclick="goToSlide(totalSlides-1)"><strong>群友图鉴 ↗</strong>查看 ${players.length} 位群友的个人故事</button>
         </div>
       </section>`
     },
@@ -1806,10 +1774,10 @@ function buildCoverSlides() {
   slides.push({
     title: "选择专属报告",
     html: `<section class="slide">
-      <div class="reveal d1 kicker">PERSONAL STORIES · 一人一页</div>
+      <div class="reveal d1 kicker">PERSONAL STORIES · 群友图鉴</div>
       <h2 class="reveal d1 headline">开启你的专属年度报告</h2>
       <div class="hex-line"></div>
-      <p class="reveal d2 subcopy">点击任意一位群友，进入 TA 的专属故事、隐藏操作显微镜与 2027 棱彩祈福盲盒：</p>
+      <p class="reveal d2 subcopy">选择一位群友，看看招牌英雄、年度高光和开黑搭档。</p>
       <div class="reveal d3 roster-mini-grid">
         ${players.map(p => {
           const c0 = p.topChamps[0] || {};
@@ -1818,6 +1786,7 @@ function buildCoverSlides() {
             <div style="min-width:0;">
               <div style="font-size:12.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
               <div style="font-size:10px;color:var(--cyan-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
+              <span class="roster-note">${esc(c0.name || "—")} · ${p.games} 场 · 胜率 ${p.winRate}%</span>
             </div>
           </button>`;
         }).join("")}
@@ -3265,27 +3234,45 @@ function openChaptersModal() {
   document.getElementById("chaptersMask").classList.add("open");
 }
 
+
+const metrics = [
+  ["场次", p => p.games, "场"], ["胜率", p => p.winRate, "%"],
+  ["连胜", p => p.maxWinStreak.count, "连胜"], ["英雄池", p => p.uniqueChamps, "位"]
+];
+let metricIndex = 0;
+function renderRanks(index) {
+  metricIndex = index;
+  const [, value, unit] = metrics[index];
+  const rows = [...REPORT_DATA.players].sort((a,b) => value(b)-value(a));
+  document.querySelectorAll(".sort button").forEach((btn,i) => {
+    btn.classList.toggle("active", i === index);
+    btn.setAttribute("aria-pressed", i === index);
+  });
+  document.getElementById("ranks").innerHTML = rows.map(p => `
+    <button class="rank ${currentView === p.id ? 'active' : ''}" onclick="switchView('${esc(p.id)}')">
+      <small>${rows.findIndex(x => value(x) === value(p))+1}</small>
+      <span>${esc(p.name)}</span><strong>${value(p).toLocaleString()} ${unit}</strong>
+    </button>`).join("");
+}
+
 function renderSideAndDrawer() {
   const players = REPORT_DATA.players;
   const side = document.getElementById("desktopSide");
+  const player = players.find(p => p.id === currentView);
+  const hours = (player || REPORT_DATA.group).hourly;
+  const peak = Math.max(...hours);
   side.innerHTML = `
-    <button class="side-btn ${currentView === 'cover' ? 'active' : ''}" onclick="switchView('cover')">
-      <span class="lbl-row">${ico("hex", "sm cyan")} 群友总览封面</span>
-    </button>
-    <button class="side-btn" onclick="openDuoModal()">
-      <span class="lbl-row">${ico("constellation", "sm cyan")} 双人羁绊检测</span>
-    </button>
-    <button class="side-btn" onclick="openQuizModal()">
-      <span class="lbl-row">${ico("quiz", "sm gold")} 猜猜这是谁</span>
-    </button>
-    <div class="side-divider"></div>
-    ${players.map(p => `
-      <button class="side-btn ${currentView === p.id ? 'active' : ''}" onclick="switchView('${esc(p.id)}')">
-        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</span>
-        <span style="font-size:10px;opacity:0.7;flex-shrink:0;">${p.games}场</span>
-      </button>
-    `).join("")}
-  `;
+    <button class="home" onclick="switchView('cover')">${ico("hex","sm cyan")} 2026　群友总览 ↗</button>
+    <div class="pulse">
+      <div>${player ? esc(player.name) : '全群'} · 开局高峰</div>
+      <b>${hours.indexOf(peak)} 点</b>${peak.toLocaleString()} 场
+      <div class="bars">${hours.map((n,h) => `<i class="${n===peak?'hot':''}" style="height:${100*n/(peak||1)}%" title="${h} 点 · ${n} 场"></i>`).join("")}</div>
+      <div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+    <strong>群友排行</strong>
+    <div class="sort">${metrics.map(([label],i) => `<button onclick="renderRanks(${i})">${label}</button>`).join("")}</div>
+    <div id="ranks"></div>`;
+  renderRanks(metricIndex);
 
   const dgrid = document.getElementById("drawerGrid");
   dgrid.innerHTML = players.map(p => {
