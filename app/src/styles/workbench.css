@@ -10,7 +10,9 @@
   z-index: 10;
   left: 0;
   background: var(--topbar);
+  backdrop-filter: blur(12px);
 }
+.rail { background: var(--sidebar-bg); }
 .toolbar, .statusbar, .toolbar nav, .brand, .rail-head, .region-label, .statusbar > div,
 .context-inner, .context-meta, .topbar-controls, .card-heading {
   display: flex;
@@ -19,7 +21,16 @@
 }
 .toolbar, .statusbar { right: 0; padding-inline: 14px; }
 .toolbar { top: 0; height: var(--toolbar); border-bottom: 1px solid var(--color-line); }
-.brand { font-size: 15px; padding-right: 16px; border-right: 1px solid var(--line-strong); white-space: nowrap; }
+:root:not([data-theme="light"]) .toolbar::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--hex-prismatic);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.brand { font-size: 15px; padding-right: 16px; border-right: 1px solid var(--line-strong); white-space: nowrap; color: var(--selected); letter-spacing: 0.3px; }
 .brand svg { color: var(--accent); width: 20px; height: 20px; }
 .toolbar nav { gap: 3px; margin-right: auto; }
 .toolbar nav button { min-height: var(--compact); padding-inline: 10px; }
@@ -58,7 +69,7 @@
 .presence-dot { width: 6px; height: 6px; background: var(--color-muted); border-radius: 50%; }
 [data-presence="running"] .presence-dot { background: var(--success-ink); }
 [data-presence="multipleClients"] .presence-dot { background: var(--danger-ink); }
-.context-topbar { position: sticky; top: var(--toolbar); z-index: 5; background: var(--page-bg); border-bottom: 1px solid var(--color-line); }
+.context-topbar { position: sticky; top: var(--toolbar); z-index: 5; background: var(--topbar); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-line); }
 .context-inner, .analysis-main { max-width: var(--content-width); margin: auto; padding-inline: var(--analysis-gutter); }
 .context-inner { justify-content: space-between; min-height: 52px; flex-wrap: wrap; padding-block: 8px; }
 .context-meta { color: var(--secondary); flex-wrap: wrap; gap: 12px; }

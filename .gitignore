@@ -5,3 +5,8 @@
 # Packaged Windows releases
 /release/
 
+# Python bytecode caches
+__pycache__/
+*.pyc
+
+

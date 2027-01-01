@@ -11,13 +11,16 @@ Reads:
     - app/src/features/history/augment-catalog.json
     - app/src/features/history/item-catalog.json
     - scripts/annual_report_template.html
+    - scripts/annual_stories.js
 
 Writes:
     - output/2026-hextech-annual-report.html
+    - output/2026-hextech-collection.html
 """
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import math
@@ -25,11 +28,18 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from .annual_stories import build_stories
+else:
+    from annual_stories import build_stories
+
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOTS_DIR = ROOT / "snapshots" / "players"
 APP_SRC = ROOT / "app" / "src"
+AUGMENT_ICONS_DIR = ROOT / "app" / "public" / "augment-icons"
 TEMPLATE_PATH = ROOT / "scripts" / "annual_report_template.html"
 OUTPUT_PATH = ROOT / "output" / "2026-hextech-annual-report.html"
+COLLECTION_PATH = OUTPUT_PATH.with_name("2026-hextech-collection.html")
 
 TZ_CN = dt.timezone(dt.timedelta(hours=8))
 
@@ -58,7 +68,7 @@ NON_CORE_ITEM_KEYWORDS = (
     "燃烧宝石", "禁忌雕像", "以太精魂", "斑驳", "任务", "幼崽", "幼体", "幼苗",
 )
 
-# Curated personalized titles & flavor copy for the 13 core group members
+# Curated personalized titles & flavor copy for the 15 core group members
 PLAYER_PROFILES: dict[str, dict[str, Any]] = {
     "violetad": {
         "title": "海克斯永动机",
@@ -129,6 +139,11 @@ PLAYER_PROFILES: dict[str, dict[str, Any]] = {
         "title": "疾风爆发法师",
         "flavor": "暗黑元首、凯隐与火男的常驻玩家，偏爱「超坚定风采」与「速度恶魔」，晚间黄金档一登场就是高爆发团战发动机。",
         "badge": "爆发核心",
+    },
+    "友善的山海": {
+        "title": "深渊收割猎手",
+        "flavor": "名字里写着友善，掏出的却是 63% 胜率螳螂、莎弥拉与佛耶戈，偏爱「巫妖大脑」与「史上最大雪球」，一年狂揽 20 次五杀，连老鼠单局双五杀都信手拈来。",
+        "badge": "五杀收割机",
     },
 }
 
@@ -379,6 +394,12 @@ def build_report_data() -> dict[str, Any]:
         return portraits.get(champ, "")
 
     SYSTEM_AUGMENT_IDS = {3170, 3171, 3172, 3173, 3176}
+    aug_name_to_icon: dict[str, str] = {}
+    for entry in aug_catalog.values():
+        an = (entry.get("name") or "").strip()
+        ic = entry.get("icon") or ""
+        if an and ic and an not in aug_name_to_icon:
+            aug_name_to_icon[an] = ic
 
     def get_aug_info(aug_id: int) -> tuple[str, str] | None:
         if not aug_id or aug_id in SYSTEM_AUGMENT_IDS:
@@ -389,6 +410,8 @@ def build_report_data() -> dict[str, Any]:
         name = (info.get("name") or "").strip()
         if not name:
             return None
+        if info.get("icon"):
+            aug_name_to_icon[name] = info["icon"]
         return name, info.get("tier", "银色")
 
     def get_item_name(item_id: int) -> str | None:
@@ -535,7 +558,14 @@ def build_report_data() -> dict[str, Any]:
     five_stack_games = 0
     group_total_augments = 0
     group_prismatic_augments = 0
+    group_tier_counts = {"彩色": 0, "金色": 0, "银色": 0}
     group_aug_counter: Counter[tuple[str, str]] = Counter()
+    group_aug_wins: Counter[tuple[str, str]] = Counter()
+    group_aug_combos: Counter[tuple[str, str]] = Counter()
+    group_aug_combo_wins: Counter[tuple[str, str]] = Counter()
+    group_aug_tier_map: dict[str, str] = {}
+    group_dow_games = [0] * 7
+    group_fastest_turret: dict[str, Any] | None = None
     group_total_sec = 0
     group_champs_seen: set[str] = set()
     new_fields_ready = False
@@ -556,6 +586,7 @@ def build_report_data() -> dict[str, Any]:
         if dtime:
             group_hourly[dtime.hour] += 1
             hours_by_day[played_on][dtime.hour] += 1
+            group_dow_games[dtime.weekday()] += 1
         if played_on:
             day_games[played_on] += 1
 
@@ -564,7 +595,7 @@ def build_report_data() -> dict[str, Any]:
         for r in rows:
             if not new_fields_ready and any(r.get(f) is not None for f in NEW_LCU_FIELDS):
                 new_fields_ready = True
-            mem = resolve_member(r.get("name"))
+            mem = resolve_member(r.get("name"), r.get("puuid"))
             if mem:
                 team_members[r.get("team", 100)].append((mem, r))
                 if played_on:
@@ -572,13 +603,39 @@ def build_report_data() -> dict[str, Any]:
                 group_total_sec += dur_sec
                 if r.get("champion"):
                     group_champs_seen.add(r["champion"])
+                row_augs_clean: list[str] = []
+                r_won = int(bool(r.get("won")))
                 for aid in r.get("augments") or []:
                     info = get_aug_info(aid)
                     if info:
                         group_total_augments += 1
                         if info[1] == "彩色":
                             group_prismatic_augments += 1
+                        if info[1] in group_tier_counts:
+                            group_tier_counts[info[1]] += 1
                         group_aug_counter[info] += 1
+                        group_aug_wins[info] += r_won
+                        group_aug_tier_map[info[0]] = info[1]
+                        if info[0] not in row_augs_clean:
+                            row_augs_clean.append(info[0])
+                row_augs_clean.sort()
+                for ai in range(len(row_augs_clean)):
+                    for aj in range(ai + 1, len(row_augs_clean)):
+                        ck = (row_augs_clean[ai], row_augs_clean[aj])
+                        group_aug_combos[ck] += 1
+                        group_aug_combo_wins[ck] += r_won
+
+        ft_sec = m.get("firstTurretKilledTime")
+        if isinstance(ft_sec, (int, float)) and ft_sec >= 30:
+            ft_i = int(round(ft_sec))
+            if group_fastest_turret is None or ft_i < group_fastest_turret["sec"]:
+                all_mems = sorted({mem for members in team_members.values() for mem, _ in members})
+                group_fastest_turret = {
+                    "sec": ft_i,
+                    "text": f"{ft_i // 60}分{ft_i % 60:02d}秒",
+                    "date": played_on,
+                    "players": all_mems,
+                }
 
         # Score both teams if full 10-player scoreboard (skip <5m remakes)
         team_scored_map: dict[int, list[tuple[dict[str, Any], float, float, float]]] = {}
@@ -716,6 +773,7 @@ def build_report_data() -> dict[str, Any]:
         wins = 0
         losses = 0
         total_sec = 0
+        season = {key: Counter() for key in ("all", "wins", "losses")}
         total_k = total_d = total_a = 0
         total_dmg = total_taken = total_heal = total_shield = total_mitigated = total_gold = 0
         champs_counter: Counter[str] = Counter()
@@ -741,6 +799,7 @@ def build_report_data() -> dict[str, Any]:
 
         best_peak_game = None
         dmg_throw_game = None
+        twenty_kill_games = twenty_kill_losses = 0
         latest_night = None
         longest_game = None
         fastest_win = None
@@ -789,11 +848,34 @@ def build_report_data() -> dict[str, Any]:
         best_crit_game = None
         best_living_game = None
 
+        # New micro / ping / keycap / behavior accumulators
+        ping_valid = 0
+        pings_all_in = pings_assist = pings_back = pings_omw = 0
+        spell_valid = 0
+        spell_casts = [0, 0, 0, 0]  # Q, W, E, R
+        open_nexus_comebacks = 0
+        own_turret_kills = 0
+        total_minions = 0
+        total_gold_spent = 0
+        gold_spent_games = 0
+        best_fast_turret = None
+        dow_counts = [0] * 7
+        dow_wins = [0] * 7
+        patch_games: Counter[str] = Counter()
+        patch_wins: Counter[str] = Counter()
+        player_aug_combos: Counter[tuple[str, str]] = Counter()
+        player_aug_combo_wins: Counter[tuple[str, str]] = Counter()
+        chron_entries: list[tuple[int, int, bool, str, int, int]] = []  # (ts_ms, dur_sec, won, date, hour, party_size)
+
         # SVP & Carry stats
         svp_count = carry1_win = carry1_loss = carry2_win = carry2_loss = 0
         best_svp = None
+        player_svp_list: list[dict[str, Any]] = []
         best_carry1_win = None
         best_carry1_loss = None
+        player_carry1_list: list[dict[str, Any]] = []
+        player_penta_games: list[dict[str, Any]] = []
+        player_deaths_list: list[dict[str, Any]] = []
         carry2_partners: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # [w, l]
 
         # Highlights
@@ -828,6 +910,13 @@ def build_report_data() -> dict[str, Any]:
                 monthly_counts[played_on[:7]] += 1
             if dtime:
                 hourly[dtime.hour] += 1
+                dow_counts[dtime.weekday()] += 1
+                dow_wins[dtime.weekday()] += int(won)
+            gv = (m.get("gameVersion") or "").split(".")
+            if len(gv) >= 2 and gv[0].isdigit() and gv[1].isdigit():
+                pkey = f"{gv[0]}.{gv[1]}"
+                patch_games[pkey] += 1
+                patch_wins[pkey] += int(won)
 
             # Win & Lose streaks
             if won:
@@ -853,6 +942,16 @@ def build_report_data() -> dict[str, Any]:
             total_k += k
             total_d += d
             total_a += a
+            splits = (season["all"], season["wins" if won else "losses"])
+            for stats in splits:
+                stats.update(games=1, kills=k, deaths=d, assists=a)
+                if dur_sec > 0:
+                    stats.update(seconds=dur_sec, timed=1)
+                if row:
+                    for field in ("damage", "damageTaken", "gold"):
+                        if row.get(field) is not None:
+                            stats[field] += row[field]
+                            stats[field + "Games"] += 1
 
             if champ:
                 champs_counter[champ] += 1
@@ -898,6 +997,21 @@ def build_report_data() -> dict[str, Any]:
             else:
                 party_dist["big"] += 1
 
+            ts_ms = int(m.get("gameStartTimestamp") or 0)
+            chron_entries.append((ts_ms, dur_sec, won, played_on, dtime.hour if dtime else -1, party_size))
+
+            ft_sec = m.get("firstTurretKilledTime")
+            if won and isinstance(ft_sec, (int, float)) and ft_sec >= 30:
+                ft_i = int(round(ft_sec))
+                if best_fast_turret is None or ft_i < best_fast_turret["sec"]:
+                    best_fast_turret = {
+                        "sec": ft_i,
+                        "text": f"{ft_i // 60}分{ft_i % 60:02d}秒",
+                        "champion": champ,
+                        "portrait": get_portrait(champ),
+                        "date": played_on,
+                    }
+
             # Longest & fastest
             if longest_game is None or dur_sec > longest_game["sec"]:
                 longest_game = {
@@ -941,6 +1055,17 @@ def build_report_data() -> dict[str, Any]:
                     "minutes": dur_sec // 60,
                     "teammates": sorted(teammate_names),
                 }
+            if d >= 16:
+                player_deaths_list.append({
+                    "deaths": d,
+                    "champion": champ,
+                    "portrait": get_portrait(champ),
+                    "kda": kda_str,
+                    "date": played_on,
+                    "won": won,
+                    "minutes": dur_sec // 60,
+                    "teammates": sorted(teammate_names),
+                })
 
             if dtime and 0 <= dtime.hour < 6:
                 score_min = dtime.hour * 60 + dtime.minute
@@ -971,6 +1096,11 @@ def build_report_data() -> dict[str, Any]:
             total_shield += t_shield
             total_mitigated += mitigated
             total_gold += gold
+            total_minions += int(row.get("minions") or 0)
+            gs_val = row.get("goldSpent")
+            if gs_val is not None:
+                total_gold_spent += int(gs_val)
+                gold_spent_games += 1
 
             if dmg >= 100_000:
                 dmg100k += 1
@@ -1015,6 +1145,15 @@ def build_report_data() -> dict[str, Any]:
 
             if pris_in_game >= 3:
                 pris3 += 1
+            uniq_g_augs = sorted({g["name"] for g in game_augs})
+            for ai in range(len(uniq_g_augs)):
+                for aj in range(ai + 1, len(uniq_g_augs)):
+                    ck = (uniq_g_augs[ai], uniq_g_augs[aj])
+                    player_aug_combos[ck] += 1
+                    player_aug_combo_wins[ck] += int(won)
+            if k >= 20:
+                twenty_kill_games += 1
+                twenty_kill_losses += int(not won)
             if (not won) and (dmg >= 60_000 or k >= 18):
                 tcand = (dmg, k)
                 if dmg_throw_game is None or tcand > dmg_throw_game["_rank"]:
@@ -1083,15 +1222,20 @@ def build_report_data() -> dict[str, Any]:
                 quadras += qk
                 triples += tk
                 if pk > 0:
-                    all_group_pentas.append({
+                    penta_obj = {
                         "player": pname,
                         "champion": champ,
                         "portrait": get_portrait(champ),
                         "kda": kda_str,
+                        "kills": k,
+                        "damage": dmg,
                         "date": played_on,
                         "count": pk,
+                        "won": won,
                         "teammates": sorted(teammate_names),
-                    })
+                    }
+                    all_group_pentas.append(penta_obj)
+                    player_penta_games.append(penta_obj)
                 sp = int(row.get("largestKillingSpree") or 0)
                 if sp > max_spree:
                     max_spree = sp
@@ -1117,9 +1261,24 @@ def build_report_data() -> dict[str, Any]:
                 flash_multikills += int(row.get("multikillsAfterAggressiveFlash") or 0)
                 knock_into_team += int(row.get("knockEnemyIntoTeamAndKill") or 0)
                 turret_kills += int(row.get("killsNearEnemyTurret") or 0)
+                own_turret_kills += int(row.get("killsUnderOwnTurret") or 0)
                 flawless_aces += int(row.get("flawlessAces") or 0)
                 first_bloods += 1 if row.get("firstBloodKill") else 0
                 took_large_dmg_survived += int(row.get("tookLargeDamageSurvived") or 0)
+                if row.get("hadOpenNexus"):
+                    open_nexus_comebacks += 1
+                if any(row.get(pf) is not None for pf in ("enemyMissingPings", "onMyWayPings", "assistMePings", "getBackPings", "allInPings")):
+                    ping_valid += 1
+                    pings_all_in += int(row.get("allInPings") or 0)
+                    pings_assist += int(row.get("assistMePings") or 0)
+                    pings_back += int(row.get("getBackPings") or 0)
+                    pings_omw += int(row.get("onMyWayPings") or 0)
+                if any(row.get(sf) is not None for sf in ("spell1Casts", "spell2Casts", "spell3Casts", "spell4Casts")):
+                    spell_valid += 1
+                    spell_casts[0] += int(row.get("spell1Casts") or 0)
+                    spell_casts[1] += int(row.get("spell2Casts") or 0)
+                    spell_casts[2] += int(row.get("spell3Casts") or 0)
+                    spell_casts[3] += int(row.get("spell4Casts") or 0)
 
             # SVP / Carry1 / Carry2 / Stealth win
             t_scored = match_scores.get(mid, {}).get(my_team)
@@ -1142,6 +1301,8 @@ def build_report_data() -> dict[str, Any]:
                         my_score, my_dsh, my_kp = sc, dsh, kp_v
                         break
                 if my_idx is not None:
+                    for stats in splits:
+                        stats.update(scored=1, participation=my_kp, damageShare=my_dsh)
                     # Stealth win: won with <= 45% KP and <= 14% team damage
                     if won and my_kp <= 0.45 and my_dsh <= 0.14:
                         stealth_wins += 1
@@ -1195,6 +1356,7 @@ def build_report_data() -> dict[str, Any]:
 
                     if not won and my_idx == 0:
                         svp_count += 1
+                        player_svp_list.append(entry_obj)
                         if best_svp is None or my_score > best_svp["score"]:
                             best_svp = entry_obj
                         all_group_svps.append({
@@ -1212,6 +1374,7 @@ def build_report_data() -> dict[str, Any]:
                         })
 
                     if is_1v9:
+                        player_carry1_list.append(entry_obj)
                         if won:
                             carry1_win += 1
                             if best_carry1_win is None or my_score > best_carry1_win["score"]:
@@ -1272,7 +1435,7 @@ def build_report_data() -> dict[str, Any]:
                 "winRate": round(champ_wins[c] / cnt * 100, 1),
                 "kda": f"{champ_kda[c][0]/cnt:.1f}/{champ_kda[c][1]/cnt:.1f}/{champ_kda[c][2]/cnt:.1f}",
             }
-            for c, cnt in champs_counter.most_common(3)
+            for c, cnt in champs_counter.most_common(5)
         ]
 
         ace_candidates = [
@@ -1283,7 +1446,7 @@ def build_report_data() -> dict[str, Any]:
         ace_candidates.sort(key=lambda x: (-x[3], -x[1]))
         ace_champs = [
             {"name": c, "portrait": get_portrait(c), "games": cnt, "wins": w, "winRate": round(wr, 1)}
-            for c, cnt, w, wr in ace_candidates[:2]
+            for c, cnt, w, wr in ace_candidates[:3]
         ]
 
         bh_candidates = sorted(ace_candidates, key=lambda x: (x[3], -x[1]))
@@ -1296,7 +1459,7 @@ def build_report_data() -> dict[str, Any]:
                 "winRate": round(wr, 1),
                 "kda": f"{champ_kda[c][0]/cnt:.1f}/{champ_kda[c][1]/cnt:.1f}/{champ_kda[c][2]/cnt:.1f}",
             }
-            for c, cnt, w, wr in bh_candidates[:2]
+            for c, cnt, w, wr in bh_candidates[:3]
         ]
         for bh in black_hole_champs:
             if bh["games"] >= 15 and bh["winRate"] < 46:
@@ -1320,7 +1483,7 @@ def build_report_data() -> dict[str, Any]:
                 "games": cnt,
                 "kda": f"{champ_kda[c][0]/cnt:.1f}/{champ_kda[c][1]/cnt:.1f}/{champ_kda[c][2]/cnt:.1f}",
             }
-            for c, cnt in unbeaten_candidates[:2]
+            for c, cnt in unbeaten_candidates[:4]
         ]
 
         nemesis_champs = [
@@ -1330,7 +1493,7 @@ def build_report_data() -> dict[str, Any]:
                 "games": cnt,
                 "winRate": round(nemesis_wins[c] / cnt * 100, 1),
             }
-            for c, cnt in nemesis_games.most_common(3)
+            for c, cnt in nemesis_games.most_common(5)
         ]
 
         role_total = sum(role_weights.values()) or 1.0
@@ -1387,7 +1550,7 @@ def build_report_data() -> dict[str, Any]:
         sig_item_list.sort(key=lambda x: (-x[0], -x[1]))
         sig_items = [
             {"name": n, "count": c, "winRate": round(item_wins[n] / c * 100, 1), "ratio": r}
-            for r, c, n in sig_item_list[:2]
+            for r, c, n in sig_item_list[:3]
         ]
 
         # Buddies (derived from deduplicated group pair_stats so A<->B is always symmetric)
@@ -1410,11 +1573,11 @@ def build_report_data() -> dict[str, Any]:
                     "winRate": round(ps["sameWins"] / ps["sameGames"] * 100, 1),
                 }
             )
-        top_buddies = sorted(buddy_rows, key=lambda x: (-x["games"], -x["winRate"]))[:3]
+        top_buddies = sorted(buddy_rows, key=lambda x: (-x["games"], -x["winRate"]))[:5]
         best_wr_buddies = sorted(
             [b for b in buddy_rows if b["games"] >= 20],
             key=lambda x: (-x["winRate"], -x["games"]),
-        )[:2]
+        )[:3]
         worst_wr_candidates = sorted(
             [b for b in buddy_rows if b["games"] >= 20],
             key=lambda x: (x["winRate"], -x["games"]),
@@ -1478,6 +1641,214 @@ def build_report_data() -> dict[str, Any]:
             "flawlessAces": flawless_aces,
             "firstBloods": first_bloods,
             "tookLargeDmgSurvived": took_large_dmg_survived,
+            "pentaGames": sorted(player_penta_games, key=lambda x: (-x["count"], -x["kills"], x["date"])),
+        }
+
+        # Day-of-week distribution
+        dow_labels = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+        day_of_week = [
+            {
+                "day": dow_labels[i],
+                "games": dow_counts[i],
+                "winRate": round(dow_wins[i] / dow_counts[i] * 100, 1) if dow_counts[i] else 0.0,
+            }
+            for i in range(7)
+        ]
+
+        # Patch adaptation curve (chronological by version tuple)
+        def _patch_sort_key(pv: str) -> tuple[int, int]:
+            parts = pv.split(".")
+            return (int(parts[0]), int(parts[1]))
+
+        patches_out = [
+            {
+                "patch": pv,
+                "games": patch_games[pv],
+                "winRate": round(patch_wins[pv] / patch_games[pv] * 100, 1) if patch_games[pv] else 0.0,
+            }
+            for pv in sorted(patch_games.keys(), key=_patch_sort_key)
+            if patch_games[pv] >= 8
+        ]
+
+        # Behavioral psychology & session analysis
+        chron_valid = [e for e in chron_entries if e[0] > 0]
+        chron_valid.sort(key=lambda x: x[0])
+        sessions_list: list[list[tuple[int, int, bool, str, int, int]]] = []
+        for ent in chron_valid:
+            if not sessions_list:
+                sessions_list.append([ent])
+            else:
+                prev_end = sessions_list[-1][-1][0] + sessions_list[-1][-1][1] * 1000
+                gap_min = (ent[0] - prev_end) / 60000.0
+                if gap_min > 60:
+                    sessions_list.append([ent])
+                else:
+                    sessions_list[-1].append(ent)
+        max_sess = max(sessions_list, key=len) if sessions_list else []
+        max_sess_hours = round(sum(x[1] for x in max_sess) / 3600.0, 1) if max_sess else 0.0
+        multi_sess = [s for s in sessions_list if len(s) >= 2]
+        end_win_cnt = sum(1 for s in multi_sess if s[-1][2])
+        win_and_sleep_rate = round(end_win_cnt / max(len(multi_sess), 1) * 100, 1)
+
+        solo_e = [e for e in chron_entries if e[5] == 1]
+        party_e = [e for e in chron_entries if e[5] >= 2]
+        solo_wr = round(sum(1 for e in solo_e if e[2]) / max(len(solo_e), 1) * 100, 1) if solo_e else 0.0
+        party_wr = round(sum(1 for e in party_e if e[2]) / max(len(party_e), 1) * 100, 1) if party_e else 0.0
+        party_delta = round(party_wr - solo_wr, 1) if (solo_e and party_e) else 0.0
+
+        night_e = [e for e in chron_entries if 0 <= e[4] <= 5]
+        day_e = [e for e in chron_entries if e[4] >= 6]
+        night_wr = round(sum(1 for e in night_e if e[2]) / max(len(night_e), 1) * 100, 1) if night_e else 0.0
+        day_wr = round(sum(1 for e in day_e if e[2]) / max(len(day_e), 1) * 100, 1) if day_e else 0.0
+        night_delta = round(night_wr - day_wr, 1) if (len(night_e) >= 15 and day_e) else 0.0
+
+        a2l_g = a2l_w = 0
+        for idx_c in range(2, len(chron_entries)):
+            if (not chron_entries[idx_c - 1][2]) and (not chron_entries[idx_c - 2][2]):
+                a2l_g += 1
+                a2l_w += int(chron_entries[idx_c][2])
+        after_2l_wr = round(a2l_w / max(a2l_g, 1) * 100, 1) if a2l_g else 0.0
+
+        if party_delta >= 4.0 and len(solo_e) >= 40:
+            psych_tag = "黑店光环车头"
+        elif party_delta <= -3.0 and len(solo_e) >= 40:
+            psych_tag = "一开黑就整活"
+        elif len(night_e) >= 50 and night_delta >= 3.0:
+            psych_tag = "越熬夜越清醒"
+        elif len(night_e) >= 50 and night_delta <= -4.0:
+            psych_tag = "深夜掉电预警"
+        elif after_2l_wr >= 55.0:
+            psych_tag = "连败止损冷静派"
+        else:
+            psych_tag = "赢一把就睡党"
+
+        sessions_out = {
+            "count": len(sessions_list),
+            "multiSessions": len(multi_sess),
+            "maxStreakGames": len(max_sess),
+            "maxStreakDate": max_sess[0][3] if max_sess else "",
+            "maxStreakHours": max_sess_hours,
+            "winAndSleepRate": win_and_sleep_rate,
+            "soloGames": len(solo_e),
+            "soloWinRate": solo_wr,
+            "partyGames": len(party_e),
+            "partyWinRate": party_wr,
+            "partyDelta": party_delta,
+            "nightGames": len(night_e),
+            "nightWinRate": night_wr,
+            "dayWinRate": day_wr,
+            "nightDelta": night_delta,
+            "after2LossGames": a2l_g,
+            "after2LossWinRate": after_2l_wr,
+            "psychologyTag": psych_tag,
+        }
+
+        # Per-player 2-augment combos
+        p_combo_top = [
+            {
+                "a": a_n,
+                "tierA": aug_tier.get(a_n, "银色"),
+                "b": b_n,
+                "tierB": aug_tier.get(b_n, "银色"),
+                "games": cnt,
+                "winRate": round(player_aug_combo_wins[(a_n, b_n)] / cnt * 100, 1),
+            }
+            for (a_n, b_n), cnt in player_aug_combos.most_common(4)
+            if cnt >= 2
+        ]
+        p_combo_best_cands = [
+            (player_aug_combo_wins[k] / cnt * 100, cnt, k)
+            for k, cnt in player_aug_combos.items()
+            if cnt >= 5
+        ]
+        if len(p_combo_best_cands) < 2:
+            p_combo_best_cands = [
+                (player_aug_combo_wins[k] / cnt * 100, cnt, k)
+                for k, cnt in player_aug_combos.items()
+                if cnt >= 3
+            ]
+        p_combo_best_cands.sort(key=lambda x: (-x[0], -x[1]))
+        p_combo_best = [
+            {
+                "a": k[0],
+                "tierA": aug_tier.get(k[0], "银色"),
+                "b": k[1],
+                "tierB": aug_tier.get(k[1], "银色"),
+                "games": cnt,
+                "winRate": round(wr, 1),
+            }
+            for wr, cnt, k in p_combo_best_cands[:2]
+        ]
+
+        # 5-Ping personality
+        ping_total = missing_pings + pings_omw + pings_assist + pings_back + pings_all_in
+        if ping_total > 0:
+            miss_r = missing_pings / ping_total
+            omw_r = pings_omw / ping_total
+            back_r = pings_back / ping_total
+            assist_r = pings_assist / ping_total
+            if miss_r >= 0.72:
+                ping_persona = "纯血问号战神"
+            elif omw_r >= 0.42:
+                ping_persona = "靠谱带队指挥"
+            elif back_r >= 0.14:
+                ping_persona = "理性撤退警报器"
+            elif assist_r >= 0.18:
+                ping_persona = "摇人开团呼叫官"
+            else:
+                ping_persona = "深渊信号气氛组"
+        else:
+            ping_persona = "沉默寡言孤狼"
+        ping_profile = {
+            "validGames": ping_valid,
+            "total": ping_total,
+            "perGame": round(ping_total / max(ping_valid, 1), 1),
+            "missing": missing_pings,
+            "onMyWay": pings_omw,
+            "assist": pings_assist,
+            "getBack": pings_back,
+            "allIn": pings_all_in,
+            "persona": ping_persona,
+        }
+
+        # Q / W / E / R keycap wear
+        spell_tot = sum(spell_casts)
+        keycaps = {
+            "validGames": spell_valid,
+            "total": spell_tot,
+            "perGame": round(spell_tot / max(spell_valid, 1)),
+            "keys": [
+                {
+                    "key": lbl,
+                    "count": spell_casts[i],
+                    "pct": round(spell_casts[i] / max(spell_tot, 1) * 100, 1),
+                }
+                for i, lbl in enumerate(("Q", "W", "E", "R"))
+            ],
+        }
+
+        # Turret aggression, open-nexus comebacks, CS & unspent gold
+        dive_ratio = round(turret_kills / max(own_turret_kills, 1), 2) if epic_valid else 0.0
+        if dive_ratio >= 0.92:
+            turret_persona = "血性越塔狂魔"
+        elif dive_ratio >= 0.80:
+            turret_persona = "积极压塔先锋"
+        elif dive_ratio >= 0.60:
+            turret_persona = "稳健拉扯大师"
+        else:
+            turret_persona = "塔下防卫保安"
+        unspent_gold = max(0, total_gold - total_gold_spent) if gold_spent_games else 0
+        micro_extras = {
+            "openNexusComebacks": open_nexus_comebacks,
+            "enemyTurretKills": turret_kills,
+            "ownTurretKills": own_turret_kills,
+            "diveRatio": dive_ratio,
+            "turretPersona": turret_persona,
+            "totalCs": total_minions,
+            "avgCs": round(total_minions / max(games, 1), 1),
+            "avgUnspentGold": round(unspent_gold / max(gold_spent_games, 1)) if gold_spent_games else 0,
+            "unspentGoldPct": round(unspent_gold / max(total_gold, 1) * 100, 1) if gold_spent_games else 0.0,
+            "bestFastTurret": best_fast_turret,
         }
 
         players_out.append({
@@ -1490,6 +1861,7 @@ def build_report_data() -> dict[str, Any]:
             "dateRange": date_range,
             "games": games,
             "hours": hours,
+            "season": season,
             "uniqueChamps": len(champs_counter),
             "totalTakedowns": total_k + total_a,
             "deaths": total_d,
@@ -1513,6 +1885,13 @@ def build_report_data() -> dict[str, Any]:
             "maxWinStreak": max_streak,
             "monthly": [{"month": mo, "games": monthly_counts[mo]} for mo in sorted(monthly_counts.keys())],
             "hourly": hourly,
+            "dayOfWeek": day_of_week,
+            "patches": patches_out,
+            "sessions": sessions_out,
+            "augCombos": {"top": p_combo_top, "best": p_combo_best},
+            "pingProfile": ping_profile,
+            "keycaps": keycaps,
+            "microExtras": micro_extras,
             "topChamps": top_champs,
             "aceChamps": ace_champs,
             "unbeatenChamps": unbeaten_champs,
@@ -1537,9 +1916,11 @@ def build_report_data() -> dict[str, Any]:
                 "carry2Win": carry2_win,
                 "carry2Loss": carry2_loss,
                 "bestSvp": best_svp,
+                "topSvps": sorted(player_svp_list, key=lambda x: (-x["score"], -x["damage"]))[:3],
                 "bestCarry1Win": best_carry1_win,
                 "bestCarry1Loss": best_carry1_loss,
-                "carry2Partners": c2_list[:2],
+                "topCarry1": sorted(player_carry1_list, key=lambda x: (-int(x["won"]), -x["score"], -x["damage"]))[:2],
+                "carry2Partners": c2_list[:3],
             },
             "tierCounts": tier_counts,
             "gamblePicks": gamble_picks,
@@ -1555,9 +1936,14 @@ def build_report_data() -> dict[str, Any]:
                 "ccPerGame": round(hd_cc_sec / max(hd_valid, 1), 1),
             },
             "bloopers": {
+                "twentyKillGames": twenty_kill_games,
+                "twentyKillLosses": twenty_kill_losses,
+                "twentyDeathGames": sum(g["deaths"] >= 20 for g in player_deaths_list),
+                "twentyDeathWins": sum(g["deaths"] >= 20 and g["won"] for g in player_deaths_list),
                 "maxLoseStreak": max_lose_streak,
                 "blackHoleChamps": black_hole_champs,
                 "mostDeathsGame": most_deaths_game,
+                "topDeathsGames": sorted(player_deaths_list, key=lambda x: (-x["deaths"], x["date"]))[:3] or ([most_deaths_game] if most_deaths_game else []),
                 "fastestLoss": fastest_loss,
                 "dmgThrowGame": dmg_throw_game,
                 "zeroKillWin": zero_kill_win,
@@ -1582,7 +1968,7 @@ def build_report_data() -> dict[str, Any]:
         cands.sort(key=lambda x: (-x["games"], -x["winRate"]))
         classic_squads.extend(cands[:2])
 
-    # Top group SVP (dedupe by player, top 4)
+    # Top group SVP (dedupe by player, include ALL 14 players' best SVP!)
     all_group_svps.sort(key=lambda x: (-x["score"], -x["dmg"]))
     top_group_svp = []
     seen_svp_players: set[str] = set()
@@ -1590,8 +1976,6 @@ def build_report_data() -> dict[str, Any]:
         if item["player"] not in seen_svp_players:
             seen_svp_players.add(item["player"])
             top_group_svp.append(item)
-            if len(top_group_svp) >= 4:
-                break
 
     # Format pairs for Duo Bond Detector & Constellation Graph
     pairs_out = []
@@ -1662,21 +2046,44 @@ def build_report_data() -> dict[str, Any]:
             ],
         }
 
-    # Group bloopers / comedy highlights
+    # Group bloopers / comedy highlights (expanded with deduped multi-match lists)
     all_group_deaths.sort(key=lambda x: (-x["deaths"], x["date"]))
     all_group_fast_losses.sort(key=lambda x: (x["sec"], x["date"]))
     all_group_dmg_throws.sort(key=lambda x: (-x["damage"], -x["kills"]))
     all_group_blackholes.sort(key=lambda x: (x["winRate"], -x["games"]))
-    worst_lose_player = max(players_out, key=lambda p: p["bloopers"]["maxLoseStreak"]["count"])
+
+    def _dedupe_by_player(items: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+        out, seen = [], set()
+        for it in items:
+            if it["player"] not in seen:
+                seen.add(it["player"])
+                out.append(it)
+                if len(out) >= limit:
+                    break
+        return out
+
+    lose_ranked = sorted(players_out, key=lambda p: (-p["bloopers"]["maxLoseStreak"]["count"], p["name"]))
+    hoarder_ranked = sorted(players_out, key=lambda p: (-p["microExtras"]["avgUnspentGold"], p["name"]))
     group_bloopers = {
-        "topDeaths": all_group_deaths[:3],
+        "topDeaths": all_group_deaths[:6],
         "fastestLoss": all_group_fast_losses[0] if all_group_fast_losses else None,
+        "topFastLosses": _dedupe_by_player(all_group_fast_losses, 3),
         "topDmgThrow": all_group_dmg_throws[0] if all_group_dmg_throws else None,
+        "topDmgThrows": _dedupe_by_player(all_group_dmg_throws, 3),
         "topBlackHole": all_group_blackholes[0] if all_group_blackholes else None,
+        "topBlackHoles": _dedupe_by_player(all_group_blackholes, 4),
         "longestLoseStreak": {
-            "player": worst_lose_player["name"],
-            **worst_lose_player["bloopers"]["maxLoseStreak"],
+            "player": lose_ranked[0]["name"],
+            **lose_ranked[0]["bloopers"]["maxLoseStreak"],
         },
+        "topLoseStreaks": [
+            {"player": p["name"], **p["bloopers"]["maxLoseStreak"]}
+            for p in lose_ranked[:3]
+        ],
+        "topHoarders": [
+            {"player": p["name"], "value": p["microExtras"]["avgUnspentGold"], "pct": p["microExtras"]["unspentGoldPct"]}
+            for p in hoarder_ranked[:3]
+        ],
     }
 
     # Group warm guardians
@@ -1705,7 +2112,9 @@ def build_report_data() -> dict[str, Any]:
         epic_moments = {
             "totalPentas": sum(p["epicStats"]["pentas"] for p in players_out),
             "totalQuadras": sum(p["epicStats"]["quadras"] for p in players_out),
-            "pentas": sorted(all_group_pentas, key=lambda x: x["date"], reverse=True)[:6],
+            "totalFlawlessAces": sum(p["epicStats"]["flawlessAces"] for p in players_out),
+            "totalOpenNexusComebacks": sum(p["microExtras"]["openNexusComebacks"] for p in players_out),
+            "pentas": sorted(all_group_pentas, key=lambda x: (-x["count"], -x["kills"], x["date"]))[:6],
             "pingKing": {"player": ping_king["name"], "value": ping_king["epicStats"]["missingPings"]},
             "clutchKing": {"player": clutch_king["name"], "value": clutch_king["epicStats"]["singleDigitHp"]},
             "lifesaver": {"player": lifesaver["name"], "value": lifesaver["epicStats"]["saveAlly"]},
@@ -1717,13 +2126,153 @@ def build_report_data() -> dict[str, Any]:
         }
 
     group_top_augs = [
-        {"name": name, "count": cnt, "tier": tier}
+        {
+            "name": name,
+            "count": cnt,
+            "tier": tier,
+            "winRate": round(group_aug_wins[(name, tier)] / cnt * 100, 1),
+            "share": round(cnt / max(group_total_augments, 1) * 100, 2),
+        }
         for (name, tier), cnt in group_aug_counter.most_common(6)
     ]
 
+    # Group 2-augment synergy combos (Top 6 each for 2x3 desktop grid!)
+    combo_best_cands = [
+        (group_aug_combo_wins[k] / cnt * 100, cnt, k)
+        for k, cnt in group_aug_combos.items()
+        if cnt >= 30
+    ]
+    combo_best_cands.sort(key=lambda x: (-x[0], -x[1]))
+    group_best_combos = [
+        {
+            "a": k[0],
+            "tierA": group_aug_tier_map.get(k[0], "银色"),
+            "b": k[1],
+            "tierB": group_aug_tier_map.get(k[1], "银色"),
+            "games": cnt,
+            "winRate": round(wr, 1),
+        }
+        for wr, cnt, k in combo_best_cands[:6]
+    ]
+    group_most_combos = [
+        {
+            "a": k[0],
+            "tierA": group_aug_tier_map.get(k[0], "银色"),
+            "b": k[1],
+            "tierB": group_aug_tier_map.get(k[1], "银色"),
+            "games": cnt,
+            "winRate": round(group_aug_combo_wins[k] / cnt * 100, 1),
+        }
+        for k, cnt in group_aug_combos.most_common(6)
+    ]
+    trap_cands = [
+        (cnt, group_aug_combo_wins[k] / cnt * 100, k)
+        for k, cnt in group_aug_combos.items()
+        if cnt >= 40 and (group_aug_combo_wins[k] / cnt) < 0.49
+    ]
+    trap_cands.sort(key=lambda x: (-x[0], x[1]))
+    group_gamble_trap = (
+        {
+            "a": trap_cands[0][2][0],
+            "tierA": group_aug_tier_map.get(trap_cands[0][2][0], "银色"),
+            "b": trap_cands[0][2][1],
+            "tierB": group_aug_tier_map.get(trap_cands[0][2][1], "银色"),
+            "games": trap_cands[0][0],
+            "winRate": round(trap_cands[0][1], 1),
+        }
+        if trap_cands
+        else None
+    )
+
+    # Group fun & behavioral leaderboards
+    comeback_king = max(players_out, key=lambda p: p["microExtras"]["openNexusComebacks"])
+    dive_king = max(players_out, key=lambda p: p["microExtras"]["diveRatio"])
+    cs_king = max(players_out, key=lambda p: p["microExtras"]["avgCs"])
+    hoarder_king = max(players_out, key=lambda p: p["microExtras"]["avgUnspentGold"])
+    marathon_king = max(players_out, key=lambda p: p["sessions"]["maxStreakGames"])
+    flawless_king = max(players_out, key=lambda p: p["epicStats"]["flawlessAces"])
+    fb_king = max(players_out, key=lambda p: p["epicStats"]["firstBloods"])
+    omw_king = max(players_out, key=lambda p: p["pingProfile"]["onMyWay"])
+    back_king = max(players_out, key=lambda p: p["pingProfile"]["getBack"])
+    party_cands = [p for p in players_out if p["sessions"]["soloGames"] >= 40]
+    party_buff_king = max(party_cands, key=lambda p: p["sessions"]["partyDelta"]) if party_cands else players_out[0]
+    solo_rebel_king = min(party_cands, key=lambda p: p["sessions"]["partyDelta"]) if party_cands else players_out[0]
+    win_sleep_avg = round(sum(p["sessions"]["winAndSleepRate"] for p in players_out) / max(len(players_out), 1), 1)
+    marathon_ranked = sorted(players_out, key=lambda p: (-p["sessions"]["maxStreakGames"], p["name"]))
+    fun_records = {
+        "comebackKing": {"player": comeback_king["name"], "value": comeback_king["microExtras"]["openNexusComebacks"]},
+        "diveKing": {"player": dive_king["name"], "value": dive_king["microExtras"]["diveRatio"]},
+        "csKing": {"player": cs_king["name"], "value": cs_king["microExtras"]["avgCs"]},
+        "hoarderKing": {"player": hoarder_king["name"], "value": hoarder_king["microExtras"]["avgUnspentGold"], "pct": hoarder_king["microExtras"]["unspentGoldPct"]},
+        "marathonKing": {"player": marathon_king["name"], "value": marathon_king["sessions"]["maxStreakGames"], "date": marathon_king["sessions"]["maxStreakDate"]},
+        "topMarathons": [{"player": p["name"], "value": p["sessions"]["maxStreakGames"], "date": p["sessions"]["maxStreakDate"], "hours": p["sessions"]["maxStreakHours"]} for p in marathon_ranked[:3]],
+        "flawlessKing": {"player": flawless_king["name"], "value": flawless_king["epicStats"]["flawlessAces"]},
+        "firstBloodKing": {"player": fb_king["name"], "value": fb_king["epicStats"]["firstBloods"]},
+        "omwKing": {"player": omw_king["name"], "value": omw_king["pingProfile"]["onMyWay"]},
+        "backKing": {"player": back_king["name"], "value": back_king["pingProfile"]["getBack"]},
+        "partyBuffKing": {"player": party_buff_king["name"], "delta": party_buff_king["sessions"]["partyDelta"], "soloWr": party_buff_king["sessions"]["soloWinRate"], "partyWr": party_buff_king["sessions"]["partyWinRate"]},
+        "soloRebelKing": {"player": solo_rebel_king["name"], "delta": solo_rebel_king["sessions"]["partyDelta"], "soloWr": solo_rebel_king["sessions"]["soloWinRate"], "partyWr": solo_rebel_king["sessions"]["partyWinRate"]},
+        "winSleepAvg": win_sleep_avg,
+    }
+    group_dow = [
+        {"day": lbl, "games": group_dow_games[i]}
+        for i, lbl in enumerate(["周一", "周二", "周三", "周四", "周五", "周六", "周日"])
+    ]
+
+    # Collect and base64-encode only the augment icons actually rendered in the report
+    used_aug_names: set[str] = set()
+    for a in group_top_augs:
+        used_aug_names.add(a["name"])
+    for c in group_best_combos + group_most_combos:
+        used_aug_names.add(c["a"])
+        used_aug_names.add(c["b"])
+    if group_gamble_trap:
+        used_aug_names.add(group_gamble_trap["a"])
+        used_aug_names.add(group_gamble_trap["b"])
+    for p in players_out:
+        for k in ("topAugs", "sigAugs", "luckyAugs", "topPris"):
+            for a in p.get(k) or []:
+                used_aug_names.add(a["name"])
+        for k in ("top", "best"):
+            for c in (p.get("augCombos") or {}).get(k) or []:
+                used_aug_names.add(c["a"])
+                used_aug_names.add(c["b"])
+        bpg = p.get("bestPeakGame")
+        if bpg:
+            for a in bpg.get("augments") or []:
+                used_aug_names.add(a["name"])
+
+    aug_icon_files: dict[str, str] = {}
+    aug_icon_ref: dict[str, str] = {}
+    for aname in sorted(used_aug_names):
+        fname = aug_name_to_icon.get(aname)
+        if not fname:
+            continue
+        fpath = AUGMENT_ICONS_DIR / fname
+        if not fpath.exists():
+            continue
+        aug_icon_ref[aname] = fname
+        if fname not in aug_icon_files:
+            aug_icon_files[fname] = base64.b64encode(fpath.read_bytes()).decode("ascii")
+
+    def core_item(iid):
+        name = get_item_name(iid)
+        return name if is_core_item(name) else None
+
+    stories, community = build_stories(
+        player_matches, resolve_member, lambda c: champ_roles.get(get_portrait(c), []),
+        get_aug_info, core_item, match_duration_sec, match_datetime,
+    )
+    for player in players_out:
+        player["stories"] = stories[player["id"]]
+
     return {
         "generatedAt": dt.datetime.now(tz=TZ_CN).strftime("%Y-%m-%d"),
+        "augIconFiles": aug_icon_files,
+        "augIconRef": aug_icon_ref,
+        "storyPortraits": portraits,
         "group": {
+            "community": community,
             "playerCount": len(players_out),
             "uniqueGames": len(unique_matches),
             "totalHours": round(group_total_sec / 3600.0),
@@ -1732,9 +2281,18 @@ def build_report_data() -> dict[str, Any]:
             "uniqueChamps": len(group_champs_seen),
             "totalAugments": group_total_augments,
             "prismaticAugments": group_prismatic_augments,
+            "tierCounts": group_tier_counts,
             "busiestDay": busiest_day,
             "hourly": group_hourly,
+            "dayOfWeek": group_dow,
             "topAugs": group_top_augs,
+            "topAugCombos": {
+                "best": group_best_combos,
+                "most": group_most_combos,
+                "gambleTrap": group_gamble_trap,
+            },
+            "fastestFirstTurret": group_fastest_turret,
+            "funRecords": fun_records,
             "totalDamage": group_total_damage,
             "totalTeammateHeal": group_total_heal,
             "totalTeammateShield": group_total_shield,
@@ -1762,6 +2320,27 @@ def build_report_data() -> dict[str, Any]:
     }
 
 
+def render_report(payload: str, *, collection: bool = False) -> str:
+    def asset(filename: str) -> str:
+        return TEMPLATE_PATH.with_name(filename).read_text(encoding="utf-8")
+
+    template = asset(TEMPLATE_PATH.name)
+    if "__REPORT_DATA_JSON__" not in template:
+        raise ValueError("Missing annual report data placeholder")
+    template = template.replace("/* ANNUAL_STORIES */", asset("annual_stories.js"), 1)
+    if collection:
+        template = template.replace("/* COLLECTION_CSS */", asset("collector_pages.css") + asset("collection.css"))
+        portraits = {
+            path.name: "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+            for path in sorted((ROOT / "app/public/champions").glob("*.png"))
+            if f'"{path.name}"' in payload
+        }
+        script = "const bookPortraits=" + json.dumps(portraits) + ";\n"
+        template = template.replace("/* COLLECTION_JS */", script + asset("collector_pages.js") + asset("collection.js"))
+        template = template.replace("<title>", "<title>海克斯典藏册 · ", 1)
+    return template.replace("__REPORT_DATA_JSON__", payload, 1)
+
+
 def main() -> None:
     print("Aggregating Hextech ARAM snapshots...")
     data = build_report_data()
@@ -1771,19 +2350,12 @@ def main() -> None:
         f"{len(g['pairs'])} player pairs, newFieldsReady={g['newFieldsReady']}"
     )
 
-    if not TEMPLATE_PATH.exists():
-        raise FileNotFoundError(f"Missing template: {TEMPLATE_PATH}")
-
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    marker = "__REPORT_DATA_JSON__"
-    if marker not in template:
-        raise ValueError(f"Template missing {marker} placeholder")
-
-    html = template.replace(marker, payload, 1)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated {OUTPUT_PATH} ({len(html):,} chars)")
+    for path in (OUTPUT_PATH, COLLECTION_PATH):
+        html = render_report(payload, collection=path == COLLECTION_PATH)
+        path.write_text(html, encoding="utf-8")
+        print(f"Generated {path} ({len(html):,} chars)")
 
 
 if __name__ == "__main__":

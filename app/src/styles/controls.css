@@ -3,6 +3,12 @@
 
 html { scrollbar-color: var(--line-strong) var(--page-bg); scrollbar-width: thin; scroll-padding-block: 114px 42px; }
 body { background: var(--page-bg); color: var(--color-ink); }
+:root:not([data-theme="light"]) body {
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(10, 200, 185, 0.10), transparent 62%),
+    radial-gradient(ellipse 55% 40% at 100% 100%, rgba(200, 170, 110, 0.08), transparent 58%);
+  background-attachment: fixed;
+}
 h1, h2, h3, strong { font-weight: 600; }
 h1 { font-size: 18px; }
 h2 { font-size: 15px; }
@@ -34,7 +40,7 @@ button:disabled, input:disabled { cursor: not-allowed; color: var(--disabled); }
 :where(.button-ghost, .button-outline, .toolbar nav button, .rail nav button):hover:enabled:not([aria-current="page"], [aria-pressed="true"]) { background: var(--hover); color: var(--color-ink); }
 :is(.ui-button, :is(.toolbar, .rail) nav button, .select-options button, .select-trigger, .range-trigger):active:enabled { background: var(--pressed); }
 :is(.toolbar, .rail) nav button[aria-current="page"], .ui-button[aria-pressed="true"] {
-  background: var(--accent-surface); color: var(--selected); font-weight: 600;
+  background: var(--accent-surface); color: var(--selected); border-color: var(--accent-line); font-weight: 600;
 }
 .ui-button.button-primary { background: var(--primary); color: var(--primary-ink); font-weight: 600; }
 .ui-button.button-primary:hover:enabled { background: var(--primary-hover); color: var(--primary-ink); }

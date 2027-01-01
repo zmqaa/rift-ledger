@@ -1,0 +1,116 @@
+<style>
+/* OPENING_STYLES */
+</style>
+<script>
+const selectCollectionPanel=(i,k)=>parent.selectPanel(i,k);
+(function mount(){
+/* OPENING_RENDERER */
+function draw(i){
+ folio.innerHTML=`<article><header><span>◇　RIFT LEDGER　/　2026</span><button onclick="document.getElementById('openDrawerBtn').click()">群友总览 ⌄</button></header>
+ ${collectionOpening(i,panels)}
+ <footer><button ${i?'':'disabled'} onclick="parent.turn(${i-1})">←</button><span>0${i+1}　/　04　 ·　${['序章','共同记忆','全群战绩','符文图鉴'][i]}</span><button onclick="parent.turn(${(i+1)%4})">${i===3?'回封面':'→'}</button></footer></article>`;
+}
+ const edition=window.frameElement.name==='edition';
+ const panels={1:0,3:0};
+ const folio=document.createElement('main');
+ folio.id='folio';
+ folio.hidden=true;
+ document.body.append(folio);
+ const shell=document.querySelector('.shell');
+ const active=()=>currentView==='cover'&&currentSlideIdx<4;
+ const originalHud=updateHud;
+ let shown=-1;
+ function refresh(){
+   const visible=edition&&active();
+   folio.hidden=!visible;
+   shell.inert=visible;
+   if(visible&&shown!==currentSlideIdx){
+     draw(currentSlideIdx);
+     folio.scrollTop=0;
+   }
+   shown=visible?currentSlideIdx:-1;
+ }
+ updateHud=function(){
+   originalHud();
+   refresh();
+   if(active())parent.turn(currentSlideIdx,window);
+ };
+ window.refit=()=>fitReportPages([...reportDeck.children]);
+ window.jump=i=>{
+   closeAllModals();
+   if(currentView!=='cover')switchView('cover',false);
+   currentSlideIdx=i;
+   reportDeck.children[i].scrollIntoView({behavior:'instant'});
+   originalHud();
+   refresh();
+ };
+ window.setPanel=(p,k)=>{
+   panels[p]=k;
+   if(currentView!=='cover')return;
+   const btn=reportDeck.querySelectorAll(p===1?'.memory .chart-heading button':'button[data-tab-group="gaug"]')[k];
+   if(p===1)showHours(btn,['day','year','dow'][k]);
+   else switchTab(btn,['gaug-top','gaug-best','gaug-most'][k]);
+   if(edition&&currentSlideIdx===p)draw(p);
+ };
+ document.addEventListener('click',e=>{
+   const btn=e.target.closest('.memory .chart-heading button, button[data-tab-group="gaug"]');
+   if(!btn||currentView!=='cover')return;
+   parent.selectPanel(btn.dataset.tabGroup?3:1,[...btn.parentElement.querySelectorAll('button')].indexOf(btn));
+ });
+ const oldSwitch=switchView;
+ switchView=id=>{
+   oldSwitch(id,false);
+   if(currentView==='cover'){
+     window.setPanel(1,panels[1]);
+     window.setPanel(3,panels[3]);
+   }
+ };
+ if(edition){
+   const grid=document.getElementById('drawerGrid');
+   const g=REPORT_DATA.group;
+   for(const [title,label] of [
+     ['最热闹的一天',`最热闹的一天 · ${g.busiestDay.date} · ${g.busiestDay.games} 场`],
+     ['全群关系星图',`关系星图 · ${g.pairs.length} 组搭档`],
+     [null,`群友图鉴 · ${REPORT_DATA.players.length} 位群友的个人故事`]
+   ]){
+     const btn=document.createElement('button');
+     btn.className='buddy-item';
+     btn.style.cssText='width:100%;margin-bottom:8px;color:var(--gold-bright)';
+     btn.textContent=label+' ↗';
+     btn.onclick=()=>{
+       closeAllModals();
+       if(currentView!=='cover')switchView('cover');
+       const idx=title?currentSlideMeta.findIndex(s=>s.title===title):totalSlides-1;
+       if(idx<4)parent.turn(idx);
+       else reportDeck.children[idx].scrollIntoView({behavior:'instant'});
+     };
+     grid.before(btn);
+   }
+ }
+ const move=step=>parent.turn(currentSlideIdx+step);
+ window.addEventListener('keydown',e=>{
+   if(!active()||document.querySelector('.drawer-mask.open'))return;
+   const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1}[e.key];
+   if(step){e.stopImmediatePropagation();e.preventDefault();move(step)}
+   if(e.key===' ')e.stopImmediatePropagation();
+ },true);
+ let touch;
+ folio.ontouchstart=e=>{
+   const t=e.touches[0];
+   touch={x:t.clientX,y:t.clientY,top:folio.scrollTop,bottom:folio.scrollHeight-folio.clientHeight-folio.scrollTop};
+ };
+ folio.ontouchend=e=>{
+   if(!touch)return;
+   const t=e.changedTouches[0],dx=touch.x-t.clientX,dy=touch.y-t.clientY;
+   if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>50)move(Math.sign(dx));
+   else if((dy>55&&touch.bottom<2)||(dy< -55&&touch.top<2))move(Math.sign(dy));
+ };
+ let last=0;
+ folio.onwheel=e=>{
+   const now=performance.now(),gap=now-last;
+   last=now;
+   if(gap>220&&Math.abs(e.deltaY)>12&&(e.deltaY>0?folio.scrollTop+folio.clientHeight>=folio.scrollHeight-1:folio.scrollTop<1))move(Math.sign(e.deltaY));
+ };
+ refresh();
+})();
+</script>

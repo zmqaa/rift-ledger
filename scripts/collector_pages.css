@@ -1,0 +1,89 @@
+:is(#folio,.folio){
+  --paper:#f6f2e6;--ink:#acbfca;--foil:#e2c18a;--rule:#a4bebe38;
+  position:fixed;inset:0;z-index:40;overflow:auto;overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 86% 3%,#173541 0,transparent 47%),linear-gradient(155deg,#0d202c,#091521 56%,#09111c);
+  color:var(--paper);font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;scrollbar-width:thin;scrollbar-color:#465969 transparent;
+}
+:is(#folio,.folio) button{border:0;color:inherit;font:inherit;cursor:pointer;background:none}
+:is(#folio,.folio) button:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+:is(#folio,.folio) article{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:100%;padding:0 6.3cqw;gap:16px;overflow:hidden}
+:is(#folio,.folio) header,:is(#folio,.folio) footer,:is(#folio,.folio) nav,:is(#folio,.folio) :is(.legend,.tabs,.spreadline){display:flex;align-items:center;justify-content:space-between}
+:is(#folio,.folio) header,:is(#folio,.folio) footer{color:var(--ink);font-size:12px;letter-spacing:1px}
+:is(#folio,.folio) header{padding:19px 0 10px;border-bottom:1px solid var(--rule)}
+:is(#folio,.folio) header span{color:var(--foil);font:12px Georgia,serif;letter-spacing:2px}
+:is(#folio,.folio) footer{padding:9px 0 14px;border-top:1px solid var(--rule)}
+:is(#folio,.folio) footer button{min-height:30px;min-width:38px}
+:is(#folio,.folio) footer button:disabled{opacity:.24;pointer-events:none}
+:is(#folio,.folio) .gold,:is(#folio,.folio) .legend em{color:var(--foil)}
+:is(#folio,.folio) h1,:is(#folio,.folio) h2{font:600 clamp(23px,6.6cqw,33px)/1.42 "Songti SC",SimSun,serif;letter-spacing:.04em}
+:is(#folio,.folio) p{color:var(--ink)}
+:is(#folio,.folio) .eyebrow{font-size:12px;letter-spacing:3px;color:var(--foil);margin-bottom:8px}
+:is(#folio,.folio) .number{font:normal min(19cqw,96px)/1.06 Georgia,"Times New Roman",serif;letter-spacing:-.055em;margin:4px 0 9px}
+:is(#folio,.folio) .number small{font:400 5cqw "Microsoft YaHei",sans-serif;letter-spacing:0;margin-left:9px}
+:is(#folio,.folio) .art{position:absolute;z-index:-1;pointer-events:none;width:100%;left:0;top:0}
+:is(#folio,.folio) .cover{text-align:center}
+:is(#folio,.folio) .cover h1{font-size:5cqw;letter-spacing:.18em}
+:is(#folio,.folio) .cover .number{font-size:23cqw;margin:0}
+:is(#folio,.folio) .frontispiece{width:114.6%;margin:-10px -7.3% 2px;display:block;height:clamp(165px,31vh,355px);mask-image:linear-gradient(black 76%,transparent)}
+:is(#folio,.folio) .number,:is(#folio,.folio) .summary strong,:is(#folio,.folio) .metrics strong{font-family:"Times New Roman",serif}
+:is(#folio,.folio) .number{letter-spacing:-.04em}
+:is(#folio,.folio) .summary strong small{font:normal 3cqw "Microsoft YaHei",sans-serif;margin-left:3px}
+:is(#folio,.folio) .summary{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+:is(#folio,.folio) .summary>div+div{border-left:1px solid var(--rule)}
+:is(#folio,.folio) .summary span,:is(#folio,.folio) .notes{font-size:clamp(11px,3.1cqw,14px);color:var(--ink)}
+:is(#folio,.folio) .summary strong{display:block;font:normal 6.1cqw Georgia,serif;margin:4px 0}
+:is(#folio,.folio) .summary small{font-size:clamp(10px,2.8cqw,13px);color:var(--ink)}
+:is(#folio,.folio) .actions{display:flex;justify-content:space-evenly;font-size:13px;color:var(--foil)}
+:is(#folio,.folio) .attend{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:13px;color:#c6d4d9}
+:is(#folio,.folio) .attend button{padding:2px 0}
+:is(#folio,.folio) .tabs{gap:10px;border-bottom:1px solid var(--rule);color:var(--ink);font-size:clamp(12px,3.4cqw,16px)}
+:is(#folio,.folio) .tabs button{padding:8px 0;border-bottom:2px solid transparent}
+:is(#folio,.folio) .tabs [aria-pressed=true]{color:var(--foil);border-color:var(--foil)}
+:is(#folio,.folio) .hist{height:clamp(96px,19vh,232px);display:flex;gap:1%;align-items:end;background:repeating-linear-gradient(to top,var(--rule) 0 1px,transparent 1px 33.33%);margin:36px 0 28px}
+:is(#folio,.folio) .hist button{flex:1;position:relative;background:#62959b;min-height:2px}
+:is(#folio,.folio) .hist button.night{background:#928cbd}
+:is(#folio,.folio) .hist button.peak{background:var(--foil)}
+:is(#folio,.folio) .hist button:hover,:is(#folio,.folio) .hist button:focus{background:#fff}
+:is(#folio,.folio) .hist small,:is(#folio,.folio) .hist b{position:absolute;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;top:calc(100% + 5px);color:var(--ink)}
+:is(#folio,.folio) .hist b{top:-22px;color:var(--foil)}
+:is(#folio,.folio) .metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 5cqw}
+:is(#folio,.folio) .metrics>div{border-top:1px solid var(--rule);padding:clamp(9px,1.8vh,20px) 0 6px;color:var(--ink);font-size:clamp(12px,3.3cqw,16px)}
+:is(#folio,.folio) .metrics strong{display:block;color:var(--paper);font:normal 6.6cqw/1.45 Georgia,serif;letter-spacing:-.025em}
+:is(#folio,.folio) .metrics small{font-size:12px}
+:is(#folio,.folio) .metrics p{font-size:clamp(11px,2.95cqw,14px)}
+:is(#folio,.folio) .legend{font-size:3cqw;color:var(--ink)}
+:is(#folio,.folio) .legend em{font-style:normal}
+:is(#folio,.folio) [data-tier="彩色"]{--tier:#cfb8fa}
+:is(#folio,.folio) [data-tier="金色"]{--tier:#e5c28b}
+:is(#folio,.folio) [data-tier="银色"]{--tier:#c0d2e1}
+:is(#folio,.folio) .crest{display:inline-grid;place-items:center;vertical-align:middle;width:7cqw;height:7.8cqw;background:var(--tier);clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);margin-right:1.6cqw}
+:is(#folio,.folio) .crest img{width:95%;height:95%;object-fit:contain;background:#182637;clip-path:inherit;padding:10%}
+:is(#folio,.folio) .winner{display:flex;align-items:center;gap:5cqw;margin:2.5vh 0 3vh}
+:is(#folio,.folio) .winner .crest{width:22cqw;height:25cqw;background:linear-gradient(145deg,#fff8d6,#b2874f,#fff1c4);margin:0}
+:is(#folio,.folio) .winner .crest img{background:radial-gradient(#926834,#34291d)}
+:is(#folio,.folio) .winner strong{font-size:5.6cqw;font-weight:500}
+:is(#folio,.folio) .ranking{display:grid;grid-template-columns:7% 44% 15% 17% 17%;align-items:center;text-align:right;font-size:3.35cqw;padding:1.65vh 0;border-bottom:1px solid var(--rule);position:relative}
+:is(#folio,.folio) .ranking>*:nth-child(-n+2){text-align:left}
+:is(#folio,.folio) .ranking:first-child{padding:0 0 8px;color:var(--ink);font-size:3cqw}
+:is(#folio,.folio) .ranking i{position:absolute;bottom:-1px;height:1px;background:var(--tier);opacity:.78}
+:is(#folio,.folio) .pair{display:grid;grid-template-columns:1fr auto;align-items:center;padding:1.2vh 0;border-bottom:1px solid var(--rule);font-size:3.4cqw}
+:is(#folio,.folio) .pair strong{text-align:right;font:normal 5cqw Georgia,serif}
+:is(#folio,.folio) .pair small{display:block;font:12px "Segoe UI",sans-serif;color:var(--ink)}
+:is(#folio,.folio) .pair .crest{width:5.2cqw;height:5.9cqw}
+:is(#folio,.folio) .pair span+span{margin-left:5px}
+:is(#folio,.folio) .pair>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+@media(max-height:720px){
+ :is(#folio,.folio) article{gap:9px}
+ :is(#folio,.folio) header{padding-top:11px}
+ :is(#folio,.folio) footer{padding-bottom:6px}
+ :is(#folio,.folio) .metrics>div{padding:6px 0 3px}
+ :is(#folio,.folio) .number{font-size:min(18cqw,68px)}
+ :is(#folio,.folio) .hist{height:16vh}
+ :is(#folio,.folio) .ranking .crest{width:6cqw;height:6.7cqw}
+ :is(#folio,.folio) .pair{padding:.8vh 0}
+ :is(#folio,.folio) .winner .crest{width:19cqw;height:21cqw}
+ :is(#folio,.folio) .frontispiece{height:26vh}
+ :is(#folio,.folio) .ranking{padding:1.25vh 0}
+ :is(#folio,.folio) .winner{margin:1.4vh 0}
+}
