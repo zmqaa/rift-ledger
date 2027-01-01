@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import { PublicWorkbench } from "./features/player/PublicArchive";
 import { OwnRecord } from "./features/player/OwnRecord";
 
 type Theme = "light" | "dark";
@@ -26,7 +27,8 @@ export default function App() {
     }
   }, [theme]);
 
+  const Workspace = import.meta.env.MODE === "public-web" ? PublicWorkbench : OwnRecord;
   return <div className="shell">
-    <OwnRecord theme={theme} toggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")} />
+    <Workspace theme={theme} toggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")} />
   </div>;
 }

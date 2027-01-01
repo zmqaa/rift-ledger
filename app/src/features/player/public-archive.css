@@ -1,0 +1,16 @@
+.public-archive li { border-bottom: 1px solid var(--color-line); }
+.public-archive summary { cursor: pointer; gap: 12px; }
+.public-archive summary::-webkit-details-marker { display: none; }
+.public-archive summary:hover, .public-archive details[open] { background: var(--sidebar-bg); }
+.public-archive details[open] summary > svg { transform: rotate(90deg); }
+.public-archive summary .champ-token { flex: 0 0 36px; height: 36px; border-radius: 6px; }
+.public-archive .player-summary { padding: 0 12px 16px; display: grid; gap: 10px; color: var(--secondary); }
+.public-archive .player-summary div { display: flex; align-items: center; gap: 8px; }
+.public-archive .player-summary strong { margin-right: auto; color: var(--color-ink); }
+.public-archive .player-summary div span:last-child { min-width: 78px; text-align: right; }
+.public-archive a, .report-link { color: var(--selected); font-weight: 600; }
+.public-archive a:hover, .report-link:hover { text-decoration: underline; }
+@container analysis-main (max-width: 445px) {
+  .public-archive .saved-record-main { grid-template-columns: auto auto; }
+  .public-archive .saved-record-main > span:last-child { display: none; }
+}

@@ -17,7 +17,7 @@ async function readLocalSnapshot() {
 export default defineConfig({
   plugins: [react(), tailwindcss(), {
     name: "local-preview-snapshot",
-    apply: (_config, { mode }) => mode !== "desktop",
+    apply: (_config, { mode }) => mode !== "desktop" && mode !== "public-web",
     async generateBundle() {
       const source = await readLocalSnapshot();
       if (source) this.emitFile({ type: "asset", fileName: snapshotName, source });
